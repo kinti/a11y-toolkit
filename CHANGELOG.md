@@ -2,6 +2,8 @@
 
 ## main — pendiente
 
+## 5.37.0 — 2026-11-29
+
 - **ACT sprint: 34 of the 37 approved W3C rules implemented completely,
   measured with the W3C's own algorithm.** This comes from studying how the
   leading evaluators are built and audited: the W3C implementation registry is
