@@ -174,8 +174,12 @@ a11ytoolkit trace diff before.json after.json --gate-dialog-state
 ```
 
 `--capture-dialog-state` registra, después de cada paso, si hay un diálogo
-abierto y si el foco está dentro. `trace diff --gate-dialog-state` compara ese
-estado cuando ambos recorridos lo llevan.
+abierto y si el foco está dentro. Usa el mismo guion y los mismos datos de
+prueba en ambas capturas. `trace diff` devuelve código 1 si las secuencias
+de acciones difieren o falta evidencia para el control de diálogos
+solicitado. En una comparación válida, una regresión del foco o del diálogo
+devuelve código 2. El JSON conserva el detalle del foco. Añade `--lang es`
+para los diagnósticos en español.
 
 El presupuesto empareja instancias por `stable_paths` (id, `data-testid`,
 nombre ARIA) antes que por rutas posicionales. En un rastreo, las URLs
@@ -272,6 +276,7 @@ por criterio. [Lista de comprobación manual](skills/a11y-toolkit/references/wca
 | Evidencia | Qué mide |
 | --- | --- |
 | [Informe de implementación ACT](docs/act-report-summary.md) | De las 37 reglas ACT del W3C aprobadas a día de hoy, el motor implementa 34 de forma completa, según el algoritmo de consistencia del propio W3C: en 694 casos de prueba oficiales no acusa ningún caso conforme y detecta 213 de los 224 fallos esperados. Las otras 3 reglas son parciales: exigen juzgar el contenido (un título descriptivo, un nombre de imagen descriptivo, texto dentro de una imagen), así que el motor hace una pregunta por elemento y `a11y_oracle` registra la respuesta con su evidencia. 6 de las 42 reglas propuestas están completas. Regenerado el 2026-11-29 contra w3c/wcag-act-rules 4ce3d61. |
+| [Revisión ACT asistida](docs/act-oracle-review.md) | Un agente con visión revisó los 23 casos pendientes. Las 23 decisiones coincidieron con la referencia tras sellar las observaciones. La ejecución asistida detectó 224 de los 224 fallos esperados y coincidió exactamente en 520 de los 694 resultados. |
 | [Corpus congelado](corpus/README.md) | El toolkit detectó los 18 fallos introducidos y evaluó los tres controles sin alertas. Los casos proceden de su propio banco de mutaciones. Otros motores pueden enviar sus resultados al mismo evaluador. |
 | [Comparación con axe-core en páginas reales](bench/README.md) | Se comparan cuatro páginas públicas mediante una auditoría estática, una renderizada y una pasada de axe. Las diferencias señalan casos para revisión manual. Los resultados originales y el método de validación son públicos. |
 

@@ -32,9 +32,10 @@ import json
 import sys
 from datetime import datetime, timezone
 
-from . import a11ydiff
+from . import a11ydiff, a11yi18n
 from .a11ydom import _NavigationHTTPError, _load_page
 
+_TRACE_MESSAGES = a11yi18n.pair('trace_cli')
 # Silent live-region collector: accumulates announcements and exposes a
 # drain() so each trace step reads EXACTLY the announcements it triggered.
 # Same selector set as the arialive monitor, but no DOM panel — the trace
@@ -165,7 +166,7 @@ def _run_script(page, script, dialog_state=False, check_navigation=None):
 
 
 def trace(url, steps=25, output=None, auth_state=None, timeout=45, script=None, browser='auto',
-          capture_dialog_state=False):
+          capture_dialog_state=False, lang='en'):
     """One url → the behavioral trace (replayable JSON).
 
     script: optional list of scripted actions (click/fill/select/press/wait/
@@ -180,8 +181,12 @@ def trace(url, steps=25, output=None, auth_state=None, timeout=45, script=None, 
     el foco al opener pero DEJA el modal abierto es una divergencia de
     estado que el foco solo no ve."""
     from .a11ydom import _get_browser, _pooled_page
-    if script is not None and (not isinstance(script, list) or not script):
-        return {'error': 'the trace script must be a non-empty list of actions'}
+    messages = _TRACE_MESSAGES.get(lang, _TRACE_MESSAGES['en'])
+    if script is None:
+        if type(steps) is not int or steps < 1:
+            return {'error': messages['invalid_steps']}
+    elif not isinstance(script, list) or not script:
+        return {'error': messages['invalid_script']}
     nav = _get_browser(preferred=browser)
     page, close_page = _pooled_page(nav, auth_state)
     navigation_error = None
@@ -204,7 +209,7 @@ def trace(url, steps=25, output=None, auth_state=None, timeout=45, script=None, 
         except _NavigationHTTPError:
             raise
         except Exception as e:  # noqa: BLE001
-            return {'error': f'could not load: {e}'}
+            return {'error': messages['load_failed'].format(error=e)}
         page.wait_for_timeout(400)
         check_navigation()
         page.evaluate(_COLLECTOR)
@@ -249,7 +254,7 @@ def trace(url, steps=25, output=None, auth_state=None, timeout=45, script=None, 
             tree = None
         check_navigation()
     except _NavigationHTTPError as e:
-        return e.report()
+        return e.report(lang)
     finally:
         close_page()
 
@@ -277,7 +282,7 @@ def _has_dialog_state(state):
             and isinstance(state.get('focus_inside'), bool))
 
 
-def _dialog_gate(a, b):
+def _dialog_gate(a, b, messages):
     """(issue #16) comparación OPT-IN del estado de diálogo por paso.
 
     Devuelve {'status': 'off'|'inconclusive'|'pass'|'regression', ...}:
@@ -293,23 +298,17 @@ def _dialog_gate(a, b):
     sa = a.get('steps', [])
     sb = b.get('steps', [])
     if not (a.get('dialog_state_captured') and b.get('dialog_state_captured')):
-        return {'status': 'inconclusive',
-                'reason': 'dialog state not captured in both traces — re-run '
-                          'trace --capture-dialog-state'}
+        return {'status': 'inconclusive', 'reason': messages['dialog_not_captured']}
     acts_a = [s.get('action') for s in sa]
     acts_b = [s.get('action') for s in sb]
     if acts_a != acts_b or len(sa) != len(sb):
-        return {'status': 'inconclusive',
-                'reason': 'action sequences diverge — dialog state is only '
-                          'comparable step-by-step on the same journey'}
+        return {'status': 'inconclusive', 'reason': messages['dialog_actions']}
     if not sa:
-        return {'status': 'inconclusive', 'reason': 'no steps with dialog evidence'}
+        return {'status': 'inconclusive', 'reason': messages['dialog_no_steps']}
     state_divergences = []
     for i, (x, y) in enumerate(zip(sa, sb)):
         if not (_has_dialog_state(x.get('dialog')) and _has_dialog_state(y.get('dialog'))):
-            return {'status': 'inconclusive',
-                    'reason': f'step {i + 1} lacks dialog state (destroyed '
-                              'context?) — evidence missing'}
+            return {'status': 'inconclusive', 'reason': messages['dialog_no_state'].format(step=i + 1)}
         if x['dialog'] != y['dialog']:
             state_divergences.append({'step': i + 1, 'before': x['dialog'],
                                  'after': y['dialog']})
@@ -318,43 +317,46 @@ def _dialog_gate(a, b):
     return {'status': 'pass', 'steps_compared': len(sa)}
 
 
-def _trace_error(trace):
+def _trace_error(trace, messages):
     if not isinstance(trace, dict):
-        return 'expected a trace object'
+        return messages['expected_trace']
     if 'error' in trace or (
             type(trace.get('http_status')) is int and trace['http_status'] >= 400):
-        return 'capture failed'
+        return messages['capture_failed']
     if not isinstance(trace.get('steps'), list):
-        return 'expected a steps list'
+        return messages['expected_steps']
     for index, step in enumerate(trace['steps'], 1):
         if (not isinstance(step, dict) or 'focus' not in step
                 or (step['focus'] is not None and not isinstance(step['focus'], str))
                 or (step.get('announcements') is not None
                     and not isinstance(step['announcements'], list))):
-            return f'invalid step {index}'
+            return messages['invalid_step'].format(step=index)
         succeeded = step.get('action_succeeded')
         if 'action_succeeded' in step and type(succeeded) is not bool:
-            return f'invalid action status at step {index}'
+            return messages['invalid_action_status'].format(step=index)
         action = step.get('action')
+        if 'action' in step and (not isinstance(action, str) or not action):
+            return messages['invalid_action'].format(step=index)
         legacy_failure = (succeeded is None and isinstance(action, str)
                           and (action.startswith('unknown:') or ' (failed:' in action))
         if succeeded is False or legacy_failure:
-            return f'script action failed at step {index}'
+            return messages['failed_action'].format(step=index)
     return None
 
 
-def trace_diff(a, b, gate_dialog_state=False):
-    """Two traces → verdict. Failed actions invalidate a capture.
+def trace_diff(a, b, gate_dialog_state=False, lang='en'):
+    """Compare focus only across compatible traces and require requested evidence.
 
     gate_dialog_state (issue #16): OPT-IN — compara también el estado de
     diálogo capturado (trace --capture-dialog-state). Sin foco perdido ni
     reordenado pero con el modal ABIERTO donde antes cerraba: regresión.
     Evidencia faltante o acciones distintas → INCONCLUSIVE, nunca un falso
     PASS. El foco se compara después de validar la ejecución."""
+    messages = _TRACE_MESSAGES.get(lang, _TRACE_MESSAGES['en'])
     for label, capture in (('reference', a), ('candidate', b)):
-        error = _trace_error(capture)
+        error = _trace_error(capture, messages)
         if error:
-            return {'ok': False, 'error': f'{label} trace: {error}'}
+            return {'ok': False, 'error': messages[f'{label}_error'].format(error=error)}
     fa = [s['focus'] for s in a['steps']]
     fb = [s['focus'] for s in b['steps']]
     set_a, set_b = set(fa), set(fb)
@@ -368,12 +370,18 @@ def trace_diff(a, b, gate_dialog_state=False):
     ann_a = sum(len(s.get('announcements') or []) for s in a['steps'])
     ann_b = sum(len(s.get('announcements') or []) for s in b['steps'])
     collapsed = ann_a > 0 and ann_b == 0
-    gate = _dialog_gate(a, b) if gate_dialog_state else {'status': 'off'}
-    ok = not (lost or reordered)
-    if gate['status'] == 'regression':
-        ok = False     # el estado diverge con las mismas acciones: bloquea
+    gate = _dialog_gate(a, b, messages) if gate_dialog_state else {'status': 'off'}
+    actions_a = [step.get('action') for step in a['steps']]
+    actions_b = [step.get('action') for step in b['steps']]
+    error = None
+    if actions_a != actions_b and (any(actions_a) or any(actions_b)):
+        error = messages['different_actions']
+    elif gate['status'] == 'inconclusive':
+        error = gate['reason']
+    ok = not (error or lost or reordered or gate['status'] == 'regression')
     return {
         'ok': ok,
+        **({'error': error} if error else {}),
         'summary': {'steps': {'before': len(fa), 'after': len(fb)},
                     'focus_lost': len(lost), 'focus_gained': len(gained),
                     'reordered': reordered,
@@ -383,16 +391,7 @@ def trace_diff(a, b, gate_dialog_state=False):
         'focus': {'before': fa, 'after': fb, 'lost': lost, 'gained': gained,
                   'first_divergence': first_divergence},
         **({'dialog_gate': gate} if gate_dialog_state else {}),
-        'note': ('failed scripted actions invalidate the capture (exit 1); '
-                 'a lost or forked tab sequence '
-                 'blocks (exit 2). Announcement counts are reported, not '
-                 'gated — content changes legitimately between builds; a '
-                 'collapsed layer (had announcements, now zero) is flagged '
-                 'informationally'
-                 + (' — dialog gate ON (opt-in): same actions + same focus '
-                    'but diverging modal state blocks; missing evidence or '
-                    'diverging actions read INCONCLUSIVE, never a pass'
-                    if gate_dialog_state else '')),
+        'note': messages['comparison_note'] + (' ' + messages['dialog_note'] if gate_dialog_state else ''),
     }
 
 
@@ -409,6 +408,7 @@ def main(argv):
     s1.add_argument('--script', help='JSON file: scripted journey (click/fill/select/press/wait/goto)')
     s1.add_argument('--auth-state', help='Playwright storage_state JSON (session)')
     s1.add_argument('--timeout', type=int, default=45)
+    s1.add_argument('--lang', choices=('en', 'es'), default='en')
     s1.add_argument('--capture-dialog-state', action='store_true',
                     help='record minimal dialog state per step (open modal '
                          'count + focus inside) for diff --gate-dialog-state')
@@ -419,7 +419,9 @@ def main(argv):
     s2.add_argument('--gate-dialog-state', action='store_true',
                     help='opt-in: compare captured dialog state (focus stays '
                          'the only default gate; missing evidence = INCONCLUSIVE)')
+    s2.add_argument('--lang', choices=('en', 'es'), default='en')
     a = p.parse_args(argv)
+    messages = _TRACE_MESSAGES[a.lang]
 
     if a.cmd == 'trace':
         script = None
@@ -427,16 +429,18 @@ def main(argv):
             try:
                 with open(a.script, encoding='utf-8') as f:
                     script = json.load(f)
-            except (OSError, json.JSONDecodeError) as e:
-                print(json.dumps({'error': f'bad script file: {e}'}))
+            except (OSError, ValueError) as e:
+                print(json.dumps({'error': messages['bad_script_file'].format(error=e)}, ensure_ascii=False))
+                return 1
+            if script is None:
+                print(json.dumps({'error': messages['invalid_script']}, ensure_ascii=False))
                 return 1
         try:
             d = trace(a.url, steps=a.steps, output=a.out, auth_state=a.auth_state,
                       timeout=a.timeout, script=script,
-                      capture_dialog_state=a.capture_dialog_state)
+                      capture_dialog_state=a.capture_dialog_state, lang=a.lang)
         except ImportError:
-            print(json.dumps({'error': 'Playwright not installed: pip install '
-                                       'playwright && playwright install chromium'}))
+            print(json.dumps({'error': messages['browser_missing']}, ensure_ascii=False))
             return 1
         if 'error' in d:
             print(json.dumps(d, ensure_ascii=False))
@@ -450,9 +454,9 @@ def main(argv):
         with open(a.b, encoding='utf-8') as f:
             jb = json.load(f)
     except (OSError, ValueError) as e:
-        print(json.dumps({'ok': False, 'error': f'could not read trace: {e}'}))
+        print(json.dumps({'ok': False, 'error': messages['bad_trace_file'].format(error=e)}, ensure_ascii=False))
         return 1
-    verdict = trace_diff(ja, jb, gate_dialog_state=a.gate_dialog_state)
+    verdict = trace_diff(ja, jb, gate_dialog_state=a.gate_dialog_state, lang=a.lang)
     print(json.dumps(verdict, ensure_ascii=False, indent=1))
     if 'error' in verdict:
         return 1

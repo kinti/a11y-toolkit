@@ -844,6 +844,30 @@
  "journeyrec": {
   "bad_format": "No es un registro a11y-journey/1: la verificación se niega a juzgarlo."
  },
+ "trace_cli": {
+  "invalid_steps": "una traza de teclado necesita al menos un paso",
+  "invalid_script": "el guion debe contener una lista de acciones con al menos una entrada",
+  "load_failed": "falló la carga de la página ({error})",
+  "dialog_not_captured": "falta el estado del diálogo en alguna traza. Repite trace --capture-dialog-state",
+  "dialog_actions": "las secuencias de acciones son distintas. El estado del diálogo se compara paso a paso en el mismo recorrido",
+  "dialog_no_steps": "faltan pasos con evidencia del diálogo",
+  "dialog_no_state": "falta el estado del diálogo en el paso {step}",
+  "expected_trace": "se esperaba un objeto de traza",
+  "capture_failed": "falló la captura",
+  "expected_steps": "se esperaba una lista de pasos",
+  "invalid_step": "paso {step} no válido",
+  "invalid_action_status": "estado de la acción no válido en el paso {step}",
+  "failed_action": "falló la acción del paso {step}",
+  "reference_error": "traza de referencia ({error})",
+  "candidate_error": "traza candidata ({error})",
+  "bad_script_file": "el archivo del guion no es válido ({error})",
+  "browser_missing": "Instala Playwright con pip install playwright && playwright install chromium",
+  "bad_trace_file": "falló la lectura de la traza ({error})",
+  "invalid_action": "acción no válida en el paso {step}",
+  "different_actions": "las secuencias de acciones son distintas",
+  "comparison_note": "Las acciones fallidas y las secuencias distintas invalidan la comparación (código 1). La pérdida o el cambio de orden del foco bloquean (código 2). El recuento de anuncios es informativo.",
+  "dialog_note": "Al activar el control de diálogos, la falta de evidencia deja el resultado sin concluir (código 1) y un cambio medido en el estado del diálogo bloquea (código 2)."
+ },
  "oraclerec": {
   "bad_format": "No es un registro a11y-oracle/1: la verificación se niega a juzgarlo.",
   "no_questions": "El informe no trae preguntas. Repite la auditoría estática (a11y_audit_url) para obtenerlas; la auditoría renderizada todavía no pregunta.",

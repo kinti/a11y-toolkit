@@ -226,12 +226,12 @@ at trace diff before.json after.json --gate-dialog-state
 
 | Exit | Meaning |
 |---|---|
-| `0` | The available evidence shows no blocking regression. |
-| `1` | A capture failed or the diff input could not be read or validated. An HTTP 4xx/5xx during the initial load or a scripted `goto` is a capture failure. |
-| `2` | Focus was lost or reordered, or the optional gate found a difference in dialog state on comparable steps. |
+| `0` | The comparable traces show no blocking regression in the requested checks. |
+| `1` | A capture or input failed, the recorded actions differ, or the requested dialog check lacks evidence. An HTTP 4xx/5xx during the initial load or a scripted `goto` is a capture failure. |
+| `2` | A valid comparison found lost or reordered focus, or the optional gate found a difference in dialog state. |
 
-When comparing dialogs, read `dialog_gate.status` as well as the exit code.
-Empty steps, missing or invalid dialog state, and different action
-sequences yield `inconclusive`. In that case the focus verdict determines
-the exit code. A passing dialog comparison is explicit as
-`dialog_gate.status: "pass"`.
+When comparing dialogs, `dialog_gate.status` reports `pass`,
+`regression` or `inconclusive`. An inconclusive comparison exits 1 and
+keeps the focus details in the JSON. Use the same script and inputs in
+both captures. The trace records action labels and omits the values
+entered in forms. Add `--lang es` for Spanish diagnostics.

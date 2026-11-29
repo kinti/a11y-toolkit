@@ -149,6 +149,12 @@ for step in ({'action': 'click:#go', 'action_succeeded': False},
     failed_click = {'steps': [dict(step, focus=None)]}
     assert 'script action failed' in trace_diff(successful_click, failed_click)['error']
 assert trace_diff(successful_click, successful_click)['ok']
+different_action = {'steps': [{'focus': None, 'action': 'press:Tab', 'action_succeeded': True}]}
+for candidate in (different_action, {'steps': [{'focus': None}]}, {'steps': []}):
+    result = trace_diff(successful_click, candidate)
+    assert result['ok'] is False and result['error'] == 'scripted action sequences differ'
+    assert result['summary']['focus_lost'] == int(not candidate['steps'])
+assert trace('https://test', steps=0)['error']
 empty = {'steps': [], 'dialog_state_captured': True}
 assert trace_diff(empty, empty, gate_dialog_state=True)['dialog_gate']['status'] == 'inconclusive'
 invalid_dialog = {'steps': [{'focus': None, 'dialog': {}}], 'dialog_state_captured': True}
@@ -281,8 +287,33 @@ _otras_acciones = {'steps': [
     {'focus': 'x', 'action': 'click #y', 'dialog': {'open': 0, 'focus_inside': False}},
 ], 'dialog_state_captured': True}
 assert trace_diff(_before, _otras_acciones, gate_dialog_state=True)['summary']['dialog_gate'] == 'inconclusive'
-# INCONCLUSIVE jamás es un falso PASS del gate: ok sigue decidido por el foco
-assert trace_diff(_before, _sin_estado, gate_dialog_state=True)['ok'] is True
+# Un gate solicitado exige evidencia aunque el foco coincida.
+_inconclusive = trace_diff(_after_abierto, _sin_estado, gate_dialog_state=True)
+assert _inconclusive['ok'] is False and _inconclusive['error']
+assert _inconclusive['summary']['focus_lost'] == 0
+with TemporaryDirectory() as directory:
+    before, after = (Path(directory) / name for name in ('before.json', 'after.json'))
+    before.write_text(json.dumps(_before), encoding='utf-8')
+    for candidate, flags, expected in ((_sin_estado, ['--gate-dialog-state'], 1),
+                                       (_otras_acciones, [], 1),
+                                       (_after_abierto, ['--gate-dialog-state'], 2),
+                                       (_before, ['--gate-dialog-state'], 0)):
+        after.write_text(json.dumps(candidate), encoding='utf-8')
+        output = StringIO()
+        with redirect_stdout(output):
+            assert a11ytrace.main(['diff', str(before), str(after), *flags]) == expected
+        assert json.loads(output.getvalue())['ok'] is (expected == 0)
+    after.write_text(json.dumps(_sin_estado), encoding='utf-8')
+    output = StringIO()
+    with redirect_stdout(output):
+        assert a11ytrace.main(['diff', str(before), str(after), '--gate-dialog-state', '--lang', 'es']) == 1
+    assert 'captur' in json.loads(output.getvalue())['error']
+    for payload in (b'null', b'\xff'):
+        after.write_bytes(payload)
+        output = StringIO()
+        with redirect_stdout(output):
+            assert a11ytrace.main(['https://test', '--script', str(after)]) == 1
+        assert json.loads(output.getvalue())['error']
 print('11. issue#16: pass / inconclusive (falta evidencia o acciones distintas) ✓')
 
 # 12. el foco perdido SIGUE bloqueando con y sin gate

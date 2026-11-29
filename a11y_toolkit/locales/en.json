@@ -844,6 +844,30 @@
  "journeyrec": {
   "bad_format": "Not an a11y-journey/1 record: verification refuses to judge it."
  },
+ "trace_cli": {
+  "invalid_steps": "a keyboard trace needs at least one step",
+  "invalid_script": "the trace script must be a non-empty list of actions",
+  "load_failed": "could not load: {error}",
+  "dialog_not_captured": "dialog state not captured in both traces — re-run trace --capture-dialog-state",
+  "dialog_actions": "action sequences diverge — dialog state is only comparable step-by-step on the same journey",
+  "dialog_no_steps": "no steps with dialog evidence",
+  "dialog_no_state": "step {step} lacks dialog state",
+  "expected_trace": "expected a trace object",
+  "capture_failed": "capture failed",
+  "expected_steps": "expected a steps list",
+  "invalid_step": "invalid step {step}",
+  "invalid_action_status": "invalid action status at step {step}",
+  "failed_action": "script action failed at step {step}",
+  "reference_error": "reference trace: {error}",
+  "candidate_error": "candidate trace: {error}",
+  "bad_script_file": "bad script file: {error}",
+  "browser_missing": "Playwright not installed: pip install playwright && playwright install chromium",
+  "bad_trace_file": "could not read trace: {error}",
+  "invalid_action": "invalid action at step {step}",
+  "different_actions": "scripted action sequences differ",
+  "comparison_note": "Failed actions and different scripted sequences invalidate the comparison (exit 1). Lost or reordered focus blocks (exit 2). Announcement counts are informational.",
+  "dialog_note": "When the dialog gate is requested, missing evidence is inconclusive (exit 1) and a measured change in dialog state blocks (exit 2)."
+ },
  "oraclerec": {
   "bad_format": "Not an a11y-oracle/1 record: verification refuses to judge it.",
   "no_questions": "The report carries no questions. Re-run the static audit (a11y_audit_url) to get them; the rendered audit does not ask yet.",

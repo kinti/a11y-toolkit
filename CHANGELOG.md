@@ -2,6 +2,17 @@
 
 ## main — pendiente
 
+- **Comparable journey gates.** `trace diff` returns code 1 for different
+  scripted action sequences or missing evidence for a requested dialog
+  check. A measured focus or dialog regression still returns code 2.
+  The report keeps the focus diagnostics and supports `--lang es`.
+- **Assisted ACT review.** An agent with vision recorded observations for
+  all 23 pending cases. The sealed answers matched all 23 reference
+  outcomes. The assisted run and the automatic baseline are reported
+  separately.
+
+## 5.38.0 — 2026-11-29
+
 - **ACT capture and oracle integrity.** Failed or incomplete captures report
   `earl:untested` and make the report command exit 1. The ACT import matches
   verified answers against the current URL, source hash and rule questions.

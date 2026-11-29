@@ -168,8 +168,11 @@ a11ytoolkit trace diff before.json after.json --gate-dialog-state
 ```
 
 `--capture-dialog-state` records, after each step, whether a dialog is open
-and whether focus is inside it. `trace diff --gate-dialog-state` compares that
-state when both traces carry it.
+and whether focus is inside it. Capture both runs with the same script and
+test inputs. `trace diff` exits 1 when the recorded action sequences differ
+or a requested dialog check lacks evidence. In a valid comparison, a
+measured focus or dialog regression exits 2. The JSON keeps the focus
+details. Add `--lang es` for Spanish diagnostics.
 
 Budgets match instances by `stable_paths` (id, `data-testid`, ARIA name)
 before positional paths. In a crawl, failed URLs do not spend the page
@@ -259,6 +262,7 @@ shows those distinctions criterion by criterion. [Manual review checklist](skill
 | Evidence | What it measures |
 | --- | --- |
 | [ACT implementation report](docs/act-report-summary.md) | 34 of the 37 W3C ACT rules approved today are implemented completely, by the W3C consistency algorithm: across 694 official test cases, no conforming case is flagged and 213 of 224 expected failures are detected. The other 3 rules are partial: they need to judge the content (a descriptive title, a descriptive image name, text inside an image), so the engine asks one question per element and `a11y_oracle` records the answer with its evidence. 6 of 42 proposed rules are complete. Regenerated on 2026-11-29 against w3c/wcag-act-rules 4ce3d61. |
+| [Assisted ACT review](docs/act-oracle-review.md) | An agent with vision reviewed the 23 pending cases. All 23 outcomes matched the references after the observations were sealed. The assisted run detected 224 of 224 expected failures and matched 520 of 694 outcomes exactly. |
 | [Frozen corpus](corpus/README.md) | The toolkit detected all 18 injected faults and flagged none of the three controls. These cases come from the toolkit's own mutation bank. Other engines can submit results to the same scorer. |
 | [Live axe-core benchmark](bench/README.md) | Four public pages compared across static, rendered and axe passes. Differences identify cases for manual review. Raw results and the validation procedure are public. |
 

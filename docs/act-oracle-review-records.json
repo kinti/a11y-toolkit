@@ -1,0 +1,2189 @@
+{
+ "records": [
+  {
+   "format": "a11y-oracle/1",
+   "engine_version": "5.38.0",
+   "created_at": "2026-11-29T18:28:48+00:00",
+   "lang": "en",
+   "mode": "semiAuto",
+   "answered_by": "agent",
+   "subject": {
+    "url": "https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases/0va7u6/00a1b04016513662a754e5114d0efbbd98ba58c8.html",
+    "mode": "static",
+    "source_sha256": "bb9f59d89dbd457c4f4a1680410409733ea85810be5bb37d8e00c469c584a8ca"
+   },
+   "questions": [
+    {
+     "question_id": "d45b6913278d",
+     "rule": "c4a8a4",
+     "criterion": "2.4.2",
+     "signal": "title_descriptive",
+     "selector": "html:nth-of-type(1)",
+     "title": "Passed Example 7",
+     "h1": "",
+     "question": "Page title “Passed Example 7”: does it describe the topic or purpose of the page? First h1: “”. The engine cannot judge the content. A person or an agent that reads the page answers yes or no and records what the page is about (2.4.2, ACT c4a8a4)."
+    },
+    {
+     "question_id": "80b2d6fb8b79",
+     "rule": "0va7u6",
+     "criterion": "1.4.5",
+     "signal": "image_no_text",
+     "selector": "html:nth-of-type(1)>body:nth-of-type(1)>img:nth-of-type(1)",
+     "src": "/WAI/content-assets/wcag-act-rules/test-assets/0va7u6/books.jpg",
+     "accessible_name": "",
+     "resource_origin": "src",
+     "question": "Image /WAI/content-assets/wcag-act-rules/test-assets/0va7u6/books.jpg: does it show no text? Answer yes when it has no text or when the text is a logotype, is incidental or is essential (the exceptions of 1.4.5); answer no when it shows text that could be real text. The engine does not download or look at the image. A person or an agent with vision answers and records what the image shows (1.4.5, ACT 0va7u6)."
+    }
+   ],
+   "answers": [
+    {
+     "question_id": "80b2d6fb8b79",
+     "answer": "yes",
+     "observation": "The photograph sets the scene for a bookshop. The small words on book spines and covers are incidental to that scene."
+    }
+   ],
+   "results": [
+    {
+     "question_id": "d45b6913278d",
+     "rule": "c4a8a4",
+     "criterion": "2.4.2",
+     "signal": "title_descriptive",
+     "selector": "html:nth-of-type(1)",
+     "result": "cantTell",
+     "reason": "no_answer",
+     "answer": null,
+     "observation": "",
+     "mode": "semiAuto",
+     "answered_by": "agent",
+     "question": {
+      "question_id": "d45b6913278d",
+      "rule": "c4a8a4",
+      "criterion": "2.4.2",
+      "signal": "title_descriptive",
+      "selector": "html:nth-of-type(1)",
+      "title": "Passed Example 7",
+      "h1": "",
+      "question": "Page title “Passed Example 7”: does it describe the topic or purpose of the page? First h1: “”. The engine cannot judge the content. A person or an agent that reads the page answers yes or no and records what the page is about (2.4.2, ACT c4a8a4)."
+     }
+    },
+    {
+     "question_id": "80b2d6fb8b79",
+     "rule": "0va7u6",
+     "criterion": "1.4.5",
+     "signal": "image_no_text",
+     "selector": "html:nth-of-type(1)>body:nth-of-type(1)>img:nth-of-type(1)",
+     "result": "passed",
+     "reason": "answered",
+     "answer": "yes",
+     "observation": "The photograph sets the scene for a bookshop. The small words on book spines and covers are incidental to that scene.",
+     "mode": "semiAuto",
+     "answered_by": "agent",
+     "question": {
+      "question_id": "80b2d6fb8b79",
+      "rule": "0va7u6",
+      "criterion": "1.4.5",
+      "signal": "image_no_text",
+      "selector": "html:nth-of-type(1)>body:nth-of-type(1)>img:nth-of-type(1)",
+      "src": "/WAI/content-assets/wcag-act-rules/test-assets/0va7u6/books.jpg",
+      "accessible_name": "",
+      "resource_origin": "src",
+      "question": "Image /WAI/content-assets/wcag-act-rules/test-assets/0va7u6/books.jpg: does it show no text? Answer yes when it has no text or when the text is a logotype, is incidental or is essential (the exceptions of 1.4.5); answer no when it shows text that could be real text. The engine does not download or look at the image. A person or an agent with vision answers and records what the image shows (1.4.5, ACT 0va7u6)."
+     }
+    }
+   ],
+   "summary": {
+    "passed": 1,
+    "failed": 0,
+    "cantTell": 1
+   },
+   "rejected_answers": [],
+   "unmatched_answers": [],
+   "note": "Semi-automatic evidence, never a verdict: the engine asked and someone answered with an observation. passed and failed exist only for answers that cite a question_id of the report and bring an observation of their own; everything else is cantTell. The record never enters the score and nobody signs conformance with it.",
+   "sha256": "02ee9cad3416cd72e10d6d38a3781f688060e13168df2e7837f3ba2a63b5a96a"
+  },
+  {
+   "format": "a11y-oracle/1",
+   "engine_version": "5.38.0",
+   "created_at": "2026-11-29T18:28:48+00:00",
+   "lang": "en",
+   "mode": "semiAuto",
+   "answered_by": "agent",
+   "subject": {
+    "url": "https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases/0va7u6/28b2597a08ca7a6fd85a273b484b599c04a03f1a.html",
+    "mode": "static",
+    "source_sha256": "68e5e34646c49cf2745e77c413b175cfe6430c57daed1f324b677b21cfd994f0"
+   },
+   "questions": [
+    {
+     "question_id": "1b6dc6fd9b30",
+     "rule": "qt1vmo",
+     "criterion": "1.1.1",
+     "signal": "alt_descriptive",
+     "selector": "html:nth-of-type(1)>body:nth-of-type(1)>img:nth-of-type(1)",
+     "tag": "img",
+     "src": "/WAI/content-assets/wcag-act-rules/test-assets/0va7u6/ivanhoe.png",
+     "accessible_name": "The word Ivanhoe written in a style that resembles old medieval letters. The letter I is colored to resemble copper. The remaining letters are black. The background is yellow.",
+     "name_source": "alt",
+     "question": "Element <img> (/WAI/content-assets/wcag-act-rules/test-assets/0va7u6/ivanhoe.png): does its accessible name “The word Ivanhoe written in a style that resembles old medieval letters. The letter I is colored to resemble copper. The remaining letters are black. The background is yellow.” serve the same purpose as its content? The engine cannot see the image. A person or an agent with vision answers yes or no and records what the image shows (1.1.1, ACT qt1vmo)."
+    },
+    {
+     "question_id": "75445095211d",
+     "rule": "c4a8a4",
+     "criterion": "2.4.2",
+     "signal": "title_descriptive",
+     "selector": "html:nth-of-type(1)",
+     "title": "Passed Example 5",
+     "h1": "",
+     "question": "Page title “Passed Example 5”: does it describe the topic or purpose of the page? First h1: “”. The engine cannot judge the content. A person or an agent that reads the page answers yes or no and records what the page is about (2.4.2, ACT c4a8a4)."
+    },
+    {
+     "question_id": "2352c89d0e0b",
+     "rule": "0va7u6",
+     "criterion": "1.4.5",
+     "signal": "image_no_text",
+     "selector": "html:nth-of-type(1)>body:nth-of-type(1)>img:nth-of-type(1)",
+     "src": "/WAI/content-assets/wcag-act-rules/test-assets/0va7u6/ivanhoe.png",
+     "accessible_name": "The word Ivanhoe written in a style that resembles old medieval letters. The letter I is colored to resemble copper. The remaining letters are black. The background is yellow.",
+     "resource_origin": "src",
+     "question": "Image /WAI/content-assets/wcag-act-rules/test-assets/0va7u6/ivanhoe.png: does it show no text? Answer yes when it has no text or when the text is a logotype, is incidental or is essential (the exceptions of 1.4.5); answer no when it shows text that could be real text. The engine does not download or look at the image. A person or an agent with vision answers and records what the image shows (1.4.5, ACT 0va7u6)."
+    }
+   ],
+   "answers": [
+    {
+     "question_id": "2352c89d0e0b",
+     "answer": "yes",
+     "observation": "The page discusses the letterforms of an old-style typeface. The ornate letters are the visual example it is describing."
+    }
+   ],
+   "results": [
+    {
+     "question_id": "1b6dc6fd9b30",
+     "rule": "qt1vmo",
+     "criterion": "1.1.1",
+     "signal": "alt_descriptive",
+     "selector": "html:nth-of-type(1)>body:nth-of-type(1)>img:nth-of-type(1)",
+     "result": "cantTell",
+     "reason": "no_answer",
+     "answer": null,
+     "observation": "",
+     "mode": "semiAuto",
+     "answered_by": "agent",
+     "question": {
+      "question_id": "1b6dc6fd9b30",
+      "rule": "qt1vmo",
+      "criterion": "1.1.1",
+      "signal": "alt_descriptive",
+      "selector": "html:nth-of-type(1)>body:nth-of-type(1)>img:nth-of-type(1)",
+      "tag": "img",
+      "src": "/WAI/content-assets/wcag-act-rules/test-assets/0va7u6/ivanhoe.png",
+      "accessible_name": "The word Ivanhoe written in a style that resembles old medieval letters. The letter I is colored to resemble copper. The remaining letters are black. The background is yellow.",
+      "name_source": "alt",
+      "question": "Element <img> (/WAI/content-assets/wcag-act-rules/test-assets/0va7u6/ivanhoe.png): does its accessible name “The word Ivanhoe written in a style that resembles old medieval letters. The letter I is colored to resemble copper. The remaining letters are black. The background is yellow.” serve the same purpose as its content? The engine cannot see the image. A person or an agent with vision answers yes or no and records what the image shows (1.1.1, ACT qt1vmo)."
+     }
+    },
+    {
+     "question_id": "75445095211d",
+     "rule": "c4a8a4",
+     "criterion": "2.4.2",
+     "signal": "title_descriptive",
+     "selector": "html:nth-of-type(1)",
+     "result": "cantTell",
+     "reason": "no_answer",
+     "answer": null,
+     "observation": "",
+     "mode": "semiAuto",
+     "answered_by": "agent",
+     "question": {
+      "question_id": "75445095211d",
+      "rule": "c4a8a4",
+      "criterion": "2.4.2",
+      "signal": "title_descriptive",
+      "selector": "html:nth-of-type(1)",
+      "title": "Passed Example 5",
+      "h1": "",
+      "question": "Page title “Passed Example 5”: does it describe the topic or purpose of the page? First h1: “”. The engine cannot judge the content. A person or an agent that reads the page answers yes or no and records what the page is about (2.4.2, ACT c4a8a4)."
+     }
+    },
+    {
+     "question_id": "2352c89d0e0b",
+     "rule": "0va7u6",
+     "criterion": "1.4.5",
+     "signal": "image_no_text",
+     "selector": "html:nth-of-type(1)>body:nth-of-type(1)>img:nth-of-type(1)",
+     "result": "passed",
+     "reason": "answered",
+     "answer": "yes",
+     "observation": "The page discusses the letterforms of an old-style typeface. The ornate letters are the visual example it is describing.",
+     "mode": "semiAuto",
+     "answered_by": "agent",
+     "question": {
+      "question_id": "2352c89d0e0b",
+      "rule": "0va7u6",
+      "criterion": "1.4.5",
+      "signal": "image_no_text",
+      "selector": "html:nth-of-type(1)>body:nth-of-type(1)>img:nth-of-type(1)",
+      "src": "/WAI/content-assets/wcag-act-rules/test-assets/0va7u6/ivanhoe.png",
+      "accessible_name": "The word Ivanhoe written in a style that resembles old medieval letters. The letter I is colored to resemble copper. The remaining letters are black. The background is yellow.",
+      "resource_origin": "src",
+      "question": "Image /WAI/content-assets/wcag-act-rules/test-assets/0va7u6/ivanhoe.png: does it show no text? Answer yes when it has no text or when the text is a logotype, is incidental or is essential (the exceptions of 1.4.5); answer no when it shows text that could be real text. The engine does not download or look at the image. A person or an agent with vision answers and records what the image shows (1.4.5, ACT 0va7u6)."
+     }
+    }
+   ],
+   "summary": {
+    "passed": 1,
+    "failed": 0,
+    "cantTell": 2
+   },
+   "rejected_answers": [],
+   "unmatched_answers": [],
+   "note": "Semi-automatic evidence, never a verdict: the engine asked and someone answered with an observation. passed and failed exist only for answers that cite a question_id of the report and bring an observation of their own; everything else is cantTell. The record never enters the score and nobody signs conformance with it.",
+   "sha256": "2dd532bcf3cbe4c2401c0415c234ff8749b6e7460464819028992dddf6a9e4b2"
+  },
+  {
+   "format": "a11y-oracle/1",
+   "engine_version": "5.38.0",
+   "created_at": "2026-11-29T18:28:48+00:00",
+   "lang": "en",
+   "mode": "semiAuto",
+   "answered_by": "agent",
+   "subject": {
+    "url": "https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases/0va7u6/45041ac39ebf8f9d8ff642ea0bb56e947f0ac76e.html",
+    "mode": "static",
+    "source_sha256": "b263f19d6ab1faa57d70a9f470aee0c7237a5480f13d9dc6e2183276d8316ac4"
+   },
+   "questions": [
+    {
+     "question_id": "3fb981437006",
+     "rule": "c4a8a4",
+     "criterion": "2.4.2",
+     "signal": "title_descriptive",
+     "selector": "html:nth-of-type(1)",
+     "title": "Failed Example 2",
+     "h1": "",
+     "question": "Page title “Failed Example 2”: does it describe the topic or purpose of the page? First h1: “”. The engine cannot judge the content. A person or an agent that reads the page answers yes or no and records what the page is about (2.4.2, ACT c4a8a4)."
+    },
+    {
+     "question_id": "fcb5300dbbac",
+     "rule": "0va7u6",
+     "criterion": "1.4.5",
+     "signal": "image_no_text",
+     "selector": "html:nth-of-type(1)>body:nth-of-type(1)>input:nth-of-type(1)",
+     "src": "/WAI/content-assets/wcag-act-rules/test-assets/0va7u6/button.jpg",
+     "accessible_name": "Press me",
+     "resource_origin": "src",
+     "question": "Image /WAI/content-assets/wcag-act-rules/test-assets/0va7u6/button.jpg: does it show no text? Answer yes when it has no text or when the text is a logotype, is incidental or is essential (the exceptions of 1.4.5); answer no when it shows text that could be real text. The engine does not download or look at the image. A person or an agent with vision answers and records what the image shows (1.4.5, ACT 0va7u6)."
+    }
+   ],
+   "answers": [
+    {
+     "question_id": "fcb5300dbbac",
+     "answer": "no",
+     "observation": "The blue image button displays an instruction in lettering. The instruction can be rendered as text on a styled button."
+    }
+   ],
+   "results": [
+    {
+     "question_id": "3fb981437006",
+     "rule": "c4a8a4",
+     "criterion": "2.4.2",
+     "signal": "title_descriptive",
+     "selector": "html:nth-of-type(1)",
+     "result": "cantTell",
+     "reason": "no_answer",
+     "answer": null,
+     "observation": "",
+     "mode": "semiAuto",
+     "answered_by": "agent",
+     "question": {
+      "question_id": "3fb981437006",
+      "rule": "c4a8a4",
+      "criterion": "2.4.2",
+      "signal": "title_descriptive",
+      "selector": "html:nth-of-type(1)",
+      "title": "Failed Example 2",
+      "h1": "",
+      "question": "Page title “Failed Example 2”: does it describe the topic or purpose of the page? First h1: “”. The engine cannot judge the content. A person or an agent that reads the page answers yes or no and records what the page is about (2.4.2, ACT c4a8a4)."
+     }
+    },
+    {
+     "question_id": "fcb5300dbbac",
+     "rule": "0va7u6",
+     "criterion": "1.4.5",
+     "signal": "image_no_text",
+     "selector": "html:nth-of-type(1)>body:nth-of-type(1)>input:nth-of-type(1)",
+     "result": "failed",
+     "reason": "answered",
+     "answer": "no",
+     "observation": "The blue image button displays an instruction in lettering. The instruction can be rendered as text on a styled button.",
+     "mode": "semiAuto",
+     "answered_by": "agent",
+     "question": {
+      "question_id": "fcb5300dbbac",
+      "rule": "0va7u6",
+      "criterion": "1.4.5",
+      "signal": "image_no_text",
+      "selector": "html:nth-of-type(1)>body:nth-of-type(1)>input:nth-of-type(1)",
+      "src": "/WAI/content-assets/wcag-act-rules/test-assets/0va7u6/button.jpg",
+      "accessible_name": "Press me",
+      "resource_origin": "src",
+      "question": "Image /WAI/content-assets/wcag-act-rules/test-assets/0va7u6/button.jpg: does it show no text? Answer yes when it has no text or when the text is a logotype, is incidental or is essential (the exceptions of 1.4.5); answer no when it shows text that could be real text. The engine does not download or look at the image. A person or an agent with vision answers and records what the image shows (1.4.5, ACT 0va7u6)."
+     }
+    }
+   ],
+   "summary": {
+    "passed": 0,
+    "failed": 1,
+    "cantTell": 1
+   },
+   "rejected_answers": [],
+   "unmatched_answers": [],
+   "note": "Semi-automatic evidence, never a verdict: the engine asked and someone answered with an observation. passed and failed exist only for answers that cite a question_id of the report and bring an observation of their own; everything else is cantTell. The record never enters the score and nobody signs conformance with it.",
+   "sha256": "f09c50d39cb56873c2756fd1b07bc97a204ef1bc9576e4b7942478625c506699"
+  },
+  {
+   "format": "a11y-oracle/1",
+   "engine_version": "5.38.0",
+   "created_at": "2026-11-29T18:28:48+00:00",
+   "lang": "en",
+   "mode": "semiAuto",
+   "answered_by": "agent",
+   "subject": {
+    "url": "https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases/0va7u6/48f02a3a361b09761b70fe85571ce0fe55b62e18.html",
+    "mode": "static",
+    "source_sha256": "5c50ee1af5b9aa9a1d1cd83a292a64bbaa76bf7d4298c3cfc551c8d7cbcf1dcb"
+   },
+   "questions": [
+    {
+     "question_id": "24b8b3e54a65",
+     "rule": "c4a8a4",
+     "criterion": "2.4.2",
+     "signal": "title_descriptive",
+     "selector": "html:nth-of-type(1)",
+     "title": "Passed Example 2",
+     "h1": "",
+     "question": "Page title “Passed Example 2”: does it describe the topic or purpose of the page? First h1: “”. The engine cannot judge the content. A person or an agent that reads the page answers yes or no and records what the page is about (2.4.2, ACT c4a8a4)."
+    },
+    {
+     "question_id": "b0337035b790",
+     "rule": "0va7u6",
+     "criterion": "1.4.5",
+     "signal": "image_no_text",
+     "selector": "html:nth-of-type(1)>body:nth-of-type(1)>input:nth-of-type(1)",
+     "src": "/WAI/content-assets/wcag-act-rules/test-assets/shared/file.svg",
+     "accessible_name": "New file",
+     "resource_origin": "src",
+     "question": "Image /WAI/content-assets/wcag-act-rules/test-assets/shared/file.svg: does it show no text? Answer yes when it has no text or when the text is a logotype, is incidental or is essential (the exceptions of 1.4.5); answer no when it shows text that could be real text. The engine does not download or look at the image. A person or an agent with vision answers and records what the image shows (1.4.5, ACT 0va7u6)."
+    }
+   ],
+   "answers": [
+    {
+     "question_id": "b0337035b790",
+     "answer": "yes",
+     "observation": "The image button shows an outline of a sheet with a folded corner. It contains a symbol only."
+    }
+   ],
+   "results": [
+    {
+     "question_id": "24b8b3e54a65",
+     "rule": "c4a8a4",
+     "criterion": "2.4.2",
+     "signal": "title_descriptive",
+     "selector": "html:nth-of-type(1)",
+     "result": "cantTell",
+     "reason": "no_answer",
+     "answer": null,
+     "observation": "",
+     "mode": "semiAuto",
+     "answered_by": "agent",
+     "question": {
+      "question_id": "24b8b3e54a65",
+      "rule": "c4a8a4",
+      "criterion": "2.4.2",
+      "signal": "title_descriptive",
+      "selector": "html:nth-of-type(1)",
+      "title": "Passed Example 2",
+      "h1": "",
+      "question": "Page title “Passed Example 2”: does it describe the topic or purpose of the page? First h1: “”. The engine cannot judge the content. A person or an agent that reads the page answers yes or no and records what the page is about (2.4.2, ACT c4a8a4)."
+     }
+    },
+    {
+     "question_id": "b0337035b790",
+     "rule": "0va7u6",
+     "criterion": "1.4.5",
+     "signal": "image_no_text",
+     "selector": "html:nth-of-type(1)>body:nth-of-type(1)>input:nth-of-type(1)",
+     "result": "passed",
+     "reason": "answered",
+     "answer": "yes",
+     "observation": "The image button shows an outline of a sheet with a folded corner. It contains a symbol only.",
+     "mode": "semiAuto",
+     "answered_by": "agent",
+     "question": {
+      "question_id": "b0337035b790",
+      "rule": "0va7u6",
+      "criterion": "1.4.5",
+      "signal": "image_no_text",
+      "selector": "html:nth-of-type(1)>body:nth-of-type(1)>input:nth-of-type(1)",
+      "src": "/WAI/content-assets/wcag-act-rules/test-assets/shared/file.svg",
+      "accessible_name": "New file",
+      "resource_origin": "src",
+      "question": "Image /WAI/content-assets/wcag-act-rules/test-assets/shared/file.svg: does it show no text? Answer yes when it has no text or when the text is a logotype, is incidental or is essential (the exceptions of 1.4.5); answer no when it shows text that could be real text. The engine does not download or look at the image. A person or an agent with vision answers and records what the image shows (1.4.5, ACT 0va7u6)."
+     }
+    }
+   ],
+   "summary": {
+    "passed": 1,
+    "failed": 0,
+    "cantTell": 1
+   },
+   "rejected_answers": [],
+   "unmatched_answers": [],
+   "note": "Semi-automatic evidence, never a verdict: the engine asked and someone answered with an observation. passed and failed exist only for answers that cite a question_id of the report and bring an observation of their own; everything else is cantTell. The record never enters the score and nobody signs conformance with it.",
+   "sha256": "1613f9f29bdeddc00602628903537e91bbfbe0656717895c81a82c9bb63be6e7"
+  },
+  {
+   "format": "a11y-oracle/1",
+   "engine_version": "5.38.0",
+   "created_at": "2026-11-29T18:28:48+00:00",
+   "lang": "en",
+   "mode": "semiAuto",
+   "answered_by": "agent",
+   "subject": {
+    "url": "https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases/0va7u6/671c8b76af94397191ae1ed8b6fdeacb3658509b.html",
+    "mode": "static",
+    "source_sha256": "2f0ac6b48e933425c7e6b672ab2c5082370c7a91fc66b3a0d267601e8b9955ba"
+   },
+   "questions": [
+    {
+     "question_id": "f38cd5d2d95e",
+     "rule": "c4a8a4",
+     "criterion": "2.4.2",
+     "signal": "title_descriptive",
+     "selector": "html:nth-of-type(1)",
+     "title": "Passed Example 8",
+     "h1": "",
+     "question": "Page title “Passed Example 8”: does it describe the topic or purpose of the page? First h1: “”. The engine cannot judge the content. A person or an agent that reads the page answers yes or no and records what the page is about (2.4.2, ACT c4a8a4)."
+    },
+    {
+     "question_id": "7870fbba2a75",
+     "rule": "0va7u6",
+     "criterion": "1.4.5",
+     "signal": "image_no_text",
+     "selector": "html:nth-of-type(1)>body:nth-of-type(1)>input:nth-of-type(1)",
+     "src": "/WAI/content-assets/wcag-act-rules/test-assets/0va7u6/smallA.png",
+     "accessible_name": "Decrease text size",
+     "resource_origin": "src",
+     "question": "Image /WAI/content-assets/wcag-act-rules/test-assets/0va7u6/smallA.png: does it show no text? Answer yes when it has no text or when the text is a logotype, is incidental or is essential (the exceptions of 1.4.5); answer no when it shows text that could be real text. The engine does not download or look at the image. A person or an agent with vision answers and records what the image shows (1.4.5, ACT 0va7u6)."
+    },
+    {
+     "question_id": "ff0326474132",
+     "rule": "0va7u6",
+     "criterion": "1.4.5",
+     "signal": "image_no_text",
+     "selector": "html:nth-of-type(1)>body:nth-of-type(1)>input:nth-of-type(2)",
+     "src": "/WAI/content-assets/wcag-act-rules/test-assets/0va7u6/bigA.png",
+     "accessible_name": "Increase text size",
+     "resource_origin": "src",
+     "question": "Image /WAI/content-assets/wcag-act-rules/test-assets/0va7u6/bigA.png: does it show no text? Answer yes when it has no text or when the text is a logotype, is incidental or is essential (the exceptions of 1.4.5); answer no when it shows text that could be real text. The engine does not download or look at the image. A person or an agent with vision answers and records what the image shows (1.4.5, ACT 0va7u6)."
+    }
+   ],
+   "answers": [
+    {
+     "question_id": "7870fbba2a75",
+     "answer": "yes",
+     "observation": "The smaller letter is used as a visual symbol for decreasing size. It does not express a word."
+    },
+    {
+     "question_id": "ff0326474132",
+     "answer": "yes",
+     "observation": "The larger letter is used as a visual symbol for increasing size. It does not express a word."
+    }
+   ],
+   "results": [
+    {
+     "question_id": "f38cd5d2d95e",
+     "rule": "c4a8a4",
+     "criterion": "2.4.2",
+     "signal": "title_descriptive",
+     "selector": "html:nth-of-type(1)",
+     "result": "cantTell",
+     "reason": "no_answer",
+     "answer": null,
+     "observation": "",
+     "mode": "semiAuto",
+     "answered_by": "agent",
+     "question": {
+      "question_id": "f38cd5d2d95e",
+      "rule": "c4a8a4",
+      "criterion": "2.4.2",
+      "signal": "title_descriptive",
+      "selector": "html:nth-of-type(1)",
+      "title": "Passed Example 8",
+      "h1": "",
+      "question": "Page title “Passed Example 8”: does it describe the topic or purpose of the page? First h1: “”. The engine cannot judge the content. A person or an agent that reads the page answers yes or no and records what the page is about (2.4.2, ACT c4a8a4)."
+     }
+    },
+    {
+     "question_id": "7870fbba2a75",
+     "rule": "0va7u6",
+     "criterion": "1.4.5",
+     "signal": "image_no_text",
+     "selector": "html:nth-of-type(1)>body:nth-of-type(1)>input:nth-of-type(1)",
+     "result": "passed",
+     "reason": "answered",
+     "answer": "yes",
+     "observation": "The smaller letter is used as a visual symbol for decreasing size. It does not express a word.",
+     "mode": "semiAuto",
+     "answered_by": "agent",
+     "question": {
+      "question_id": "7870fbba2a75",
+      "rule": "0va7u6",
+      "criterion": "1.4.5",
+      "signal": "image_no_text",
+      "selector": "html:nth-of-type(1)>body:nth-of-type(1)>input:nth-of-type(1)",
+      "src": "/WAI/content-assets/wcag-act-rules/test-assets/0va7u6/smallA.png",
+      "accessible_name": "Decrease text size",
+      "resource_origin": "src",
+      "question": "Image /WAI/content-assets/wcag-act-rules/test-assets/0va7u6/smallA.png: does it show no text? Answer yes when it has no text or when the text is a logotype, is incidental or is essential (the exceptions of 1.4.5); answer no when it shows text that could be real text. The engine does not download or look at the image. A person or an agent with vision answers and records what the image shows (1.4.5, ACT 0va7u6)."
+     }
+    },
+    {
+     "question_id": "ff0326474132",
+     "rule": "0va7u6",
+     "criterion": "1.4.5",
+     "signal": "image_no_text",
+     "selector": "html:nth-of-type(1)>body:nth-of-type(1)>input:nth-of-type(2)",
+     "result": "passed",
+     "reason": "answered",
+     "answer": "yes",
+     "observation": "The larger letter is used as a visual symbol for increasing size. It does not express a word.",
+     "mode": "semiAuto",
+     "answered_by": "agent",
+     "question": {
+      "question_id": "ff0326474132",
+      "rule": "0va7u6",
+      "criterion": "1.4.5",
+      "signal": "image_no_text",
+      "selector": "html:nth-of-type(1)>body:nth-of-type(1)>input:nth-of-type(2)",
+      "src": "/WAI/content-assets/wcag-act-rules/test-assets/0va7u6/bigA.png",
+      "accessible_name": "Increase text size",
+      "resource_origin": "src",
+      "question": "Image /WAI/content-assets/wcag-act-rules/test-assets/0va7u6/bigA.png: does it show no text? Answer yes when it has no text or when the text is a logotype, is incidental or is essential (the exceptions of 1.4.5); answer no when it shows text that could be real text. The engine does not download or look at the image. A person or an agent with vision answers and records what the image shows (1.4.5, ACT 0va7u6)."
+     }
+    }
+   ],
+   "summary": {
+    "passed": 2,
+    "failed": 0,
+    "cantTell": 1
+   },
+   "rejected_answers": [],
+   "unmatched_answers": [],
+   "note": "Semi-automatic evidence, never a verdict: the engine asked and someone answered with an observation. passed and failed exist only for answers that cite a question_id of the report and bring an observation of their own; everything else is cantTell. The record never enters the score and nobody signs conformance with it.",
+   "sha256": "c70e7720bedce7c8b6868a7a7edf978a3f2234cdd46660280d088a06bfe17c63"
+  },
+  {
+   "format": "a11y-oracle/1",
+   "engine_version": "5.38.0",
+   "created_at": "2026-11-29T18:28:48+00:00",
+   "lang": "en",
+   "mode": "semiAuto",
+   "answered_by": "agent",
+   "subject": {
+    "url": "https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases/0va7u6/6a7f199a37309ccab08941b0bc64e182770c29ac.html",
+    "mode": "static",
+    "source_sha256": "b10b5b743c92a657d01cbd9df0cb6b65750129631e749f43cee8775d984d7daf"
+   },
+   "questions": [
+    {
+     "question_id": "5d83924b5b4b",
+     "rule": "qt1vmo",
+     "criterion": "1.1.1",
+     "signal": "alt_descriptive",
+     "selector": "html:nth-of-type(1)>body:nth-of-type(1)>img:nth-of-type(1)",
+     "tag": "img",
+     "src": "data:image/svg+xml;utf8, <svg xmlns='http://www.w3.org/2000/svg' height='20px' width='80px'> <text x='0' y='15'>WCAG Rocks</text> </svg>",
+     "accessible_name": "WCAG Rocks",
+     "name_source": "alt",
+     "question": "Element <img> (data:image/svg+xml;utf8, <svg xmlns='http://www.w3.org/2000/svg' height='20px' width='80px'> <text x='0' y='15'>WCAG Rocks</text> </svg>): does its accessible name “WCAG Rocks” serve the same purpose as its content? The engine cannot see the image. A person or an agent with vision answers yes or no and records what the image shows (1.1.1, ACT qt1vmo)."
+    },
+    {
+     "question_id": "07827aeb9e96",
+     "rule": "c4a8a4",
+     "criterion": "2.4.2",
+     "signal": "title_descriptive",
+     "selector": "html:nth-of-type(1)",
+     "title": "Failed Example 4",
+     "h1": "",
+     "question": "Page title “Failed Example 4”: does it describe the topic or purpose of the page? First h1: “”. The engine cannot judge the content. A person or an agent that reads the page answers yes or no and records what the page is about (2.4.2, ACT c4a8a4)."
+    },
+    {
+     "question_id": "dba19096981c",
+     "rule": "0va7u6",
+     "criterion": "1.4.5",
+     "signal": "image_no_text",
+     "selector": "html:nth-of-type(1)>body:nth-of-type(1)>img:nth-of-type(1)",
+     "src": "data:image/svg+xml;utf8,\n\t<svg xmlns='http://www.w3.org/2000/svg' height='20px' width='80px'>\n\t  <text x='0' y='15'>WCAG Rocks</text>\n\t</svg>",
+     "accessible_name": "WCAG Rocks",
+     "resource_origin": "src",
+     "question": "Image data:image/svg+xml;utf8,\n\t<svg xmlns='http://www.w3.org/2000/svg' height='20px' width='80px'>\n\t  <text x='0' y='15'>WCAG Rocks</text>\n\t</svg>: does it show no text? Answer yes when it has no text or when the text is a logotype, is incidental or is essential (the exceptions of 1.4.5); answer no when it shows text that could be real text. The engine does not download or look at the image. A person or an agent with vision answers and records what the image shows (1.4.5, ACT 0va7u6)."
+    }
+   ],
+   "answers": [
+    {
+     "question_id": "dba19096981c",
+     "answer": "no",
+     "observation": "The image renders an ordinary phrase in a serif font. Its message is conveyed by the lettering and can be presented as text."
+    }
+   ],
+   "results": [
+    {
+     "question_id": "5d83924b5b4b",
+     "rule": "qt1vmo",
+     "criterion": "1.1.1",
+     "signal": "alt_descriptive",
+     "selector": "html:nth-of-type(1)>body:nth-of-type(1)>img:nth-of-type(1)",
+     "result": "cantTell",
+     "reason": "no_answer",
+     "answer": null,
+     "observation": "",
+     "mode": "semiAuto",
+     "answered_by": "agent",
+     "question": {
+      "question_id": "5d83924b5b4b",
+      "rule": "qt1vmo",
+      "criterion": "1.1.1",
+      "signal": "alt_descriptive",
+      "selector": "html:nth-of-type(1)>body:nth-of-type(1)>img:nth-of-type(1)",
+      "tag": "img",
+      "src": "data:image/svg+xml;utf8, <svg xmlns='http://www.w3.org/2000/svg' height='20px' width='80px'> <text x='0' y='15'>WCAG Rocks</text> </svg>",
+      "accessible_name": "WCAG Rocks",
+      "name_source": "alt",
+      "question": "Element <img> (data:image/svg+xml;utf8, <svg xmlns='http://www.w3.org/2000/svg' height='20px' width='80px'> <text x='0' y='15'>WCAG Rocks</text> </svg>): does its accessible name “WCAG Rocks” serve the same purpose as its content? The engine cannot see the image. A person or an agent with vision answers yes or no and records what the image shows (1.1.1, ACT qt1vmo)."
+     }
+    },
+    {
+     "question_id": "07827aeb9e96",
+     "rule": "c4a8a4",
+     "criterion": "2.4.2",
+     "signal": "title_descriptive",
+     "selector": "html:nth-of-type(1)",
+     "result": "cantTell",
+     "reason": "no_answer",
+     "answer": null,
+     "observation": "",
+     "mode": "semiAuto",
+     "answered_by": "agent",
+     "question": {
+      "question_id": "07827aeb9e96",
+      "rule": "c4a8a4",
+      "criterion": "2.4.2",
+      "signal": "title_descriptive",
+      "selector": "html:nth-of-type(1)",
+      "title": "Failed Example 4",
+      "h1": "",
+      "question": "Page title “Failed Example 4”: does it describe the topic or purpose of the page? First h1: “”. The engine cannot judge the content. A person or an agent that reads the page answers yes or no and records what the page is about (2.4.2, ACT c4a8a4)."
+     }
+    },
+    {
+     "question_id": "dba19096981c",
+     "rule": "0va7u6",
+     "criterion": "1.4.5",
+     "signal": "image_no_text",
+     "selector": "html:nth-of-type(1)>body:nth-of-type(1)>img:nth-of-type(1)",
+     "result": "failed",
+     "reason": "answered",
+     "answer": "no",
+     "observation": "The image renders an ordinary phrase in a serif font. Its message is conveyed by the lettering and can be presented as text.",
+     "mode": "semiAuto",
+     "answered_by": "agent",
+     "question": {
+      "question_id": "dba19096981c",
+      "rule": "0va7u6",
+      "criterion": "1.4.5",
+      "signal": "image_no_text",
+      "selector": "html:nth-of-type(1)>body:nth-of-type(1)>img:nth-of-type(1)",
+      "src": "data:image/svg+xml;utf8,\n\t<svg xmlns='http://www.w3.org/2000/svg' height='20px' width='80px'>\n\t  <text x='0' y='15'>WCAG Rocks</text>\n\t</svg>",
+      "accessible_name": "WCAG Rocks",
+      "resource_origin": "src",
+      "question": "Image data:image/svg+xml;utf8,\n\t<svg xmlns='http://www.w3.org/2000/svg' height='20px' width='80px'>\n\t  <text x='0' y='15'>WCAG Rocks</text>\n\t</svg>: does it show no text? Answer yes when it has no text or when the text is a logotype, is incidental or is essential (the exceptions of 1.4.5); answer no when it shows text that could be real text. The engine does not download or look at the image. A person or an agent with vision answers and records what the image shows (1.4.5, ACT 0va7u6)."
+     }
+    }
+   ],
+   "summary": {
+    "passed": 0,
+    "failed": 1,
+    "cantTell": 2
+   },
+   "rejected_answers": [],
+   "unmatched_answers": [],
+   "note": "Semi-automatic evidence, never a verdict: the engine asked and someone answered with an observation. passed and failed exist only for answers that cite a question_id of the report and bring an observation of their own; everything else is cantTell. The record never enters the score and nobody signs conformance with it.",
+   "sha256": "234b2c1085f3d304c806897bc7980de8117d81ec9d506b4b3320049543ab62c4"
+  },
+  {
+   "format": "a11y-oracle/1",
+   "engine_version": "5.38.0",
+   "created_at": "2026-11-29T18:28:48+00:00",
+   "lang": "en",
+   "mode": "semiAuto",
+   "answered_by": "agent",
+   "subject": {
+    "url": "https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases/0va7u6/6e6a506352542f40f4fe08a805ce736e89b46b06.html",
+    "mode": "static",
+    "source_sha256": "625b3d786a4b2af5598a789d05227e889f469a532c84dbd7770a473af36ecb65"
+   },
+   "questions": [
+    {
+     "question_id": "da34546d19e7",
+     "rule": "qt1vmo",
+     "criterion": "1.1.1",
+     "signal": "alt_descriptive",
+     "selector": "html:nth-of-type(1)>body:nth-of-type(1)>img:nth-of-type(1)",
+     "tag": "img",
+     "src": "/WAI/content-assets/wcag-act-rules/test-assets/shared/fireworks.jpg",
+     "accessible_name": "fireworks going off behind the Eiffel tower at night",
+     "name_source": "alt",
+     "question": "Element <img> (/WAI/content-assets/wcag-act-rules/test-assets/shared/fireworks.jpg): does its accessible name “fireworks going off behind the Eiffel tower at night” serve the same purpose as its content? The engine cannot see the image. A person or an agent with vision answers yes or no and records what the image shows (1.1.1, ACT qt1vmo)."
+    },
+    {
+     "question_id": "34dbd8066d3d",
+     "rule": "c4a8a4",
+     "criterion": "2.4.2",
+     "signal": "title_descriptive",
+     "selector": "html:nth-of-type(1)",
+     "title": "Passed Example 1",
+     "h1": "",
+     "question": "Page title “Passed Example 1”: does it describe the topic or purpose of the page? First h1: “”. The engine cannot judge the content. A person or an agent that reads the page answers yes or no and records what the page is about (2.4.2, ACT c4a8a4)."
+    },
+    {
+     "question_id": "74f2da7fcec3",
+     "rule": "0va7u6",
+     "criterion": "1.4.5",
+     "signal": "image_no_text",
+     "selector": "html:nth-of-type(1)>body:nth-of-type(1)>img:nth-of-type(1)",
+     "src": "/WAI/content-assets/wcag-act-rules/test-assets/shared/fireworks.jpg",
+     "accessible_name": "fireworks going off behind the Eiffel tower at night",
+     "resource_origin": "src",
+     "question": "Image /WAI/content-assets/wcag-act-rules/test-assets/shared/fireworks.jpg: does it show no text? Answer yes when it has no text or when the text is a logotype, is incidental or is essential (the exceptions of 1.4.5); answer no when it shows text that could be real text. The engine does not download or look at the image. A person or an agent with vision answers and records what the image shows (1.4.5, ACT 0va7u6)."
+    }
+   ],
+   "answers": [
+    {
+     "question_id": "74f2da7fcec3",
+     "answer": "yes",
+     "observation": "The square image shows fireworks above an illuminated tower and a nighttime cityscape, with no visible lettering."
+    }
+   ],
+   "results": [
+    {
+     "question_id": "da34546d19e7",
+     "rule": "qt1vmo",
+     "criterion": "1.1.1",
+     "signal": "alt_descriptive",
+     "selector": "html:nth-of-type(1)>body:nth-of-type(1)>img:nth-of-type(1)",
+     "result": "cantTell",
+     "reason": "no_answer",
+     "answer": null,
+     "observation": "",
+     "mode": "semiAuto",
+     "answered_by": "agent",
+     "question": {
+      "question_id": "da34546d19e7",
+      "rule": "qt1vmo",
+      "criterion": "1.1.1",
+      "signal": "alt_descriptive",
+      "selector": "html:nth-of-type(1)>body:nth-of-type(1)>img:nth-of-type(1)",
+      "tag": "img",
+      "src": "/WAI/content-assets/wcag-act-rules/test-assets/shared/fireworks.jpg",
+      "accessible_name": "fireworks going off behind the Eiffel tower at night",
+      "name_source": "alt",
+      "question": "Element <img> (/WAI/content-assets/wcag-act-rules/test-assets/shared/fireworks.jpg): does its accessible name “fireworks going off behind the Eiffel tower at night” serve the same purpose as its content? The engine cannot see the image. A person or an agent with vision answers yes or no and records what the image shows (1.1.1, ACT qt1vmo)."
+     }
+    },
+    {
+     "question_id": "34dbd8066d3d",
+     "rule": "c4a8a4",
+     "criterion": "2.4.2",
+     "signal": "title_descriptive",
+     "selector": "html:nth-of-type(1)",
+     "result": "cantTell",
+     "reason": "no_answer",
+     "answer": null,
+     "observation": "",
+     "mode": "semiAuto",
+     "answered_by": "agent",
+     "question": {
+      "question_id": "34dbd8066d3d",
+      "rule": "c4a8a4",
+      "criterion": "2.4.2",
+      "signal": "title_descriptive",
+      "selector": "html:nth-of-type(1)",
+      "title": "Passed Example 1",
+      "h1": "",
+      "question": "Page title “Passed Example 1”: does it describe the topic or purpose of the page? First h1: “”. The engine cannot judge the content. A person or an agent that reads the page answers yes or no and records what the page is about (2.4.2, ACT c4a8a4)."
+     }
+    },
+    {
+     "question_id": "74f2da7fcec3",
+     "rule": "0va7u6",
+     "criterion": "1.4.5",
+     "signal": "image_no_text",
+     "selector": "html:nth-of-type(1)>body:nth-of-type(1)>img:nth-of-type(1)",
+     "result": "passed",
+     "reason": "answered",
+     "answer": "yes",
+     "observation": "The square image shows fireworks above an illuminated tower and a nighttime cityscape, with no visible lettering.",
+     "mode": "semiAuto",
+     "answered_by": "agent",
+     "question": {
+      "question_id": "74f2da7fcec3",
+      "rule": "0va7u6",
+      "criterion": "1.4.5",
+      "signal": "image_no_text",
+      "selector": "html:nth-of-type(1)>body:nth-of-type(1)>img:nth-of-type(1)",
+      "src": "/WAI/content-assets/wcag-act-rules/test-assets/shared/fireworks.jpg",
+      "accessible_name": "fireworks going off behind the Eiffel tower at night",
+      "resource_origin": "src",
+      "question": "Image /WAI/content-assets/wcag-act-rules/test-assets/shared/fireworks.jpg: does it show no text? Answer yes when it has no text or when the text is a logotype, is incidental or is essential (the exceptions of 1.4.5); answer no when it shows text that could be real text. The engine does not download or look at the image. A person or an agent with vision answers and records what the image shows (1.4.5, ACT 0va7u6)."
+     }
+    }
+   ],
+   "summary": {
+    "passed": 1,
+    "failed": 0,
+    "cantTell": 2
+   },
+   "rejected_answers": [],
+   "unmatched_answers": [],
+   "note": "Semi-automatic evidence, never a verdict: the engine asked and someone answered with an observation. passed and failed exist only for answers that cite a question_id of the report and bring an observation of their own; everything else is cantTell. The record never enters the score and nobody signs conformance with it.",
+   "sha256": "c07d7d90d5748075b28f0fa9f738f658217d306211a9376b6cb5e7bd6f5118d3"
+  },
+  {
+   "format": "a11y-oracle/1",
+   "engine_version": "5.38.0",
+   "created_at": "2026-11-29T18:28:48+00:00",
+   "lang": "en",
+   "mode": "semiAuto",
+   "answered_by": "agent",
+   "subject": {
+    "url": "https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases/0va7u6/74e69f0f02fd050e3b3bde3d1e81ca7fbc04670a.html",
+    "mode": "static",
+    "source_sha256": "35cd72a4d5a93868fed80ddf8d9d83c28cb7e4164ecd4c256ed5d7c7308b0f84"
+   },
+   "questions": [
+    {
+     "question_id": "7a2ec0e5f197",
+     "rule": "c4a8a4",
+     "criterion": "2.4.2",
+     "signal": "title_descriptive",
+     "selector": "html:nth-of-type(1)",
+     "title": "Passed Example 6",
+     "h1": "",
+     "question": "Page title “Passed Example 6”: does it describe the topic or purpose of the page? First h1: “”. The engine cannot judge the content. A person or an agent that reads the page answers yes or no and records what the page is about (2.4.2, ACT c4a8a4)."
+    },
+    {
+     "question_id": "23c6c79287ce",
+     "rule": "0va7u6",
+     "criterion": "1.4.5",
+     "signal": "image_no_text",
+     "selector": "html:nth-of-type(1)>body:nth-of-type(1)>div:nth-of-type(1)",
+     "src": "/WAI/content-assets/wcag-act-rules/test-assets/shared/w3c-logo.png",
+     "accessible_name": "W3C logo",
+     "resource_origin": "background",
+     "question": "Image /WAI/content-assets/wcag-act-rules/test-assets/shared/w3c-logo.png: does it show no text? Answer yes when it has no text or when the text is a logotype, is incidental or is essential (the exceptions of 1.4.5); answer no when it shows text that could be real text. The engine does not download or look at the image. A person or an agent with vision answers and records what the image shows (1.4.5, ACT 0va7u6)."
+    }
+   ],
+   "answers": [
+    {
+     "question_id": "23c6c79287ce",
+     "answer": "yes",
+     "observation": "The CSS background shows an organization’s recognizable logotype. The stylized letters form the mark."
+    }
+   ],
+   "results": [
+    {
+     "question_id": "7a2ec0e5f197",
+     "rule": "c4a8a4",
+     "criterion": "2.4.2",
+     "signal": "title_descriptive",
+     "selector": "html:nth-of-type(1)",
+     "result": "cantTell",
+     "reason": "no_answer",
+     "answer": null,
+     "observation": "",
+     "mode": "semiAuto",
+     "answered_by": "agent",
+     "question": {
+      "question_id": "7a2ec0e5f197",
+      "rule": "c4a8a4",
+      "criterion": "2.4.2",
+      "signal": "title_descriptive",
+      "selector": "html:nth-of-type(1)",
+      "title": "Passed Example 6",
+      "h1": "",
+      "question": "Page title “Passed Example 6”: does it describe the topic or purpose of the page? First h1: “”. The engine cannot judge the content. A person or an agent that reads the page answers yes or no and records what the page is about (2.4.2, ACT c4a8a4)."
+     }
+    },
+    {
+     "question_id": "23c6c79287ce",
+     "rule": "0va7u6",
+     "criterion": "1.4.5",
+     "signal": "image_no_text",
+     "selector": "html:nth-of-type(1)>body:nth-of-type(1)>div:nth-of-type(1)",
+     "result": "passed",
+     "reason": "answered",
+     "answer": "yes",
+     "observation": "The CSS background shows an organization’s recognizable logotype. The stylized letters form the mark.",
+     "mode": "semiAuto",
+     "answered_by": "agent",
+     "question": {
+      "question_id": "23c6c79287ce",
+      "rule": "0va7u6",
+      "criterion": "1.4.5",
+      "signal": "image_no_text",
+      "selector": "html:nth-of-type(1)>body:nth-of-type(1)>div:nth-of-type(1)",
+      "src": "/WAI/content-assets/wcag-act-rules/test-assets/shared/w3c-logo.png",
+      "accessible_name": "W3C logo",
+      "resource_origin": "background",
+      "question": "Image /WAI/content-assets/wcag-act-rules/test-assets/shared/w3c-logo.png: does it show no text? Answer yes when it has no text or when the text is a logotype, is incidental or is essential (the exceptions of 1.4.5); answer no when it shows text that could be real text. The engine does not download or look at the image. A person or an agent with vision answers and records what the image shows (1.4.5, ACT 0va7u6)."
+     }
+    }
+   ],
+   "summary": {
+    "passed": 1,
+    "failed": 0,
+    "cantTell": 1
+   },
+   "rejected_answers": [],
+   "unmatched_answers": [],
+   "note": "Semi-automatic evidence, never a verdict: the engine asked and someone answered with an observation. passed and failed exist only for answers that cite a question_id of the report and bring an observation of their own; everything else is cantTell. The record never enters the score and nobody signs conformance with it.",
+   "sha256": "c343341e4b006cefe5615776e0515769c28c7ad8dfa5e0d29ec31933c5c4d16a"
+  },
+  {
+   "format": "a11y-oracle/1",
+   "engine_version": "5.38.0",
+   "created_at": "2026-11-29T18:28:48+00:00",
+   "lang": "en",
+   "mode": "semiAuto",
+   "answered_by": "agent",
+   "subject": {
+    "url": "https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases/0va7u6/80ff3d6a9f2de0b2b9f179a13d91d47ce8c9ab26.html",
+    "mode": "static",
+    "source_sha256": "96f04b5eed11ed561c0629b913ab31e6cbf61604dbb9216cceea7c292e05d09a"
+   },
+   "questions": [
+    {
+     "question_id": "bcbc5ff1ee13",
+     "rule": "qt1vmo",
+     "criterion": "1.1.1",
+     "signal": "alt_descriptive",
+     "selector": "html:nth-of-type(1)>body:nth-of-type(1)>img:nth-of-type(1)",
+     "tag": "img",
+     "src": "/WAI/content-assets/wcag-act-rules/test-assets/0va7u6/textimage.jpg",
+     "accessible_name": "The Accessibility Conformance Testing (ACT) Rules Format 1.0 defines a format for writing accessibility test rules.",
+     "name_source": "alt",
+     "question": "Element <img> (/WAI/content-assets/wcag-act-rules/test-assets/0va7u6/textimage.jpg): does its accessible name “The Accessibility Conformance Testing (ACT) Rules Format 1.0 defines a format for writing accessibility test rules.” serve the same purpose as its content? The engine cannot see the image. A person or an agent with vision answers yes or no and records what the image shows (1.1.1, ACT qt1vmo)."
+    },
+    {
+     "question_id": "cd696ed6b285",
+     "rule": "c4a8a4",
+     "criterion": "2.4.2",
+     "signal": "title_descriptive",
+     "selector": "html:nth-of-type(1)",
+     "title": "Failed Example 1",
+     "h1": "",
+     "question": "Page title “Failed Example 1”: does it describe the topic or purpose of the page? First h1: “”. The engine cannot judge the content. A person or an agent that reads the page answers yes or no and records what the page is about (2.4.2, ACT c4a8a4)."
+    },
+    {
+     "question_id": "5f50fb8d4a84",
+     "rule": "0va7u6",
+     "criterion": "1.4.5",
+     "signal": "image_no_text",
+     "selector": "html:nth-of-type(1)>body:nth-of-type(1)>img:nth-of-type(1)",
+     "src": "/WAI/content-assets/wcag-act-rules/test-assets/0va7u6/textimage.jpg",
+     "accessible_name": "The Accessibility Conformance Testing (ACT) Rules Format 1.0 defines a format for writing accessibility test rules.",
+     "resource_origin": "src",
+     "question": "Image /WAI/content-assets/wcag-act-rules/test-assets/0va7u6/textimage.jpg: does it show no text? Answer yes when it has no text or when the text is a logotype, is incidental or is essential (the exceptions of 1.4.5); answer no when it shows text that could be real text. The engine does not download or look at the image. A person or an agent with vision answers and records what the image shows (1.4.5, ACT 0va7u6)."
+    }
+   ],
+   "answers": [
+    {
+     "question_id": "5f50fb8d4a84",
+     "answer": "no",
+     "observation": "The JPEG contains a typeset sentence explaining the purpose of the ACT Rules Format. The sentence is the image’s content and can be plain text."
+    }
+   ],
+   "results": [
+    {
+     "question_id": "bcbc5ff1ee13",
+     "rule": "qt1vmo",
+     "criterion": "1.1.1",
+     "signal": "alt_descriptive",
+     "selector": "html:nth-of-type(1)>body:nth-of-type(1)>img:nth-of-type(1)",
+     "result": "cantTell",
+     "reason": "no_answer",
+     "answer": null,
+     "observation": "",
+     "mode": "semiAuto",
+     "answered_by": "agent",
+     "question": {
+      "question_id": "bcbc5ff1ee13",
+      "rule": "qt1vmo",
+      "criterion": "1.1.1",
+      "signal": "alt_descriptive",
+      "selector": "html:nth-of-type(1)>body:nth-of-type(1)>img:nth-of-type(1)",
+      "tag": "img",
+      "src": "/WAI/content-assets/wcag-act-rules/test-assets/0va7u6/textimage.jpg",
+      "accessible_name": "The Accessibility Conformance Testing (ACT) Rules Format 1.0 defines a format for writing accessibility test rules.",
+      "name_source": "alt",
+      "question": "Element <img> (/WAI/content-assets/wcag-act-rules/test-assets/0va7u6/textimage.jpg): does its accessible name “The Accessibility Conformance Testing (ACT) Rules Format 1.0 defines a format for writing accessibility test rules.” serve the same purpose as its content? The engine cannot see the image. A person or an agent with vision answers yes or no and records what the image shows (1.1.1, ACT qt1vmo)."
+     }
+    },
+    {
+     "question_id": "cd696ed6b285",
+     "rule": "c4a8a4",
+     "criterion": "2.4.2",
+     "signal": "title_descriptive",
+     "selector": "html:nth-of-type(1)",
+     "result": "cantTell",
+     "reason": "no_answer",
+     "answer": null,
+     "observation": "",
+     "mode": "semiAuto",
+     "answered_by": "agent",
+     "question": {
+      "question_id": "cd696ed6b285",
+      "rule": "c4a8a4",
+      "criterion": "2.4.2",
+      "signal": "title_descriptive",
+      "selector": "html:nth-of-type(1)",
+      "title": "Failed Example 1",
+      "h1": "",
+      "question": "Page title “Failed Example 1”: does it describe the topic or purpose of the page? First h1: “”. The engine cannot judge the content. A person or an agent that reads the page answers yes or no and records what the page is about (2.4.2, ACT c4a8a4)."
+     }
+    },
+    {
+     "question_id": "5f50fb8d4a84",
+     "rule": "0va7u6",
+     "criterion": "1.4.5",
+     "signal": "image_no_text",
+     "selector": "html:nth-of-type(1)>body:nth-of-type(1)>img:nth-of-type(1)",
+     "result": "failed",
+     "reason": "answered",
+     "answer": "no",
+     "observation": "The JPEG contains a typeset sentence explaining the purpose of the ACT Rules Format. The sentence is the image’s content and can be plain text.",
+     "mode": "semiAuto",
+     "answered_by": "agent",
+     "question": {
+      "question_id": "5f50fb8d4a84",
+      "rule": "0va7u6",
+      "criterion": "1.4.5",
+      "signal": "image_no_text",
+      "selector": "html:nth-of-type(1)>body:nth-of-type(1)>img:nth-of-type(1)",
+      "src": "/WAI/content-assets/wcag-act-rules/test-assets/0va7u6/textimage.jpg",
+      "accessible_name": "The Accessibility Conformance Testing (ACT) Rules Format 1.0 defines a format for writing accessibility test rules.",
+      "resource_origin": "src",
+      "question": "Image /WAI/content-assets/wcag-act-rules/test-assets/0va7u6/textimage.jpg: does it show no text? Answer yes when it has no text or when the text is a logotype, is incidental or is essential (the exceptions of 1.4.5); answer no when it shows text that could be real text. The engine does not download or look at the image. A person or an agent with vision answers and records what the image shows (1.4.5, ACT 0va7u6)."
+     }
+    }
+   ],
+   "summary": {
+    "passed": 0,
+    "failed": 1,
+    "cantTell": 2
+   },
+   "rejected_answers": [],
+   "unmatched_answers": [],
+   "note": "Semi-automatic evidence, never a verdict: the engine asked and someone answered with an observation. passed and failed exist only for answers that cite a question_id of the report and bring an observation of their own; everything else is cantTell. The record never enters the score and nobody signs conformance with it.",
+   "sha256": "7fbc15b73ec0a5872067bf04e8119dd9ece062e87db66326a547c8b2e435397a"
+  },
+  {
+   "format": "a11y-oracle/1",
+   "engine_version": "5.38.0",
+   "created_at": "2026-11-29T18:28:48+00:00",
+   "lang": "en",
+   "mode": "semiAuto",
+   "answered_by": "agent",
+   "subject": {
+    "url": "https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases/0va7u6/bf023941401d04f61ce739ee10fcc15f87d298a7.html",
+    "mode": "static",
+    "source_sha256": "469c181c229f58af66675f1522614adb4f2d259ba6c5005627d4f5ff69cc0b44"
+   },
+   "questions": [
+    {
+     "question_id": "817e591e3c43",
+     "rule": "c4a8a4",
+     "criterion": "2.4.2",
+     "signal": "title_descriptive",
+     "selector": "html:nth-of-type(1)",
+     "title": "Failed Example 3",
+     "h1": "",
+     "question": "Page title “Failed Example 3”: does it describe the topic or purpose of the page? First h1: “”. The engine cannot judge the content. A person or an agent that reads the page answers yes or no and records what the page is about (2.4.2, ACT c4a8a4)."
+    },
+    {
+     "question_id": "0dfb4055d9b3",
+     "rule": "0va7u6",
+     "criterion": "1.4.5",
+     "signal": "image_no_text",
+     "selector": "html:nth-of-type(1)>body:nth-of-type(1)>div:nth-of-type(1)",
+     "src": "/WAI/content-assets/wcag-act-rules/test-assets/0va7u6/textimage.jpg",
+     "accessible_name": "",
+     "resource_origin": "background",
+     "question": "Image /WAI/content-assets/wcag-act-rules/test-assets/0va7u6/textimage.jpg: does it show no text? Answer yes when it has no text or when the text is a logotype, is incidental or is essential (the exceptions of 1.4.5); answer no when it shows text that could be real text. The engine does not download or look at the image. A person or an agent with vision answers and records what the image shows (1.4.5, ACT 0va7u6)."
+    }
+   ],
+   "answers": [
+    {
+     "question_id": "0dfb4055d9b3",
+     "answer": "no",
+     "observation": "The CSS background contains the same kind of prose as a paragraph. Its lettering conveys the message and can be rendered as text."
+    }
+   ],
+   "results": [
+    {
+     "question_id": "817e591e3c43",
+     "rule": "c4a8a4",
+     "criterion": "2.4.2",
+     "signal": "title_descriptive",
+     "selector": "html:nth-of-type(1)",
+     "result": "cantTell",
+     "reason": "no_answer",
+     "answer": null,
+     "observation": "",
+     "mode": "semiAuto",
+     "answered_by": "agent",
+     "question": {
+      "question_id": "817e591e3c43",
+      "rule": "c4a8a4",
+      "criterion": "2.4.2",
+      "signal": "title_descriptive",
+      "selector": "html:nth-of-type(1)",
+      "title": "Failed Example 3",
+      "h1": "",
+      "question": "Page title “Failed Example 3”: does it describe the topic or purpose of the page? First h1: “”. The engine cannot judge the content. A person or an agent that reads the page answers yes or no and records what the page is about (2.4.2, ACT c4a8a4)."
+     }
+    },
+    {
+     "question_id": "0dfb4055d9b3",
+     "rule": "0va7u6",
+     "criterion": "1.4.5",
+     "signal": "image_no_text",
+     "selector": "html:nth-of-type(1)>body:nth-of-type(1)>div:nth-of-type(1)",
+     "result": "failed",
+     "reason": "answered",
+     "answer": "no",
+     "observation": "The CSS background contains the same kind of prose as a paragraph. Its lettering conveys the message and can be rendered as text.",
+     "mode": "semiAuto",
+     "answered_by": "agent",
+     "question": {
+      "question_id": "0dfb4055d9b3",
+      "rule": "0va7u6",
+      "criterion": "1.4.5",
+      "signal": "image_no_text",
+      "selector": "html:nth-of-type(1)>body:nth-of-type(1)>div:nth-of-type(1)",
+      "src": "/WAI/content-assets/wcag-act-rules/test-assets/0va7u6/textimage.jpg",
+      "accessible_name": "",
+      "resource_origin": "background",
+      "question": "Image /WAI/content-assets/wcag-act-rules/test-assets/0va7u6/textimage.jpg: does it show no text? Answer yes when it has no text or when the text is a logotype, is incidental or is essential (the exceptions of 1.4.5); answer no when it shows text that could be real text. The engine does not download or look at the image. A person or an agent with vision answers and records what the image shows (1.4.5, ACT 0va7u6)."
+     }
+    }
+   ],
+   "summary": {
+    "passed": 0,
+    "failed": 1,
+    "cantTell": 1
+   },
+   "rejected_answers": [],
+   "unmatched_answers": [],
+   "note": "Semi-automatic evidence, never a verdict: the engine asked and someone answered with an observation. passed and failed exist only for answers that cite a question_id of the report and bring an observation of their own; everything else is cantTell. The record never enters the score and nobody signs conformance with it.",
+   "sha256": "f11a1eca72b28c5cffe2113371f31ffc4e6579525255529d509d0844268faf9f"
+  },
+  {
+   "format": "a11y-oracle/1",
+   "engine_version": "5.38.0",
+   "created_at": "2026-11-29T18:28:48+00:00",
+   "lang": "en",
+   "mode": "semiAuto",
+   "answered_by": "agent",
+   "subject": {
+    "url": "https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases/0va7u6/e1d4ed7556dabfcfde47aaf4cd0861e0fdf585d9.html",
+    "mode": "static",
+    "source_sha256": "7dce5a364f3c0edfc210220f242813fa286d0ab3522ceae393cf165941b9f7b8"
+   },
+   "questions": [
+    {
+     "question_id": "cbeb3b879838",
+     "rule": "c4a8a4",
+     "criterion": "2.4.2",
+     "signal": "title_descriptive",
+     "selector": "html:nth-of-type(1)",
+     "title": "Passed Example 9",
+     "h1": "",
+     "question": "Page title “Passed Example 9”: does it describe the topic or purpose of the page? First h1: “”. The engine cannot judge the content. A person or an agent that reads the page answers yes or no and records what the page is about (2.4.2, ACT c4a8a4)."
+    },
+    {
+     "question_id": "21a6d3ec5925",
+     "rule": "0va7u6",
+     "criterion": "1.4.5",
+     "signal": "image_no_text",
+     "selector": "html:nth-of-type(1)>body:nth-of-type(1)>img:nth-of-type(1)",
+     "src": "/WAI/content-assets/wcag-act-rules/test-assets/0va7u6/welcome.png",
+     "accessible_name": "",
+     "resource_origin": "src",
+     "question": "Image /WAI/content-assets/wcag-act-rules/test-assets/0va7u6/welcome.png: does it show no text? Answer yes when it has no text or when the text is a logotype, is incidental or is essential (the exceptions of 1.4.5); answer no when it shows text that could be real text. The engine does not download or look at the image. A person or an agent with vision answers and records what the image shows (1.4.5, ACT 0va7u6)."
+    }
+   ],
+   "answers": [
+    {
+     "question_id": "21a6d3ec5925",
+     "answer": "no",
+     "observation": "The purple image spells out the page greeting. The same greeting appears as page text, and its image styling is unnecessary to convey it."
+    }
+   ],
+   "results": [
+    {
+     "question_id": "cbeb3b879838",
+     "rule": "c4a8a4",
+     "criterion": "2.4.2",
+     "signal": "title_descriptive",
+     "selector": "html:nth-of-type(1)",
+     "result": "cantTell",
+     "reason": "no_answer",
+     "answer": null,
+     "observation": "",
+     "mode": "semiAuto",
+     "answered_by": "agent",
+     "question": {
+      "question_id": "cbeb3b879838",
+      "rule": "c4a8a4",
+      "criterion": "2.4.2",
+      "signal": "title_descriptive",
+      "selector": "html:nth-of-type(1)",
+      "title": "Passed Example 9",
+      "h1": "",
+      "question": "Page title “Passed Example 9”: does it describe the topic or purpose of the page? First h1: “”. The engine cannot judge the content. A person or an agent that reads the page answers yes or no and records what the page is about (2.4.2, ACT c4a8a4)."
+     }
+    },
+    {
+     "question_id": "21a6d3ec5925",
+     "rule": "0va7u6",
+     "criterion": "1.4.5",
+     "signal": "image_no_text",
+     "selector": "html:nth-of-type(1)>body:nth-of-type(1)>img:nth-of-type(1)",
+     "result": "failed",
+     "reason": "answered",
+     "answer": "no",
+     "observation": "The purple image spells out the page greeting. The same greeting appears as page text, and its image styling is unnecessary to convey it.",
+     "mode": "semiAuto",
+     "answered_by": "agent",
+     "question": {
+      "question_id": "21a6d3ec5925",
+      "rule": "0va7u6",
+      "criterion": "1.4.5",
+      "signal": "image_no_text",
+      "selector": "html:nth-of-type(1)>body:nth-of-type(1)>img:nth-of-type(1)",
+      "src": "/WAI/content-assets/wcag-act-rules/test-assets/0va7u6/welcome.png",
+      "accessible_name": "",
+      "resource_origin": "src",
+      "question": "Image /WAI/content-assets/wcag-act-rules/test-assets/0va7u6/welcome.png: does it show no text? Answer yes when it has no text or when the text is a logotype, is incidental or is essential (the exceptions of 1.4.5); answer no when it shows text that could be real text. The engine does not download or look at the image. A person or an agent with vision answers and records what the image shows (1.4.5, ACT 0va7u6)."
+     }
+    }
+   ],
+   "summary": {
+    "passed": 0,
+    "failed": 1,
+    "cantTell": 1
+   },
+   "rejected_answers": [],
+   "unmatched_answers": [],
+   "note": "Semi-automatic evidence, never a verdict: the engine asked and someone answered with an observation. passed and failed exist only for answers that cite a question_id of the report and bring an observation of their own; everything else is cantTell. The record never enters the score and nobody signs conformance with it.",
+   "sha256": "3f22f05ad4e48adda090198e3eab115284153ee6ae655fe45754edc9022a4b10"
+  },
+  {
+   "format": "a11y-oracle/1",
+   "engine_version": "5.38.0",
+   "created_at": "2026-11-29T18:28:48+00:00",
+   "lang": "en",
+   "mode": "semiAuto",
+   "answered_by": "agent",
+   "subject": {
+    "url": "https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases/c4a8a4/107a5e462b4ad6dd297742a2a177e24d32d27c26.html",
+    "mode": "static",
+    "source_sha256": "094b6ccab97423498b81abe9a2eceb57db3686c15123ce9b67abb296415187e7"
+   },
+   "questions": [
+    {
+     "question_id": "48e33ab99054",
+     "rule": "c4a8a4",
+     "criterion": "2.4.2",
+     "signal": "title_descriptive",
+     "selector": "html:nth-of-type(1)",
+     "title": "Clementine harvesting season",
+     "h1": "",
+     "question": "Page title “Clementine harvesting season”: does it describe the topic or purpose of the page? First h1: “”. The engine cannot judge the content. A person or an agent that reads the page answers yes or no and records what the page is about (2.4.2, ACT c4a8a4)."
+    }
+   ],
+   "answers": [
+    {
+     "question_id": "48e33ab99054",
+     "answer": "yes",
+     "observation": "The only visible paragraph gives the months in which clementines are harvested. The title identifies that topic."
+    }
+   ],
+   "results": [
+    {
+     "question_id": "48e33ab99054",
+     "rule": "c4a8a4",
+     "criterion": "2.4.2",
+     "signal": "title_descriptive",
+     "selector": "html:nth-of-type(1)",
+     "result": "passed",
+     "reason": "answered",
+     "answer": "yes",
+     "observation": "The only visible paragraph gives the months in which clementines are harvested. The title identifies that topic.",
+     "mode": "semiAuto",
+     "answered_by": "agent",
+     "question": {
+      "question_id": "48e33ab99054",
+      "rule": "c4a8a4",
+      "criterion": "2.4.2",
+      "signal": "title_descriptive",
+      "selector": "html:nth-of-type(1)",
+      "title": "Clementine harvesting season",
+      "h1": "",
+      "question": "Page title “Clementine harvesting season”: does it describe the topic or purpose of the page? First h1: “”. The engine cannot judge the content. A person or an agent that reads the page answers yes or no and records what the page is about (2.4.2, ACT c4a8a4)."
+     }
+    }
+   ],
+   "summary": {
+    "passed": 1,
+    "failed": 0,
+    "cantTell": 0
+   },
+   "rejected_answers": [],
+   "unmatched_answers": [],
+   "note": "Semi-automatic evidence, never a verdict: the engine asked and someone answered with an observation. passed and failed exist only for answers that cite a question_id of the report and bring an observation of their own; everything else is cantTell. The record never enters the score and nobody signs conformance with it.",
+   "sha256": "51e04fa3ad46c2037eb34abd6522f2439358d94a8a00c9c4178d2f20741f070b"
+  },
+  {
+   "format": "a11y-oracle/1",
+   "engine_version": "5.38.0",
+   "created_at": "2026-11-29T18:28:48+00:00",
+   "lang": "en",
+   "mode": "semiAuto",
+   "answered_by": "agent",
+   "subject": {
+    "url": "https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases/c4a8a4/1844d7bce889d85a80b620468baa804eab3ff2c8.html",
+    "mode": "static",
+    "source_sha256": "4b17a4ca46b9270dec175c15241fa17a81d6d0b965d2782d4ba5ed0021a7f5f5"
+   },
+   "questions": [
+    {
+     "question_id": "38325d71bdac",
+     "rule": "c4a8a4",
+     "criterion": "2.4.2",
+     "signal": "title_descriptive",
+     "selector": "html:nth-of-type(1)",
+     "title": "First title is incorrect",
+     "h1": "",
+     "question": "Page title “First title is incorrect”: does it describe the topic or purpose of the page? First h1: “”. The engine cannot judge the content. A person or an agent that reads the page answers yes or no and records what the page is about (2.4.2, ACT c4a8a4)."
+    }
+   ],
+   "answers": [
+    {
+     "question_id": "38325d71bdac",
+     "answer": "no",
+     "observation": "The browser tab displays a claim about a first title, while the body explains when to harvest clementines."
+    }
+   ],
+   "results": [
+    {
+     "question_id": "38325d71bdac",
+     "rule": "c4a8a4",
+     "criterion": "2.4.2",
+     "signal": "title_descriptive",
+     "selector": "html:nth-of-type(1)",
+     "result": "failed",
+     "reason": "answered",
+     "answer": "no",
+     "observation": "The browser tab displays a claim about a first title, while the body explains when to harvest clementines.",
+     "mode": "semiAuto",
+     "answered_by": "agent",
+     "question": {
+      "question_id": "38325d71bdac",
+      "rule": "c4a8a4",
+      "criterion": "2.4.2",
+      "signal": "title_descriptive",
+      "selector": "html:nth-of-type(1)",
+      "title": "First title is incorrect",
+      "h1": "",
+      "question": "Page title “First title is incorrect”: does it describe the topic or purpose of the page? First h1: “”. The engine cannot judge the content. A person or an agent that reads the page answers yes or no and records what the page is about (2.4.2, ACT c4a8a4)."
+     }
+    }
+   ],
+   "summary": {
+    "passed": 0,
+    "failed": 1,
+    "cantTell": 0
+   },
+   "rejected_answers": [],
+   "unmatched_answers": [],
+   "note": "Semi-automatic evidence, never a verdict: the engine asked and someone answered with an observation. passed and failed exist only for answers that cite a question_id of the report and bring an observation of their own; everything else is cantTell. The record never enters the score and nobody signs conformance with it.",
+   "sha256": "615130663ff7e83c3e954d49b0d56143881f63d509fca9e5dcfa636f6bfbe239"
+  },
+  {
+   "format": "a11y-oracle/1",
+   "engine_version": "5.38.0",
+   "created_at": "2026-11-29T18:28:48+00:00",
+   "lang": "en",
+   "mode": "semiAuto",
+   "answered_by": "agent",
+   "subject": {
+    "url": "https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases/c4a8a4/2c1397032aad720fe43dee2be0d326be56957320.html",
+    "mode": "static",
+    "source_sha256": "61da1524825cc21449d5d8ecb7763acf9ac9363597d95092bb5edafee5a5b684"
+   },
+   "questions": [
+    {
+     "question_id": "83ef13182f26",
+     "rule": "c4a8a4",
+     "criterion": "2.4.2",
+     "signal": "title_descriptive",
+     "selector": "html:nth-of-type(1)",
+     "title": "Apple harvesting season",
+     "h1": "",
+     "question": "Page title “Apple harvesting season”: does it describe the topic or purpose of the page? First h1: “”. The engine cannot judge the content. A person or an agent that reads the page answers yes or no and records what the page is about (2.4.2, ACT c4a8a4)."
+    }
+   ],
+   "answers": [
+    {
+     "question_id": "83ef13182f26",
+     "answer": "no",
+     "observation": "The body describes the citrus harvest calendar. The tab names a different fruit."
+    }
+   ],
+   "results": [
+    {
+     "question_id": "83ef13182f26",
+     "rule": "c4a8a4",
+     "criterion": "2.4.2",
+     "signal": "title_descriptive",
+     "selector": "html:nth-of-type(1)",
+     "result": "failed",
+     "reason": "answered",
+     "answer": "no",
+     "observation": "The body describes the citrus harvest calendar. The tab names a different fruit.",
+     "mode": "semiAuto",
+     "answered_by": "agent",
+     "question": {
+      "question_id": "83ef13182f26",
+      "rule": "c4a8a4",
+      "criterion": "2.4.2",
+      "signal": "title_descriptive",
+      "selector": "html:nth-of-type(1)",
+      "title": "Apple harvesting season",
+      "h1": "",
+      "question": "Page title “Apple harvesting season”: does it describe the topic or purpose of the page? First h1: “”. The engine cannot judge the content. A person or an agent that reads the page answers yes or no and records what the page is about (2.4.2, ACT c4a8a4)."
+     }
+    }
+   ],
+   "summary": {
+    "passed": 0,
+    "failed": 1,
+    "cantTell": 0
+   },
+   "rejected_answers": [],
+   "unmatched_answers": [],
+   "note": "Semi-automatic evidence, never a verdict: the engine asked and someone answered with an observation. passed and failed exist only for answers that cite a question_id of the report and bring an observation of their own; everything else is cantTell. The record never enters the score and nobody signs conformance with it.",
+   "sha256": "1252bbd7c3234e7bf4dab69f65fb83b6b574f48d1d2e50b5ca6f4cf3abbd60cf"
+  },
+  {
+   "format": "a11y-oracle/1",
+   "engine_version": "5.38.0",
+   "created_at": "2026-11-29T18:28:48+00:00",
+   "lang": "en",
+   "mode": "semiAuto",
+   "answered_by": "agent",
+   "subject": {
+    "url": "https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases/c4a8a4/2f9709573bf080a0feccfb2fd4b4a657383ef235.html",
+    "mode": "static",
+    "source_sha256": "16bae7ded5f2b7087a2ddee226aa80c0d8dc01560f12391d2962fc738dd87060"
+   },
+   "questions": [
+    {
+     "question_id": "48e33ab99054",
+     "rule": "c4a8a4",
+     "criterion": "2.4.2",
+     "signal": "title_descriptive",
+     "selector": "html:nth-of-type(1)",
+     "title": "Clementine harvesting season",
+     "h1": "",
+     "question": "Page title “Clementine harvesting season”: does it describe the topic or purpose of the page? First h1: “”. The engine cannot judge the content. A person or an agent that reads the page answers yes or no and records what the page is about (2.4.2, ACT c4a8a4)."
+    }
+   ],
+   "answers": [
+    {
+     "question_id": "48e33ab99054",
+     "answer": "yes",
+     "observation": "The rendered body lists the late-autumn to winter harvest window for clementines, which matches the topic named in the tab."
+    }
+   ],
+   "results": [
+    {
+     "question_id": "48e33ab99054",
+     "rule": "c4a8a4",
+     "criterion": "2.4.2",
+     "signal": "title_descriptive",
+     "selector": "html:nth-of-type(1)",
+     "result": "passed",
+     "reason": "answered",
+     "answer": "yes",
+     "observation": "The rendered body lists the late-autumn to winter harvest window for clementines, which matches the topic named in the tab.",
+     "mode": "semiAuto",
+     "answered_by": "agent",
+     "question": {
+      "question_id": "48e33ab99054",
+      "rule": "c4a8a4",
+      "criterion": "2.4.2",
+      "signal": "title_descriptive",
+      "selector": "html:nth-of-type(1)",
+      "title": "Clementine harvesting season",
+      "h1": "",
+      "question": "Page title “Clementine harvesting season”: does it describe the topic or purpose of the page? First h1: “”. The engine cannot judge the content. A person or an agent that reads the page answers yes or no and records what the page is about (2.4.2, ACT c4a8a4)."
+     }
+    }
+   ],
+   "summary": {
+    "passed": 1,
+    "failed": 0,
+    "cantTell": 0
+   },
+   "rejected_answers": [],
+   "unmatched_answers": [],
+   "note": "Semi-automatic evidence, never a verdict: the engine asked and someone answered with an observation. passed and failed exist only for answers that cite a question_id of the report and bring an observation of their own; everything else is cantTell. The record never enters the score and nobody signs conformance with it.",
+   "sha256": "874262f58cdeb59a9119121bbde1c65376f61076ca859b3088ef3b3f0b050316"
+  },
+  {
+   "format": "a11y-oracle/1",
+   "engine_version": "5.38.0",
+   "created_at": "2026-11-29T18:28:48+00:00",
+   "lang": "en",
+   "mode": "semiAuto",
+   "answered_by": "agent",
+   "subject": {
+    "url": "https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases/c4a8a4/4c72b3b9b06bf1edc3c959070731b65871ee0c8f.html",
+    "mode": "static",
+    "source_sha256": "ae05f4d977ccc06b743d9bdb5af4577a3d35ada373dc9783d78b77199804e9a6"
+   },
+   "questions": [
+    {
+     "question_id": "f0c0c8783d0a",
+     "rule": "c4a8a4",
+     "criterion": "2.4.2",
+     "signal": "title_descriptive",
+     "selector": "html:nth-of-type(1)",
+     "title": "University of Arkham",
+     "h1": "Search results for \"accessibility\" at the University of Arkham",
+     "question": "Page title “University of Arkham”: does it describe the topic or purpose of the page? First h1: “Search results for \"accessibility\" at the University of Arkham”. The engine cannot judge the content. A person or an agent that reads the page answers yes or no and records what the page is about (2.4.2, ACT c4a8a4)."
+    }
+   ],
+   "answers": [
+    {
+     "question_id": "f0c0c8783d0a",
+     "answer": "no",
+     "observation": "The visible heading identifies a search-results page for accessibility. The tab names the institution but leaves out the purpose and query."
+    }
+   ],
+   "results": [
+    {
+     "question_id": "f0c0c8783d0a",
+     "rule": "c4a8a4",
+     "criterion": "2.4.2",
+     "signal": "title_descriptive",
+     "selector": "html:nth-of-type(1)",
+     "result": "failed",
+     "reason": "answered",
+     "answer": "no",
+     "observation": "The visible heading identifies a search-results page for accessibility. The tab names the institution but leaves out the purpose and query.",
+     "mode": "semiAuto",
+     "answered_by": "agent",
+     "question": {
+      "question_id": "f0c0c8783d0a",
+      "rule": "c4a8a4",
+      "criterion": "2.4.2",
+      "signal": "title_descriptive",
+      "selector": "html:nth-of-type(1)",
+      "title": "University of Arkham",
+      "h1": "Search results for \"accessibility\" at the University of Arkham",
+      "question": "Page title “University of Arkham”: does it describe the topic or purpose of the page? First h1: “Search results for \"accessibility\" at the University of Arkham”. The engine cannot judge the content. A person or an agent that reads the page answers yes or no and records what the page is about (2.4.2, ACT c4a8a4)."
+     }
+    }
+   ],
+   "summary": {
+    "passed": 0,
+    "failed": 1,
+    "cantTell": 0
+   },
+   "rejected_answers": [],
+   "unmatched_answers": [],
+   "note": "Semi-automatic evidence, never a verdict: the engine asked and someone answered with an observation. passed and failed exist only for answers that cite a question_id of the report and bring an observation of their own; everything else is cantTell. The record never enters the score and nobody signs conformance with it.",
+   "sha256": "513215121989e166202c8d41d362b9c907d0e6f1e228636797c747240ccc48b1"
+  },
+  {
+   "format": "a11y-oracle/1",
+   "engine_version": "5.38.0",
+   "created_at": "2026-11-29T18:28:48+00:00",
+   "lang": "en",
+   "mode": "semiAuto",
+   "answered_by": "agent",
+   "subject": {
+    "url": "https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases/c4a8a4/c19c231ab5175fb62b6a74b998aec0dd965c25c5.html",
+    "mode": "static",
+    "source_sha256": "c63fbc77878cf0e7cadc3e1621f62a038c55207684695c91e9a40a77fe3860d5"
+   },
+   "questions": [
+    {
+     "question_id": "48e33ab99054",
+     "rule": "c4a8a4",
+     "criterion": "2.4.2",
+     "signal": "title_descriptive",
+     "selector": "html:nth-of-type(1)",
+     "title": "Clementine harvesting season",
+     "h1": "",
+     "question": "Page title “Clementine harvesting season”: does it describe the topic or purpose of the page? First h1: “”. The engine cannot judge the content. A person or an agent that reads the page answers yes or no and records what the page is about (2.4.2, ACT c4a8a4)."
+    }
+   ],
+   "answers": [
+    {
+     "question_id": "48e33ab99054",
+     "answer": "yes",
+     "observation": "The browser tab identifies the citrus harvest topic, which the visible paragraph explains."
+    }
+   ],
+   "results": [
+    {
+     "question_id": "48e33ab99054",
+     "rule": "c4a8a4",
+     "criterion": "2.4.2",
+     "signal": "title_descriptive",
+     "selector": "html:nth-of-type(1)",
+     "result": "passed",
+     "reason": "answered",
+     "answer": "yes",
+     "observation": "The browser tab identifies the citrus harvest topic, which the visible paragraph explains.",
+     "mode": "semiAuto",
+     "answered_by": "agent",
+     "question": {
+      "question_id": "48e33ab99054",
+      "rule": "c4a8a4",
+      "criterion": "2.4.2",
+      "signal": "title_descriptive",
+      "selector": "html:nth-of-type(1)",
+      "title": "Clementine harvesting season",
+      "h1": "",
+      "question": "Page title “Clementine harvesting season”: does it describe the topic or purpose of the page? First h1: “”. The engine cannot judge the content. A person or an agent that reads the page answers yes or no and records what the page is about (2.4.2, ACT c4a8a4)."
+     }
+    }
+   ],
+   "summary": {
+    "passed": 1,
+    "failed": 0,
+    "cantTell": 0
+   },
+   "rejected_answers": [],
+   "unmatched_answers": [],
+   "note": "Semi-automatic evidence, never a verdict: the engine asked and someone answered with an observation. passed and failed exist only for answers that cite a question_id of the report and bring an observation of their own; everything else is cantTell. The record never enters the score and nobody signs conformance with it.",
+   "sha256": "97eda70af715b75b39fc774a2d99b741b574ba3037aee09057b373ea32722318"
+  },
+  {
+   "format": "a11y-oracle/1",
+   "engine_version": "5.38.0",
+   "created_at": "2026-11-29T18:28:48+00:00",
+   "lang": "en",
+   "mode": "semiAuto",
+   "answered_by": "agent",
+   "subject": {
+    "url": "https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases/qt1vmo/2a66c7b8d8ef78d350b1c995e0ad232008f6564f.html",
+    "mode": "static",
+    "source_sha256": "ba89d127c3c87d7575d6b137754eb377e7d6ca4a2022f3865b2b8934e21e58eb"
+   },
+   "questions": [
+    {
+     "question_id": "e94e16fc01a9",
+     "rule": "qt1vmo",
+     "criterion": "1.1.1",
+     "signal": "alt_descriptive",
+     "selector": "html:nth-of-type(1)>canvas:nth-of-type(1)",
+     "tag": "canvas",
+     "src": "",
+     "accessible_name": "W3C logo",
+     "name_source": "aria-label",
+     "question": "Element <canvas>: does its accessible name “W3C logo” serve the same purpose as its content? The engine cannot see the image. A person or an agent with vision answers yes or no and records what the image shows (1.1.1, ACT qt1vmo)."
+    }
+   ],
+   "answers": [
+    {
+     "question_id": "e94e16fc01a9",
+     "answer": "yes",
+     "observation": "The canvas visibly shows the W3C mark in blue and black. Its accessible name identifies that organization and the image as its logo."
+    }
+   ],
+   "results": [
+    {
+     "question_id": "e94e16fc01a9",
+     "rule": "qt1vmo",
+     "criterion": "1.1.1",
+     "signal": "alt_descriptive",
+     "selector": "html:nth-of-type(1)>canvas:nth-of-type(1)",
+     "result": "passed",
+     "reason": "answered",
+     "answer": "yes",
+     "observation": "The canvas visibly shows the W3C mark in blue and black. Its accessible name identifies that organization and the image as its logo.",
+     "mode": "semiAuto",
+     "answered_by": "agent",
+     "question": {
+      "question_id": "e94e16fc01a9",
+      "rule": "qt1vmo",
+      "criterion": "1.1.1",
+      "signal": "alt_descriptive",
+      "selector": "html:nth-of-type(1)>canvas:nth-of-type(1)",
+      "tag": "canvas",
+      "src": "",
+      "accessible_name": "W3C logo",
+      "name_source": "aria-label",
+      "question": "Element <canvas>: does its accessible name “W3C logo” serve the same purpose as its content? The engine cannot see the image. A person or an agent with vision answers yes or no and records what the image shows (1.1.1, ACT qt1vmo)."
+     }
+    }
+   ],
+   "summary": {
+    "passed": 1,
+    "failed": 0,
+    "cantTell": 0
+   },
+   "rejected_answers": [],
+   "unmatched_answers": [],
+   "note": "Semi-automatic evidence, never a verdict: the engine asked and someone answered with an observation. passed and failed exist only for answers that cite a question_id of the report and bring an observation of their own; everything else is cantTell. The record never enters the score and nobody signs conformance with it.",
+   "sha256": "0ca5e7c7cfdb07853d812806a65b07e69c7a84404e261d16812f14ae11027de5"
+  },
+  {
+   "format": "a11y-oracle/1",
+   "engine_version": "5.38.0",
+   "created_at": "2026-11-29T18:28:48+00:00",
+   "lang": "en",
+   "mode": "semiAuto",
+   "answered_by": "agent",
+   "subject": {
+    "url": "https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases/qt1vmo/2f7d82593e287df64b7459695e355a840254255c.html",
+    "mode": "static",
+    "source_sha256": "f47d27c81003cef6bbc3faef1d9ec3856c1c9ac5f79474b1f532e1a776e36b93"
+   },
+   "questions": [
+    {
+     "question_id": "9142e12aa1e5",
+     "rule": "qt1vmo",
+     "criterion": "1.1.1",
+     "signal": "alt_descriptive",
+     "selector": "html:nth-of-type(1)>svg:nth-of-type(1)",
+     "tag": "svg",
+     "src": "",
+     "accessible_name": "W3C",
+     "name_source": "aria-label",
+     "question": "Element <svg>: does its accessible name “W3C” serve the same purpose as its content? The engine cannot see the image. A person or an agent with vision answers yes or no and records what the image shows (1.1.1, ACT qt1vmo)."
+    }
+   ],
+   "answers": [
+    {
+     "question_id": "9142e12aa1e5",
+     "answer": "no",
+     "observation": "The SVG visibly shows an orange shield with a five and the letters HTML. Its name identifies a different organization."
+    }
+   ],
+   "results": [
+    {
+     "question_id": "9142e12aa1e5",
+     "rule": "qt1vmo",
+     "criterion": "1.1.1",
+     "signal": "alt_descriptive",
+     "selector": "html:nth-of-type(1)>svg:nth-of-type(1)",
+     "result": "failed",
+     "reason": "answered",
+     "answer": "no",
+     "observation": "The SVG visibly shows an orange shield with a five and the letters HTML. Its name identifies a different organization.",
+     "mode": "semiAuto",
+     "answered_by": "agent",
+     "question": {
+      "question_id": "9142e12aa1e5",
+      "rule": "qt1vmo",
+      "criterion": "1.1.1",
+      "signal": "alt_descriptive",
+      "selector": "html:nth-of-type(1)>svg:nth-of-type(1)",
+      "tag": "svg",
+      "src": "",
+      "accessible_name": "W3C",
+      "name_source": "aria-label",
+      "question": "Element <svg>: does its accessible name “W3C” serve the same purpose as its content? The engine cannot see the image. A person or an agent with vision answers yes or no and records what the image shows (1.1.1, ACT qt1vmo)."
+     }
+    }
+   ],
+   "summary": {
+    "passed": 0,
+    "failed": 1,
+    "cantTell": 0
+   },
+   "rejected_answers": [],
+   "unmatched_answers": [],
+   "note": "Semi-automatic evidence, never a verdict: the engine asked and someone answered with an observation. passed and failed exist only for answers that cite a question_id of the report and bring an observation of their own; everything else is cantTell. The record never enters the score and nobody signs conformance with it.",
+   "sha256": "c7a020ae9c21ba3c0c428e9e6b152b9530e483102cce724a1e9585602c3a2569"
+  },
+  {
+   "format": "a11y-oracle/1",
+   "engine_version": "5.38.0",
+   "created_at": "2026-11-29T18:28:48+00:00",
+   "lang": "en",
+   "mode": "semiAuto",
+   "answered_by": "agent",
+   "subject": {
+    "url": "https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases/qt1vmo/485f10faf222cd48fea2ab3ee79c2d354e51ea33.html",
+    "mode": "static",
+    "source_sha256": "f20d1470c1639b0b68e9440d89b22011ec182bd4a8f89122be198eb29bd4d82e"
+   },
+   "questions": [
+    {
+     "question_id": "b211b3c94041",
+     "rule": "qt1vmo",
+     "criterion": "1.1.1",
+     "signal": "alt_descriptive",
+     "selector": "html:nth-of-type(1)>img:nth-of-type(1)",
+     "tag": "img",
+     "src": "/WAI/content-assets/wcag-act-rules/test-assets/shared/w3c-logo.png",
+     "accessible_name": "ERCIM logo",
+     "name_source": "alt",
+     "question": "Element <img> (/WAI/content-assets/wcag-act-rules/test-assets/shared/w3c-logo.png): does its accessible name “ERCIM logo” serve the same purpose as its content? The engine cannot see the image. A person or an agent with vision answers yes or no and records what the image shows (1.1.1, ACT qt1vmo)."
+    },
+    {
+     "question_id": "54a1d67acca6",
+     "rule": "0va7u6",
+     "criterion": "1.4.5",
+     "signal": "image_no_text",
+     "selector": "html:nth-of-type(1)>img:nth-of-type(1)",
+     "src": "/WAI/content-assets/wcag-act-rules/test-assets/shared/w3c-logo.png",
+     "accessible_name": "ERCIM logo",
+     "resource_origin": "src",
+     "question": "Image /WAI/content-assets/wcag-act-rules/test-assets/shared/w3c-logo.png: does it show no text? Answer yes when it has no text or when the text is a logotype, is incidental or is essential (the exceptions of 1.4.5); answer no when it shows text that could be real text. The engine does not download or look at the image. A person or an agent with vision answers and records what the image shows (1.4.5, ACT 0va7u6)."
+    }
+   ],
+   "answers": [
+    {
+     "question_id": "b211b3c94041",
+     "answer": "no",
+     "observation": "The bitmap shows the W3C mark. The accessible name identifies ERCIM instead."
+    }
+   ],
+   "results": [
+    {
+     "question_id": "b211b3c94041",
+     "rule": "qt1vmo",
+     "criterion": "1.1.1",
+     "signal": "alt_descriptive",
+     "selector": "html:nth-of-type(1)>img:nth-of-type(1)",
+     "result": "failed",
+     "reason": "answered",
+     "answer": "no",
+     "observation": "The bitmap shows the W3C mark. The accessible name identifies ERCIM instead.",
+     "mode": "semiAuto",
+     "answered_by": "agent",
+     "question": {
+      "question_id": "b211b3c94041",
+      "rule": "qt1vmo",
+      "criterion": "1.1.1",
+      "signal": "alt_descriptive",
+      "selector": "html:nth-of-type(1)>img:nth-of-type(1)",
+      "tag": "img",
+      "src": "/WAI/content-assets/wcag-act-rules/test-assets/shared/w3c-logo.png",
+      "accessible_name": "ERCIM logo",
+      "name_source": "alt",
+      "question": "Element <img> (/WAI/content-assets/wcag-act-rules/test-assets/shared/w3c-logo.png): does its accessible name “ERCIM logo” serve the same purpose as its content? The engine cannot see the image. A person or an agent with vision answers yes or no and records what the image shows (1.1.1, ACT qt1vmo)."
+     }
+    },
+    {
+     "question_id": "54a1d67acca6",
+     "rule": "0va7u6",
+     "criterion": "1.4.5",
+     "signal": "image_no_text",
+     "selector": "html:nth-of-type(1)>img:nth-of-type(1)",
+     "result": "cantTell",
+     "reason": "no_answer",
+     "answer": null,
+     "observation": "",
+     "mode": "semiAuto",
+     "answered_by": "agent",
+     "question": {
+      "question_id": "54a1d67acca6",
+      "rule": "0va7u6",
+      "criterion": "1.4.5",
+      "signal": "image_no_text",
+      "selector": "html:nth-of-type(1)>img:nth-of-type(1)",
+      "src": "/WAI/content-assets/wcag-act-rules/test-assets/shared/w3c-logo.png",
+      "accessible_name": "ERCIM logo",
+      "resource_origin": "src",
+      "question": "Image /WAI/content-assets/wcag-act-rules/test-assets/shared/w3c-logo.png: does it show no text? Answer yes when it has no text or when the text is a logotype, is incidental or is essential (the exceptions of 1.4.5); answer no when it shows text that could be real text. The engine does not download or look at the image. A person or an agent with vision answers and records what the image shows (1.4.5, ACT 0va7u6)."
+     }
+    }
+   ],
+   "summary": {
+    "passed": 0,
+    "failed": 1,
+    "cantTell": 1
+   },
+   "rejected_answers": [],
+   "unmatched_answers": [],
+   "note": "Semi-automatic evidence, never a verdict: the engine asked and someone answered with an observation. passed and failed exist only for answers that cite a question_id of the report and bring an observation of their own; everything else is cantTell. The record never enters the score and nobody signs conformance with it.",
+   "sha256": "e5098ab80b0c0baab5d7232b0f768cf3c0774b0fb19d26a2eeb458cb47e35e1e"
+  },
+  {
+   "format": "a11y-oracle/1",
+   "engine_version": "5.38.0",
+   "created_at": "2026-11-29T18:28:48+00:00",
+   "lang": "en",
+   "mode": "semiAuto",
+   "answered_by": "agent",
+   "subject": {
+    "url": "https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases/qt1vmo/5d314574052bf16676abb0e9a67e48dd70116c2e.html",
+    "mode": "static",
+    "source_sha256": "a162301b973333cfdb02b747f82a7e300590d52a58effef7f86344b8a9599a65"
+   },
+   "questions": [
+    {
+     "question_id": "e74ddc711379",
+     "rule": "qt1vmo",
+     "criterion": "1.1.1",
+     "signal": "alt_descriptive",
+     "selector": "html:nth-of-type(1)>svg:nth-of-type(1)",
+     "tag": "svg",
+     "src": "",
+     "accessible_name": "HTML 5 logo",
+     "name_source": "aria-label",
+     "question": "Element <svg>: does its accessible name “HTML 5 logo” serve the same purpose as its content? The engine cannot see the image. A person or an agent with vision answers yes or no and records what the image shows (1.1.1, ACT qt1vmo)."
+    }
+   ],
+   "answers": [
+    {
+     "question_id": "e74ddc711379",
+     "answer": "yes",
+     "observation": "The SVG shows the black HTML lettering above an orange shield with a white five. The accessible name describes the same mark."
+    }
+   ],
+   "results": [
+    {
+     "question_id": "e74ddc711379",
+     "rule": "qt1vmo",
+     "criterion": "1.1.1",
+     "signal": "alt_descriptive",
+     "selector": "html:nth-of-type(1)>svg:nth-of-type(1)",
+     "result": "passed",
+     "reason": "answered",
+     "answer": "yes",
+     "observation": "The SVG shows the black HTML lettering above an orange shield with a white five. The accessible name describes the same mark.",
+     "mode": "semiAuto",
+     "answered_by": "agent",
+     "question": {
+      "question_id": "e74ddc711379",
+      "rule": "qt1vmo",
+      "criterion": "1.1.1",
+      "signal": "alt_descriptive",
+      "selector": "html:nth-of-type(1)>svg:nth-of-type(1)",
+      "tag": "svg",
+      "src": "",
+      "accessible_name": "HTML 5 logo",
+      "name_source": "aria-label",
+      "question": "Element <svg>: does its accessible name “HTML 5 logo” serve the same purpose as its content? The engine cannot see the image. A person or an agent with vision answers yes or no and records what the image shows (1.1.1, ACT qt1vmo)."
+     }
+    }
+   ],
+   "summary": {
+    "passed": 1,
+    "failed": 0,
+    "cantTell": 0
+   },
+   "rejected_answers": [],
+   "unmatched_answers": [],
+   "note": "Semi-automatic evidence, never a verdict: the engine asked and someone answered with an observation. passed and failed exist only for answers that cite a question_id of the report and bring an observation of their own; everything else is cantTell. The record never enters the score and nobody signs conformance with it.",
+   "sha256": "bc7984937766606e79aff111fbbdb73ff4807da02f64ee7ac95eb6e17513345c"
+  },
+  {
+   "format": "a11y-oracle/1",
+   "engine_version": "5.38.0",
+   "created_at": "2026-11-29T18:28:48+00:00",
+   "lang": "en",
+   "mode": "semiAuto",
+   "answered_by": "agent",
+   "subject": {
+    "url": "https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases/qt1vmo/af4423575333947073fa3729f502ff0a0c6c2fbf.html",
+    "mode": "static",
+    "source_sha256": "5948643f4fd3e4cf30d5e893e4e40b08ddc79a2f73e99f81f59ed8d8a4b28c18"
+   },
+   "questions": [
+    {
+     "question_id": "631b6ade5784",
+     "rule": "qt1vmo",
+     "criterion": "1.1.1",
+     "signal": "alt_descriptive",
+     "selector": "html:nth-of-type(1)>img:nth-of-type(1)",
+     "tag": "img",
+     "src": "/WAI/content-assets/wcag-act-rules/test-assets/shared/w3c-logo.png",
+     "accessible_name": "W3C logo",
+     "name_source": "alt",
+     "question": "Element <img> (/WAI/content-assets/wcag-act-rules/test-assets/shared/w3c-logo.png): does its accessible name “W3C logo” serve the same purpose as its content? The engine cannot see the image. A person or an agent with vision answers yes or no and records what the image shows (1.1.1, ACT qt1vmo)."
+    },
+    {
+     "question_id": "54a1d67acca6",
+     "rule": "0va7u6",
+     "criterion": "1.4.5",
+     "signal": "image_no_text",
+     "selector": "html:nth-of-type(1)>img:nth-of-type(1)",
+     "src": "/WAI/content-assets/wcag-act-rules/test-assets/shared/w3c-logo.png",
+     "accessible_name": "W3C logo",
+     "resource_origin": "src",
+     "question": "Image /WAI/content-assets/wcag-act-rules/test-assets/shared/w3c-logo.png: does it show no text? Answer yes when it has no text or when the text is a logotype, is incidental or is essential (the exceptions of 1.4.5); answer no when it shows text that could be real text. The engine does not download or look at the image. A person or an agent with vision answers and records what the image shows (1.4.5, ACT 0va7u6)."
+    }
+   ],
+   "answers": [
+    {
+     "question_id": "631b6ade5784",
+     "answer": "yes",
+     "observation": "The bitmap displays the blue-and-black W3C mark, matching the organization named by its alternative text."
+    }
+   ],
+   "results": [
+    {
+     "question_id": "631b6ade5784",
+     "rule": "qt1vmo",
+     "criterion": "1.1.1",
+     "signal": "alt_descriptive",
+     "selector": "html:nth-of-type(1)>img:nth-of-type(1)",
+     "result": "passed",
+     "reason": "answered",
+     "answer": "yes",
+     "observation": "The bitmap displays the blue-and-black W3C mark, matching the organization named by its alternative text.",
+     "mode": "semiAuto",
+     "answered_by": "agent",
+     "question": {
+      "question_id": "631b6ade5784",
+      "rule": "qt1vmo",
+      "criterion": "1.1.1",
+      "signal": "alt_descriptive",
+      "selector": "html:nth-of-type(1)>img:nth-of-type(1)",
+      "tag": "img",
+      "src": "/WAI/content-assets/wcag-act-rules/test-assets/shared/w3c-logo.png",
+      "accessible_name": "W3C logo",
+      "name_source": "alt",
+      "question": "Element <img> (/WAI/content-assets/wcag-act-rules/test-assets/shared/w3c-logo.png): does its accessible name “W3C logo” serve the same purpose as its content? The engine cannot see the image. A person or an agent with vision answers yes or no and records what the image shows (1.1.1, ACT qt1vmo)."
+     }
+    },
+    {
+     "question_id": "54a1d67acca6",
+     "rule": "0va7u6",
+     "criterion": "1.4.5",
+     "signal": "image_no_text",
+     "selector": "html:nth-of-type(1)>img:nth-of-type(1)",
+     "result": "cantTell",
+     "reason": "no_answer",
+     "answer": null,
+     "observation": "",
+     "mode": "semiAuto",
+     "answered_by": "agent",
+     "question": {
+      "question_id": "54a1d67acca6",
+      "rule": "0va7u6",
+      "criterion": "1.4.5",
+      "signal": "image_no_text",
+      "selector": "html:nth-of-type(1)>img:nth-of-type(1)",
+      "src": "/WAI/content-assets/wcag-act-rules/test-assets/shared/w3c-logo.png",
+      "accessible_name": "W3C logo",
+      "resource_origin": "src",
+      "question": "Image /WAI/content-assets/wcag-act-rules/test-assets/shared/w3c-logo.png: does it show no text? Answer yes when it has no text or when the text is a logotype, is incidental or is essential (the exceptions of 1.4.5); answer no when it shows text that could be real text. The engine does not download or look at the image. A person or an agent with vision answers and records what the image shows (1.4.5, ACT 0va7u6)."
+     }
+    }
+   ],
+   "summary": {
+    "passed": 1,
+    "failed": 0,
+    "cantTell": 1
+   },
+   "rejected_answers": [],
+   "unmatched_answers": [],
+   "note": "Semi-automatic evidence, never a verdict: the engine asked and someone answered with an observation. passed and failed exist only for answers that cite a question_id of the report and bring an observation of their own; everything else is cantTell. The record never enters the score and nobody signs conformance with it.",
+   "sha256": "149948b209b7f5bb23abaa0549713741589c91f4201df09580b6b8eb5d23ca04"
+  },
+  {
+   "format": "a11y-oracle/1",
+   "engine_version": "5.38.0",
+   "created_at": "2026-11-29T18:28:48+00:00",
+   "lang": "en",
+   "mode": "semiAuto",
+   "answered_by": "agent",
+   "subject": {
+    "url": "https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases/qt1vmo/bac67a5a2ada971100bbec89961ad3e6c869f268.html",
+    "mode": "static",
+    "source_sha256": "eb955b8cbc303986b5cdb3be8d9550cba04d641e833b2fe8cd22d0b733a136b8"
+   },
+   "questions": [
+    {
+     "question_id": "a97bdb8b7629",
+     "rule": "qt1vmo",
+     "criterion": "1.1.1",
+     "signal": "alt_descriptive",
+     "selector": "html:nth-of-type(1)>canvas:nth-of-type(1)",
+     "tag": "canvas",
+     "src": "",
+     "accessible_name": "HTML 5 logo",
+     "name_source": "aria-label",
+     "question": "Element <canvas>: does its accessible name “HTML 5 logo” serve the same purpose as its content? The engine cannot see the image. A person or an agent with vision answers yes or no and records what the image shows (1.1.1, ACT qt1vmo)."
+    }
+   ],
+   "answers": [
+    {
+     "question_id": "a97bdb8b7629",
+     "answer": "no",
+     "observation": "The canvas displays the W3C mark. It has neither the orange shield nor the lettering associated with the name given by the page."
+    }
+   ],
+   "results": [
+    {
+     "question_id": "a97bdb8b7629",
+     "rule": "qt1vmo",
+     "criterion": "1.1.1",
+     "signal": "alt_descriptive",
+     "selector": "html:nth-of-type(1)>canvas:nth-of-type(1)",
+     "result": "failed",
+     "reason": "answered",
+     "answer": "no",
+     "observation": "The canvas displays the W3C mark. It has neither the orange shield nor the lettering associated with the name given by the page.",
+     "mode": "semiAuto",
+     "answered_by": "agent",
+     "question": {
+      "question_id": "a97bdb8b7629",
+      "rule": "qt1vmo",
+      "criterion": "1.1.1",
+      "signal": "alt_descriptive",
+      "selector": "html:nth-of-type(1)>canvas:nth-of-type(1)",
+      "tag": "canvas",
+      "src": "",
+      "accessible_name": "HTML 5 logo",
+      "name_source": "aria-label",
+      "question": "Element <canvas>: does its accessible name “HTML 5 logo” serve the same purpose as its content? The engine cannot see the image. A person or an agent with vision answers yes or no and records what the image shows (1.1.1, ACT qt1vmo)."
+     }
+    }
+   ],
+   "summary": {
+    "passed": 0,
+    "failed": 1,
+    "cantTell": 0
+   },
+   "rejected_answers": [],
+   "unmatched_answers": [],
+   "note": "Semi-automatic evidence, never a verdict: the engine asked and someone answered with an observation. passed and failed exist only for answers that cite a question_id of the report and bring an observation of their own; everything else is cantTell. The record never enters the score and nobody signs conformance with it.",
+   "sha256": "7435958c4b9720a45fd5e23b0e1b18b317846c3d07e7aff5b7a1fbc296417cc7"
+  }
+ ]
+}
