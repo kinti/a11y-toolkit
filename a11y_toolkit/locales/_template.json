@@ -187,6 +187,7 @@
   "limits": ""
  },
  "dom": {
+  "score_note_rendered": "",
   "contrast_fail": "",
   "contrast_fail_rem": "",
   "contrast_image_fail": "",

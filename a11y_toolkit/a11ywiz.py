@@ -38,6 +38,8 @@ def _ask(prompt, valid=None, default=None):
     while True:
         try:
             ans = input(prompt).strip()
+            if not sys.stdin.isatty():
+                print()
         except EOFError:
             print(_t('wiz_abort'))
             sys.exit(1)

@@ -235,7 +235,11 @@ def main(argv):
     path = a.html_file or a.html_opt
     if not path:
         ap.error('an HTML file is required (positional or --file)')
-    html_text = open(path, encoding='utf-8', errors='replace').read()
+    try:
+        html_text = open(path, encoding='utf-8', errors='replace').read()
+    except OSError as e:
+        print(json.dumps({'error': f'could not read {path}: {e}'}))
+        return 1
     res = locate(html_text, a.query, role=a.role, multiple=a.multiple, lang=a.lang)
     payload = json.dumps(res, ensure_ascii=False, indent=1)
     if a.out:

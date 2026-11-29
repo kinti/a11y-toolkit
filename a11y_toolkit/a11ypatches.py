@@ -125,9 +125,20 @@ def main(argv):
     path = a.html_file or a.html_opt
     if not path:
         ap.error('an HTML file is required (positional or --file)')
-    html_text = open(path, encoding='utf-8', errors='replace').read()
+    try:
+        html_text = open(path, encoding='utf-8', errors='replace').read()
+    except OSError as e:
+        print(json.dumps({'error': f'could not read {path}: {e}'}))
+        return 1
     if a.verify:
-        patch_set = json.load(open(a.verify, encoding='utf-8'))
+        try:
+            patch_set = json.load(open(a.verify, encoding='utf-8'))
+        except OSError as e:
+            print(json.dumps({'error': f'could not read {a.verify}: {e}'}))
+            return 1
+        except json.JSONDecodeError as e:
+            print(json.dumps({'error': f'invalid JSON in {a.verify}: {e}'}))
+            return 1
         res = apply_patches(html_text, patch_set)
         # JSON SIEMPRE válido: el fixed_html completo no se imprime (una
         # salida cortada a [:2000] partía escapes y dejaba JSON roto) —

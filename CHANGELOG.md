@@ -2,6 +2,27 @@
 
 ## main — pendiente
 
+- **Rendered audit says what it measured.** `a11y_audit_dom` / `a11ytoolkit dom`
+  now emits its own rendered `score_note` instead of reusing the static one
+  that claimed contrast (1.4.3) and target size (2.5.8) were not measured.
+- **Write-time gate: empty HEAD side = zero findings.** A brand-new file
+  missing only `<html lang>` or `<title>` now blocks as new medium findings
+  instead of being allowed as "known"; the phantom baseline came from
+  auditing the empty string as an empty page.
+- **Clean CLI errors instead of tracebacks.** Missing input files or paths in
+  `audit --file`, `diff`, `init`, `journey`, `journey-budget`, `fix`,
+  `locate`, `patches`, `annotate`, `evidence` and `fingerprints` now return a
+  JSON `{"error": ...}` and exit 1.
+- **`a11ytoolkit init` prints the correct paths.** The agent-hook line now
+  points to `AGENTS.md`; the gate line keeps pointing to `.claude/settings.json`.
+- **`a11y_diff` MCP tool accepts snapshot objects** (not only inline JSON
+  strings or file paths) and returns a clear error for invalid types.
+- **Wizard piped prompts end with a newline**, so the final summary no longer
+  sticks to the last question.
+- **npm launcher is self-contained for manual `npm pack`.** `npm/package.json`
+  gains a `prepack` script that bundles the engine; `uv.lock` is updated to
+  5.38.1.
+
 ## 5.38.1 — 2026-11-29
 
 - **Comparable journey gates.** `trace diff` returns code 1 for different

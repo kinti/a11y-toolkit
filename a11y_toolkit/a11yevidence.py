@@ -419,9 +419,29 @@ def main(argv):
                     '{"commit":…, "ci_url":…} — sealed into the pack sha (claim→artifact chain)')
     ap.add_argument('-o', '--out', default='evidence-pack.json')
     a = ap.parse_args(argv)
-    reports = [json.load(open(f, encoding='utf-8')) for f in a.reports]
-    snapshot = json.load(open(a.snapshot, encoding='utf-8')) if a.snapshot else None
-    scope = json.load(open(a.scope, encoding='utf-8')) if a.scope else None
+    def _read_json(path, label):
+        try:
+            with open(path, encoding='utf-8') as f:
+                return json.load(f)
+        except OSError as e:
+            print(json.dumps({'error': f'could not read {label}: {e}'}))
+            return None
+        except json.JSONDecodeError as e:
+            print(json.dumps({'error': f'invalid JSON in {label}: {e}'}))
+            return None
+
+    reports = []
+    for f in a.reports:
+        r = _read_json(f, f)
+        if r is None:
+            return 1
+        reports.append(r)
+    snapshot = _read_json(a.snapshot, a.snapshot) if a.snapshot else None
+    if a.snapshot and snapshot is None:
+        return 1
+    scope = _read_json(a.scope, a.scope) if a.scope else None
+    if a.scope and scope is None:
+        return 1
     reviewer = json.loads(a.reviewer) if a.reviewer else None
     try:
         build = json.loads(a.build) if a.build else None

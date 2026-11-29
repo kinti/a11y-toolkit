@@ -1420,6 +1420,10 @@ def invoke(name, args):
                                          title=args.get('title')))
     if name == 'a11y_diff':
         def _load(v):
+            if isinstance(v, dict):
+                return v
+            if not isinstance(v, str):
+                raise ValueError('a and b must be snapshot objects, inline JSON strings, or file paths')
             v = v.strip()
             if v.startswith('{'):
                 return json.loads(v)

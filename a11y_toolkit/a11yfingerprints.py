@@ -257,8 +257,12 @@ def main(argv):
 
     pages = []
     for name in names:
-        with open(name, encoding='utf-8', errors='replace') as f:
-            pages.append({'page': name, 'html': f.read()})
+        try:
+            with open(name, encoding='utf-8', errors='replace') as f:
+                pages.append({'page': name, 'html': f.read()})
+        except OSError as e:
+            print(json.dumps({'error': f'could not read {name}: {e}'}))
+            return 1
 
     report = fingerprint_pages(pages, lang=a.lang)
     text = json.dumps(report, ensure_ascii=False, indent=1)

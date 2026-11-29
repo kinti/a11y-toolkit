@@ -5643,9 +5643,13 @@ def main(argv):
             print(json.dumps({'error': _t(a.lang, 'fetch_error').format(e=e)}))
             return 1
     else:
-        with open(a.file, encoding='utf-8', errors='replace') as f:
-            res = audit_html(f.read(MAX_HTML + 1), a.file, lang=a.lang,
-                             standard=a.standard, target=a.target)
+        try:
+            with open(a.file, encoding='utf-8', errors='replace') as f:
+                res = audit_html(f.read(MAX_HTML + 1), a.file, lang=a.lang,
+                                 standard=a.standard, target=a.target)
+        except OSError as e:
+            print(json.dumps({'error': f'could not read {a.file}: {e}'}))
+            return 1
     # site/changed no pasan por audit_html: enriquecer post-hoc para que
     # --standard nunca se descarte en silencio en NINGUNA ruta del CLI
     res = _apply_standard(res, a.standard, a.target, a.lang)

@@ -39,5 +39,8 @@
   },
   "bugs": {
     "url": "https://github.com/kinti/a11y-toolkit/issues"
+  },
+  "scripts": {
+    "prepack": "node -e \"const fs=require('fs'),p=require('path');const src=p.join(process.cwd(),'..','a11y_toolkit');const dst=p.join(process.cwd(),'a11y_toolkit');fs.rmSync(dst,{recursive:true,force:true});fs.cpSync(src,dst,{recursive:true,filter:s=>!s.includes('/__pycache__')&&!s.endsWith('.pyc')});\""
   }
 }

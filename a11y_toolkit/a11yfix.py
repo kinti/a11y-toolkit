@@ -451,8 +451,12 @@ def main(argv):
     ap.add_argument('--title')
     ap.add_argument('-o', '--out')
     a = ap.parse_args(argv)
-    with open(a.file, encoding='utf-8', errors='replace') as f:
-        html_text = f.read()
+    try:
+        with open(a.file, encoding='utf-8', errors='replace') as f:
+            html_text = f.read()
+    except OSError as e:
+        print(json.dumps({'error': f'could not read {a.file}: {e}'}))
+        return 1
     res = autofix(html_text, lang=a.lang, title=a.title, url=a.file)
     if a.out:
         with open(a.out, 'w', encoding='utf-8') as f:

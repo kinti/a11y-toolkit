@@ -350,8 +350,15 @@ def _budget_main(argv):
     ap.add_argument('--budget', default='journey-budget.json')
     ap.add_argument('-o', '--out', help='write the result here (default: stdout)')
     a = ap.parse_args(argv)
-    with open(a.verdict, encoding='utf-8') as f:
-        v = json.load(f)
+    try:
+        with open(a.verdict, encoding='utf-8') as f:
+            v = json.load(f)
+    except OSError as e:
+        print(json.dumps({'error': f'could not read {a.verdict}: {e}'}))
+        return 1
+    except json.JSONDecodeError as e:
+        print(json.dumps({'error': f'invalid JSON in {a.verdict}: {e}'}))
+        return 1
     if a.init:
         b = budget_init(v)
         if 'error' in b:
@@ -364,8 +371,15 @@ def _budget_main(argv):
         print(json.dumps({'budget': target, 'friction': len(b.get('friction', [])),
                           'verdict': b.get('verdict')}))
         return 0
-    with open(a.budget, encoding='utf-8') as f:
-        b = json.load(f)
+    try:
+        with open(a.budget, encoding='utf-8') as f:
+            b = json.load(f)
+    except OSError as e:
+        print(json.dumps({'error': f'could not read {a.budget}: {e}'}))
+        return 1
+    except json.JSONDecodeError as e:
+        print(json.dumps({'error': f'invalid JSON in {a.budget}: {e}'}))
+        return 1
     res = budget_compare(b, v)
     out = json.dumps(res, ensure_ascii=False, indent=1)
     if a.out:
@@ -385,8 +399,15 @@ def main(argv):
     ap.add_argument('-o', '--out', help='escribe el veredicto en fichero')
     ap.add_argument('--lang', default='en', choices=['en', 'es'])
     a = ap.parse_args(argv)
-    with open(a.log, encoding='utf-8') as f:
-        d = json.load(f)
+    try:
+        with open(a.log, encoding='utf-8') as f:
+            d = json.load(f)
+    except OSError as e:
+        print(json.dumps({'error': f'could not read {a.log}: {e}'}))
+        return 1
+    except json.JSONDecodeError as e:
+        print(json.dumps({'error': f'invalid JSON in {a.log}: {e}'}))
+        return 1
     res = verdict(d.get('task', {}), d.get('steps', []), d.get('outcome', {}),
                     url=d.get('url', ''), lang=a.lang or d.get('lang', 'en'))
     out = json.dumps(res, ensure_ascii=False, indent=1)

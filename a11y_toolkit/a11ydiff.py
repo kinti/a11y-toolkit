@@ -278,10 +278,23 @@ def main(argv):
                           'focus_steps': len(d['focus_order']), 'out': a.out},
                          ensure_ascii=False, indent=1))
         return 0
-    with open(a.a, encoding='utf-8') as f:
-        ja = json.load(f)
-    with open(a.b, encoding='utf-8') as f:
-        jb = json.load(f)
+    def _load_snapshot(path, label):
+        try:
+            with open(path, encoding='utf-8') as f:
+                return json.load(f)
+        except OSError as e:
+            print(json.dumps({'error': f'could not read {label}: {e}'}))
+            return None
+        except json.JSONDecodeError as e:
+            print(json.dumps({'error': f'invalid JSON in {label}: {e}'}))
+            return None
+
+    ja = _load_snapshot(a.a, a.a)
+    if ja is None:
+        return 1
+    jb = _load_snapshot(a.b, a.b)
+    if jb is None:
+        return 1
     verdict = diff(ja, jb)
     print(json.dumps(verdict, ensure_ascii=False, indent=1))
     if 'error' in verdict:

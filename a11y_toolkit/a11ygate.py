@@ -103,8 +103,17 @@ def verdict(old_content, new_content, path='(file)', lang='en'):
     warnings[], known, before, after, score}; if the engine cannot audit
     either side: {decision: 'error', failed: 'new'|'old', error, note}."""
     lang = _lang(lang)
-    old = audit_html(old_content or '', url=f'(old) {path}', lang=lang)
-    new = audit_html(new_content or '', url=f'(new) {path}', lang=lang)
+    # An empty side means "no file at HEAD" (new/untracked) or an empty save:
+    # it contributes NO findings. Auditing '' would report phantom findings
+    # (lang_missing, title_missing, no_bypass, no_headings) and a brand-new
+    # file missing only <html lang>/<title> would be allowed as "known".
+    def _audit_side(content, side):
+        if content is None or not content.strip():
+            return {'findings': []}
+        return audit_html(content, url=f'({side}) {path}', lang=lang)
+
+    old = _audit_side(old_content, 'old')
+    new = _audit_side(new_content, 'new')
     if 'error' in old or 'error' in new:
         # FALLA CERRADO: `allow` se lee como "verificado" y aquí no se miró
         # nada (una página de más de 3 MB pasaba con una imagen sin alt)

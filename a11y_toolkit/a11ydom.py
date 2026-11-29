@@ -1622,7 +1622,7 @@ def audit_dom(data, url='(rendered)', lang='en', color_scheme='light'):
         **({'unparsed_colors': data['colorUnparsed']}
            if data.get('colorUnparsed') else {}),
         'score': compute_score(findings),
-        'score_note': _t(lang, 'score_note'),
+        'score_note': _t(lang, 'score_note_rendered'),
         'interactive_elements': data.get('elements', 0),
         'summary': summary,
         'findings': findings,

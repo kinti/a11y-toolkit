@@ -149,13 +149,18 @@ def init(path='.', gate=True):
     merged = merge_block(previous)
     with open(filepath, 'w', encoding='utf-8') as f:
         f.write(merged)
-    out = {'file': filepath, 'already_present': MARKER_BEGIN in previous,
+    out = {'file': filepath, 'agent_file': filepath,
+           'already_present': MARKER_BEGIN in previous,
            'created': not previous.strip()}
     if malformed:
         out['malformed_marker'] = True
         out['warning'] = _MERGE_MSGS['en']
     if gate:
-        out.update(install_gate(path))
+        gate_res = install_gate(path)
+        out['gate'] = gate_res.get('gate')
+        out['gate_file'] = gate_res.get('file')
+        if gate_res.get('error'):
+            out['error'] = gate_res['error']
     return out
 
 
@@ -166,6 +171,9 @@ def main(argv):
     ap.add_argument('--no-gate', action='store_true',
                     help='do not install the write-time gate (prose hook only)')
     a = ap.parse_args(argv)
+    if not os.path.isdir(a.path):
+        print(json.dumps({'error': f'path does not exist: {a.path}'}))
+        return 1
     if a.check:
         target = os.path.join(a.path, 'AGENTS.md')
         present = os.path.exists(target) and MARKER_BEGIN in open(target, encoding='utf-8').read()
@@ -179,10 +187,10 @@ def main(argv):
         # se actualizó (eso es seguro), pero el estado del gate es un ERROR
         print('! ' + res['error'])
     if res.get('gate') and res['gate'] != 'skipped':
-        print(f"✓ write-time gate {res['gate']}: {res['file']}"
+        print(f"✓ write-time gate {res['gate']}: {res.get('gate_file', res['file'])}"
               f"  (block: NEW high/medium · disable: A11Y_GATE=off)")
     verb = 'updated' if res['already_present'] else ('created' if res['created'] else 'installed into')
-    print(f"✓ agent hook {verb}: {res['file']}")
+    print(f"✓ agent hook {verb}: {res['agent_file']}")
     print('\nMCP config (any MCP client that accepts stdio servers):')
     print(json.dumps(MCP_CONFIG, indent=2))
     print('\nOptional — the agent skill (audit→fix→document→watch loop):')

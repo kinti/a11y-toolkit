@@ -163,8 +163,19 @@ def main(argv):
     ap.add_argument('--lang', default='en', choices=['es', 'en'],
                     help='language of the mismatch note')
     a = ap.parse_args(argv)
-    html_text = open(a.html_file, encoding='utf-8', errors='replace').read()
-    report = json.load(open(a.report, encoding='utf-8'))
+    try:
+        html_text = open(a.html_file, encoding='utf-8', errors='replace').read()
+    except OSError as e:
+        print(json.dumps({'error': f'could not read {a.html_file}: {e}'}))
+        return 1
+    try:
+        report = json.load(open(a.report, encoding='utf-8'))
+    except OSError as e:
+        print(json.dumps({'error': f'could not read {a.report}: {e}'}))
+        return 1
+    except json.JSONDecodeError as e:
+        print(json.dumps({'error': f'invalid JSON in {a.report}: {e}'}))
+        return 1
     res = annotate(html_text, report, lang=a.lang)
     with open(a.out, 'w', encoding='utf-8') as f:
         f.write(res['annotated_html'])

@@ -349,6 +349,7 @@
   "docx_generic_link_rem": "Escribe el destino en el texto del enlace («Descargar el informe anual (PDF, 2 MB)»); el lector navega por la lista de enlaces y el contexto no llega."
  },
  "dom": {
+  "score_note_rendered": "Puntuación ponderada: alta −12, media −6, baja −2 desde 100. Mide solo lo automatizable (≈1/3 de WCAG): sirve para seguir tendencias entre versiones, no como conformidad (método de muestreo y alcance al estilo WCAG-EM, no sustituye la evaluación de conformidad). ESTE pase renderizado MIDIÓ contraste computado (1.4.3), tamaño de objetivo (2.5.8), foco visible, contraste de estados hover/focus y las señales estáticas disponibles; un 100 aquí no es \"la página es accesible\" — la revisión manual y las pruebas con lector de pantalla siguen siendo imprescindibles.",
   "contrast_fail": "{n} zonas de texto con contraste insuficiente: {det}. (fg/fondo computados, con composición de transparencias).",
   "contrast_fail_rem": "Sube el contraste a ≥4.5:1 (≥3:1 en texto grande). El fondo efectivo ya incluye superposiciones y transparencias; si hay imagen de fondo, verifica esa zona a mano.",
   "contrast_image_fail": "{n} zonas de texto sobre imagen/degradado con contraste insuficiente, MEDIDO por muestreo real de píxeles: {det}.",
