@@ -528,8 +528,10 @@ def _mk_d3(frag):
 _r = _mk_d3('<a href="/c">Tarjeta <button>Favorito</button></a>')
 assert any(f['signal'] == 'nested_interactive' and f['severity'] == 'medium'
            for f in _r['findings']), sorted({f['signal'] for f in _r['findings']})
-assert '<button> dentro de <a>' in str(next(f for f in _r['findings']
-                                            if f['signal'] == 'nested_interactive')['examples'])
+# el informe sale en inglés (lang por defecto): el ejemplo nace del catálogo,
+# así que ya no lleva «dentro de» en un informe en
+assert '<button> inside <a>' in str(next(f for f in _r['findings']
+                                        if f['signal'] == 'nested_interactive')['examples'])
 assert any(f['signal'] == 'nested_interactive' for f in
            _mk_d3('<button><a href="/x">dentro</a></button>')['findings'])
 assert any(f['signal'] == 'nested_interactive' for f in

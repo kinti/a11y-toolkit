@@ -120,7 +120,7 @@ _C = {
         'en': ('Audio-only and Video-only (Prerecorded)', 'Audio-only content has a transcript; video-only has a text or audio alternative.', 'Podcasts without transcripts; silent demonstration videos without text description.', 'Manual: play the media and check an alternative exists.'),
     }),
     '1.4.10': ('AA', {
-        'es': ('Reflujo', 'El contenido refluye a 320px CSS sin scroll bidimensional.', 'Maquetas de ancho fijo que fuerzan scroll horizontal en móviles.', 'a11y_reflow (320px viewport, real overflow measurement + offenders).'),
+        'es': ('Reflujo', 'El contenido refluye a 320px CSS sin scroll bidimensional.', 'Maquetas de ancho fijo que fuerzan scroll horizontal en móviles.', 'a11y_reflow (viewport de 320px, medición real del desbordamiento + elementos que desbordan).'),
         'en': ('Reflow', 'Content reflows to 320 CSS px without two-dimensional scroll.', 'Fixed-width layouts that force horizontal scrolling on phones.', 'a11y_reflow (320px viewport, real overflow measurement + offenders).'),
     }),
     '1.4.12': ('AA', {
@@ -140,12 +140,18 @@ _C = {
         'en': ('Dragging Movements', 'Dragging operations have a non-dragging alternative.', 'Sliders you can only drag; kanban cards you can only drag-and-drop.', 'Manual: try every action with click/tap only; a11y_audit_url flags drag-handler suspicion.'),
     }),
     '1.4.5': ('AA', {
-        'es': ('Imágenes de texto', 'Salvo logotipos, el texto se presenta como texto real, no como imagen.', 'Encabezados o párrafos renderizados como PNG/JPG; texto de banner horneado en imágenes hero.', 'a11y_audit_url marca imágenes dentro de encabezados y alts kilométricos (señal de revisión); juzgas si cada imagen de texto está justificada (excepción logotipo).'),
-        'en': ('Images of Text', 'Except for logotypes, text is presented as real text, not images of text.', 'Headings or paragraphs rendered as PNG/JPG; banner text baked into hero images.', 'a11y_audit_url flags images inside headings and book-length alts (review signal); you judge whether each image of text is justified (logo exception).'),
+        # lo que el motor hace de verdad: SOLO la heurística de alt largo
+        # (>120 caracteres, severidad baja). Una imagen dentro de un encabezado
+        # se excluye a propósito (logotipos, gráficos de datos)
+        'es': ('Imágenes de texto', 'Salvo logotipos, el texto se presenta como texto real, no como imagen.', 'Encabezados o párrafos renderizados como PNG/JPG; texto de banner horneado en imágenes hero.', 'a11y_audit_url marca como revisión (severidad baja) las imágenes cuyo alt pasa de 120 caracteres: un alt tan largo suele ser texto renderizado en la imagen. No detecta imágenes de texto por sí solo; juzgas cada caso y las excepciones de logotipo y de presentación esencial.'),
+        'en': ('Images of Text', 'Except for logotypes, text is presented as real text, not images of text.', 'Headings or paragraphs rendered as PNG/JPG; banner text baked into hero images.', 'a11y_audit_url flags, as a low-severity review signal, images whose alt exceeds 120 characters: an alt that long usually means text rendered in the image. It does not detect images of text on its own; you judge each case plus the logotype and essential-presentation exceptions.'),
     }),
     '1.4.11': ('AA', {
-        'es': ('Contraste no textual', 'Componentes UI y objetos gráficos tienen al menos 3:1 contra colores adyacentes.', 'Botones-icono apenas visibles contra su fondo; indicadores de foco demasiado tenues.', 'a11y_contrast_pair con objetivo 3.0 para elementos UI; el pase renderizado comprueba el contraste del indicador de foco; verifícalo visualmente.'),
-        'en': ('Non-text Contrast', 'UI components and graphical objects have at least 3:1 contrast against adjacent colors.', 'Icon buttons barely visible against their background; focus indicators too faint to see.', 'a11y_contrast_pair with target 3.0 for UI elements; the rendered audit checks focus-indicator contrast; you verify visually.'),
+        # lo que el motor hace de verdad: NINGUNA señal mide 1.4.11 (el
+        # contraste que calcula el pase renderizado es el del TEXTO en estado
+        # focus, y se informa bajo 1.4.3). Queda el par suelto y la revisión.
+        'es': ('Contraste no textual', 'Componentes UI y objetos gráficos tienen al menos 3:1 contra colores adyacentes.', 'Botones-icono apenas visibles contra su fondo; indicadores de foco demasiado tenues.', 'Sin señal automatizada: el motor no mide el contraste del indicador de foco ni de los bordes de los componentes. a11y_contrast_pair devuelve el veredicto 3:1 de 1.4.11 para el par que le pases; a11y_suggest_color con objetivo 3.0 propone el color más cercano que pasa; a11y_forced_colors solo revisa los SVG con fill de color fijo en Windows High Contrast. El resto es revisión humana.'),
+        'en': ('Non-text Contrast', 'UI components and graphical objects have at least 3:1 contrast against adjacent colors.', 'Icon buttons barely visible against their background; focus indicators too faint to see.', 'No automated signal: the engine does not measure the contrast of the focus indicator or of component boundaries. a11y_contrast_pair returns the 1.4.11 3:1 verdict for a pair you choose; a11y_suggest_color with target 3.0 proposes the nearest passing color; a11y_forced_colors only reviews SVGs with a hardcoded colored fill under Windows High Contrast. Everything else is human review.'),
     }),
     '3.2.6': ('A', {
         'es': ('Ayuda coherente — NUEVO en 2.2', 'Si hay ayuda en varias páginas, aparece en el mismo orden relativo.', 'Un enlace «Contacto» en la cabecera en unas páginas y en el pie en otras.', 'a11ytoolkit audit --pages N (deriva de enlaces de ayuda a nivel de sitio durante el crawl).'),
@@ -372,12 +378,14 @@ _C = {
                'a11y_audit_url (captcha detection); the alternative is verified manually.'),
     }),
     '2.4.11': ('AA', {
+        # «qué exige» = texto del SC: «not entirely hidden». Incumple solo si
+        # el componente queda oculto del todo; que se tape en parte no incumple
         'es': ('Foco no ocultado (mínimo) — NUEVO en WCAG 2.2',
-               'El elemento con foco no queda tapado por contenido del propio autor (cabeceras fijas, banners).',
+               'El elemento con foco no queda oculto por completo por contenido del propio autor (cabeceras fijas, banners).',
                'Header sticky sin scroll-padding-top: anclajes y saltos de foco aterrizan bajo él.',
                'a11y_audit_dom (causa raíz: altura del fijo vs scroll-padding-top).'),
         'en': ('Focus Not Obscured (Minimum) — NEW in WCAG 2.2',
-               'The focused element is not hidden by author content (sticky headers, banners).',
+               'The focused element is not entirely hidden by author-created content (sticky headers, banners).',
                'Sticky header without scroll-padding-top: anchors and focus jumps land beneath it.',
                'a11y_audit_dom (root cause: fixed height vs scroll-padding-top).'),
     }),
@@ -444,7 +452,7 @@ _C = {
     '1.3.4': ('AA', {
         'es': ('Orientación',
                'El contenido no se limita a una sola orientación salvo excepción.',
-               'screen.orientation.lock() calls; orientation-forcing media queries.',
+               'Llamadas a screen.orientation.lock(); media queries que fuerzan una orientación.',
                'a11y_audit_url (detección de lock); pruebas vertical y horizontal.'),
         'en': ('Orientation',
                'Content does not restrict operation to a single orientation unless essential.',
@@ -462,14 +470,16 @@ _C = {
                'a11y_audit_url (track absence); a human watching the video decides if description is needed.'),
     }),
     '1.2.5': ('AA', {
+        # lo que el motor hace de verdad: ninguna señal se asigna a 1.2.5. La
+        # ausencia de track de descripciones se informa bajo 1.2.3
         'es': ('Audiodescripción (pregrabado)',
                'El vídeo pregrabado lleva audiodescripción sincronizada.',
-               'Same as 1.2.3 at AA level.',
-               'a11y_audit_url (track kind="descriptions" absence); human judgment required.'),
+               'Vídeos con información visual esencial para entenderlos (acciones, texto en pantalla) y sin audiodescripción; en AA una alternativa textual sola ya no basta (1.2.3 la aceptaba), salvo en los vídeos de una persona hablando a cámara (G203).',
+               'Sin señal automatizada propia: a11y_audit_url informa de los <video> con audio y sin <track kind="descriptions"> bajo 1.2.3 (audio_desc_missing, severidad baja, pendiente de juicio humano). Una persona ve el vídeo y decide si la información visual necesita audiodescripción.'),
         'en': ('Audio Description (Prerecorded)',
                'Prerecorded video carries synchronized audio description.',
-               'Same as 1.2.3 at AA level.',
-               'a11y_audit_url (track kind="descriptions" absence); human judgment required.'),
+               'Videos with visual information essential to understand them (actions, on-screen text) and no audio description; at AA a plain text alternative no longer suffices (1.2.3 accepted it), except for talking-head videos (G203).',
+               'No automated signal of its own: a11y_audit_url reports <video> elements with audio and no <track kind="descriptions"> under 1.2.3 (audio_desc_missing, low severity, pending human judgment). A person watches the video and decides whether the visual information needs audio description.'),
     }),
     '3.2.3': ('AA', {
         'es': ('Navegación coherente',
@@ -514,7 +524,7 @@ _C = {
     '2.1.4': ('A', {
         'es': ('Atajos de carácter único',
                'Los atajos de una tecla se pueden desactivar o remapear.',
-               'Pressing "s" anywhere triggers search while typing in a field.',
+               'Pulsar «s» en cualquier parte dispara la búsqueda mientras se escribe en un campo.',
                'Manual: teclea letras sueltas con el foco dentro de inputs y fuera.'),
         'en': ('Character Key Shortcuts',
                'Single-character shortcuts can be turned off, remapped, or active only on focus.',
@@ -525,7 +535,7 @@ _C = {
         'es': ('Tres destellos o menos',
                'Nada parpadea más de 3 veces por segundo.',
                'Vídeos, animaciones o GIFs con secciones de destello rápido.',
-               'Manual (frame-by-frame review); automated flash counting is not implemented anywhere honestly.'),
+               'Manual (revisión fotograma a fotograma); el recuento automatizado de destellos no está implementado en ninguna parte de forma honesta.'),
         'en': ('Three Flashes or Below Threshold',
                'Nothing flashes more than 3 times per second.',
                'Videos, animations or GIFs with rapid strobe sections.',
@@ -535,7 +545,7 @@ _C = {
         'es': ('Encabezados y etiquetas',
                'Encabezados y etiquetas describen su tema o propósito.',
                'Un encabezado que dice «Sección 2»; una etiqueta de formulario que dice «Campo 1».',
-               'a11ytoolkit checks structure (empty/skips); descriptiveness is human/agent judgment.'),
+               'a11ytoolkit comprueba la estructura (vacíos/saltos); que sean descriptivos es juicio humano o del agente.'),
         'en': ('Headings and Labels',
                'Headings and labels describe their topic or purpose.',
                'A heading that says "Section 2"; a form label that says "Field 1".',
@@ -574,7 +584,7 @@ _C = {
     '3.3.3': ('AA', {
         'es': ('Sugerencia ante errores',
                'Los mensajes de error sugieren la corrección cuando se conoce.',
-               '"Invalid date" instead of "Use DD/MM/YYYY".',
+               '«Fecha inválida» en lugar de «Usa DD/MM/AAAA».',
                'Manual/agente: provoca errores y lee los mensajes.'),
         'en': ('Error Suggestion',
                'Error messages suggest a correction when known.',
@@ -595,7 +605,7 @@ _C = {
         'es': ('Entrada redundante',
                'No se pide reescribir información ya dada.',
                'Formularios multi-paso que piden el email otra vez.',
-               'Manual/agent: walk multi-step flows.'),
+               'Manual/agente: recorre los flujos de varios pasos.'),
         'en': ('Redundant Entry',
                'Information asked before is auto-filled or selectable, not retyped.',
                'Multi-step forms asking for the email again.',
@@ -781,7 +791,7 @@ _EFFORT = {
     '1.4.1': ('MED', 'link-vs-text color ratio computed; verify visually.'),
     '1.4.5': ('MED', 'images-of-text candidates detected; judge logo and text exceptions.'),
     '1.4.10': ('MED', '320px reflow measured with real overflow; navigate the reflowed content.'),
-    '1.4.11': ('MED', 'focus-indicator contrast computed; verify visually.'),
+    '1.4.11': ('MED', 'no automated signal: measure the pairs you choose with a11y_contrast_pair (3:1) and review the rest visually.'),
     '1.4.12': ('MED', 'text-spacing overrides injected, clipping counted; verify.'),
     '1.4.13': ('MED', 'hover + Escape dismissibility tested; verify.'),
     '2.1.1': ('MED', 'click handlers on non-interactive elements detected; Tab the page.'),
@@ -807,6 +817,68 @@ _EFFORT = {
     '3.3.4': ('MAX', 'reversible-transaction check requires walking the flow.'),
     '3.3.7': ('MAX', 'redundant entry requires a remembered multi-step walk.'),
     '4.1.3': ('MAX', 'fire each status message and listen for the announcement.'),
+}
+
+# La misma nota de esfuerzo en español, una por criterio A/AA (las 55 claves
+# de _EFFORT, sin ninguna más). `_EFFORT` conserva su forma (clase, nota) con
+# la nota en inglés — lectores externos y el pin de test_solido dependen de
+# ella — y effort(code, lang) elige la rama.
+_EFFORT_ES = {
+    '1.1.1': 'la presencia de alt se mide; busca a mano la imagen que la heurística pasó por alto.',
+    '1.2.2': 'la presencia del track de subtítulos se detecta; confirma que los subtítulos son reales.',
+    '1.3.3': 'se detectan frases de instrucción sensoriales; lee las instrucciones una vez.',
+    '1.3.4': 'se detecta el bloqueo de orientación por CSS/JS; confírmalo en un dispositivo.',
+    '1.3.5': 'se mide el token de autocomplete de cada campo; confirma.',
+    '1.4.2': 'se detecta autoplay con audio; confirma.',
+    '1.4.4': 'se mide el bloqueo de zoom del viewport; confirma.',
+    '2.2.1': 'se detectan meta refresh y scripts de tiempo; confirma.',
+    '2.4.1': 'se detecta la falta de main o de enlace de salto; confirma.',
+    '2.4.2': 'se detecta un title ausente o vacío; confirma.',
+    '2.4.3': 'se detecta el tabindex positivo; confirma.',
+    '2.4.4': 'se detecta texto de enlace genérico; lee los enlaces en contexto.',
+    '2.5.2': 'se detectan manejadores solo en el evento down; confirma.',
+    '2.5.3': 'se calcula la discrepancia entre etiqueta visible y nombre accesible; confirma.',
+    '2.5.4': 'se detecta activación por movimiento sin alternativa en la interfaz; confirma.',
+    '3.1.1': 'se mide el lang de página ausente o inválido; confirma.',
+    '3.1.2': 'se mide el lang de parte inválido; confirma.',
+    '3.2.1': 'se detecta navegación al recibir el foco; confirma.',
+    '3.2.2': 'se detecta navegación al cambiar un select; confirma.',
+    '3.2.6': 'la presencia de ayuda se compara entre las páginas rastreadas; confirma.',
+    '3.3.2': 'se miden los campos con solo placeholder y los obligatorios sin etiqueta; lee cada etiqueta.',
+    '3.3.8': 'se detecta captcha; confirma que existe una alternativa.',
+    '4.1.2': 'se miden roles inválidos, referencias rotas y estados ausentes; confirma.',
+    '1.2.1': 'se detectan etiquetas de media; reproduce el medio y valora la alternativa.',
+    '1.3.1': 'señales de estructura semántica (fieldsets, saltos de encabezado, listas); navega con lector de pantalla.',
+    '1.3.2': 'orden DOM frente a orden visual a partir del snapshot y del pase de Tab; revisa a mano las excepciones de maquetación.',
+    '1.4.1': 'se calcula la relación de color entre enlace y texto; verifícala visualmente.',
+    '1.4.5': 'se detectan candidatas a imagen de texto; valora las excepciones de logotipo y de texto esencial.',
+    '1.4.10': 'el reflujo a 320px se mide con desbordamiento real; navega el contenido refluido.',
+    '1.4.11': 'sin señal automatizada: mide los pares que elijas con a11y_contrast_pair (3:1) y revisa el resto visualmente.',
+    '1.4.12': 'se inyectan los overrides de espaciado y se cuentan los recortes; verifica.',
+    '1.4.13': 'se prueba el hover y el cierre con Escape; verifica.',
+    '2.1.1': 'se detectan manejadores de clic en elementos no interactivos; recorre la página con Tab.',
+    '2.2.2': 'se calculan las animaciones en bucle; verifica el control de pausa.',
+    '2.4.5': 'presencia de navegación, sitemap o buscador a partir del rastreo; confirma.',
+    '2.4.6': 'se detectan encabezados vagos; léelos en contexto.',
+    '2.4.11': 'se mide la cabecera fija frente al scroll-padding; recorre la página con Tab.',
+    '2.5.1': 'se detectan listeners de gesto sin alternativa; prueba el gesto.',
+    '2.5.7': 'se detectan listeners de arrastre; prueba la vía de clic.',
+    '2.5.8': 'se miden los rectángulos de objetivo; comprueba las excepciones de enlace inline y de objetivo equivalente.',
+    '3.2.3': 'la coherencia de la navegación se compara entre páginas rastreadas; confirma el orden.',
+    '3.2.4': 'la identificación coherente se compara entre páginas; confirma los iconos.',
+    '1.2.3': 've el medio y valora si una alternativa cubre lo visual esencial.',
+    '1.2.4': 'los subtítulos en directo hay que verlos y juzgarlos; sin señal honesta.',
+    '1.2.5': 'la audiodescripción exige ver el vídeo y juzgar.',
+    '1.4.3': 'los ratios calculados son evidencia, no veredictos; degradados, imágenes y estados hover siguen necesitando revisión.',
+    '2.1.2': 'pase de Tab real más prueba de Escape por cada modal e iframe.',
+    '2.1.4': 'los atajos de carácter único se prueban tecleando en cada campo.',
+    '2.3.1': 'el umbral de destello exige un análisis fotograma a fotograma; sin señal honesta.',
+    '2.4.7': 'la visibilidad del foco se mide parada a parada; recorre todo el sitio con Tab.',
+    '3.3.1': 'se lanzan envíos inválidos y se juzga el DOM; verifica con lector de pantalla.',
+    '3.3.3': 'lee y valora cada sugerencia de corrección.',
+    '3.3.4': 'comprobar que la transacción es reversible exige recorrer el flujo.',
+    '3.3.7': 'la entrada redundante exige un recorrido de varios pasos con memoria.',
+    '4.1.3': 'dispara cada mensaje de estado y escucha el anuncio.',
 }
 
 # Criterios A/AA que SOLO el modo renderizado puede medir (a11y_audit_dom):
@@ -956,20 +1028,26 @@ _SIGNAL_CRIT = {
     'input_img_alt': '1.1.1',
     'input_navigates': '3.2.2',
     'journey_dialog_trap': '2.1.2',
+    'journey_drag_only': '2.5.7',
     'journey_duplicate_targets': '4.1.2',
     'journey_dynamic_stale': '4.1.3',
+    'journey_error_no_suggestion': '3.3.3',
     'journey_error_silent': '3.3.1',
     'journey_focus_lost': '2.4.3',
+    'journey_focus_not_visible': '2.4.7',
     'journey_generic_link': '2.4.4',
     'journey_heading_nav_broken': '2.4.6',
     'journey_hidden_in_tree': '1.3.1',
+    'journey_hover_only': '1.4.13',
     'journey_landmark_missing': '2.4.1',
     'journey_mode_confusion': '4.1.2',
     'journey_no_instruction': '3.3.2',
     'journey_reach_fail': '2.1.1',
+    'journey_reflow_breaks': '1.4.10',
     'journey_status_silent': '4.1.3',
     'journey_timeout_confusion': '2.2.1',
     'journey_unnamed_control': '4.1.2',
+    'journey_zoom_blocked': '1.4.4',
     'kbd_trap': '2.1.2',
     'skip_target_hidden': '2.4.1',
     'placeholder_contrast': '1.4.3',
@@ -1103,11 +1181,16 @@ def criterion(code=None, lang='en', signal=None):
     return out
 
 
-def effort(code):
-    """Human review class and rationale for an A/AA criterion."""
+def effort(code, lang='en'):
+    """Human review class and rationale for an A/AA criterion, in `lang`.
+
+    The class never depends on the language; only `why` does (English by
+    default, Spanish from `_EFFORT_ES`)."""
     if code not in _EFFORT:
         return None
     grade, why = _EFFORT[code]
+    if lang == 'es':
+        why = _EFFORT_ES.get(code, why)
     return {'class': grade, 'why': why}
 
 

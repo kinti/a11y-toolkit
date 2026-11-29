@@ -50,6 +50,15 @@ _RE_FIELD = re.compile(r'<input' + _RE_TAG_Q + r'>|<(select|textarea)' + _RE_TAG
 _RE_FORM_BLOCK = re.compile(r'<form\b.*?</form>', re.S | re.I)
 
 _PHRASES = a11yi18n.pair('fix')  # locales/<lang>.json — community-editable
+# etiquetas de `applied[].fix` en el idioma del informe. No caben en `fix`: sus
+# claves son las frases que consume el JS (test_naming §7 las pinea contra
+# _JS_PHRASES). `lang` aquí también es el idioma que se escribe en <html>: un
+# código sin etiquetas propias (None, "gl"…) cae a inglés, igual que hoy.
+_LABELS = a11yi18n.pair('fix_labels')
+
+
+def _label(lang, key, **fmt):
+    return _LABELS.get(lang, _LABELS['en'])[key].format(**fmt)
 
 _JS_PHRASES = """<script>
 (function(){
@@ -215,7 +224,7 @@ def autofix(html_text, lang=None, title=None, url='(html)', form_errors=True):
                     end += 1
                 fixed = fixed[:m.start()] + (fixed[end + 1:] if end < len(fixed) else '')
             applied.append({'signal': 'zoom_no',
-                              'fix': f'viewport without {", ".join(removed)} (1.4.4: zoom no longer blocked)'})
+                              'fix': _label(lang, 'viewport', removed=', '.join(removed))})
 
     # 2. autocomplete determinista (1.3.5)
     n_ac = 0
@@ -245,7 +254,7 @@ def autofix(html_text, lang=None, title=None, url='(html)', form_errors=True):
     fixed = _RE_INPUT.sub(_input_fix, fixed)
     if n_ac:
         applied.append({'signal': 'autocomplete',
-                          'fix': f'{n_ac} inputs with their autocomplete token (1.3.5)'})
+                          'fix': _label(lang, 'autocomplete', n=n_ac)})
 
     # 3. lang de <html> (solo si falta y lo dan); BCP-47 validado y escapado:
     #    este toolkit ESCRIBE HTML, no puede ser vector de inyección
@@ -267,12 +276,12 @@ def autofix(html_text, lang=None, title=None, url='(html)', form_errors=True):
                     attrs = m.group(1)[:lm.start()] + f'lang="{new_lang}"' + m.group(1)[lm.end():]
                     fixed = fixed[:m.start()] + '<html' + attrs + '>' + fixed[m.end():]
                 applied.append({'signal': 'lang_missing',
-                                  'fix': f'<html lang="{lang.strip()}"> added (3.1.1)'})
+                                  'fix': _label(lang, 'lang', code=lang.strip())})
 
     # 4. title (solo si vacío y lo dan); escapado por la misma razón
     if title and _RE_TITLE.search(fixed):
         fixed = _RE_TITLE.sub(lambda _m: f'<title>{_html.escape(title)}</title>', fixed, count=1)
-        applied.append({'signal': 'title_missing', 'fix': '<title> added (2.4.2)'})
+        applied.append({'signal': 'title_missing', 'fix': _label(lang, 'title')})
 
     # 4b. form errors: accessible error layer (3.3.1 + 3.3.3 from attributes)
     if form_errors and 'a11yfx' not in fixed:
@@ -361,9 +370,8 @@ def autofix(html_text, lang=None, title=None, url='(html)', form_errors=True):
                 if fixed == _antes:
                     fixed = fixed.rstrip('\n') + '\n' + js + '\n'
                 applied.append({'signal': 'form_error_missing',
-                                  'fix': f"accessible error layer on {state['forms']} form(s), "
-                                           f"{state['fields']} field(s) — 3.3.1 identification + "
-                                           f"3.3.3 attribute-derived suggestions"})
+                                'fix': _label(lang, 'form_errors', forms=state['forms'],
+                                              fields=state['fields'])})
 
     # 5. lo que NO se toca — honestidad operativa (bilingüe: el report y los
     # remediation ya llegan en `lang`; el why_not también debe)

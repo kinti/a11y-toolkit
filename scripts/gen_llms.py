@@ -12,6 +12,7 @@ el fichero está desincronizado (apt para CI, ya cableado en el Makefile).
 
 import argparse
 import os
+import re
 import sys
 
 AQUI = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -23,6 +24,40 @@ from gen_readme import CATEGORIAS  # noqa: E402  (fuente única de categorías)
 
 DESTINO = os.path.join(AQUI, 'llms.txt')
 REPO = 'https://github.com/kinti/a11y-toolkit'
+RESUMEN_ACT = os.path.join(AQUI, 'docs', 'act-report-summary.md')
+
+
+def _cifras_act():
+    """La línea de ACT se DERIVA del resumen regenerado (docs/act-report-summary.md):
+    casos, fallos esperados detectados, reglas consistentes, fecha y commit del
+    clon. Lección 2026-11-29: la línea decía «100% consistente, regenerado en
+    cada versión» tecleado, y el informe llevaba 12 versiones sin regenerarse.
+    Si el resumen no trae las cifras, la línea no se inventa."""
+    try:
+        texto = open(RESUMEN_ACT, encoding='utf-8').read()
+    except OSError:
+        return []
+    fallos = re.search(r'\*\*Fallos esperados detectados: (\d+)/(\d+)\*\*', texto)
+    reglas = re.search(r'\*\*Reglas consistentes: (\d+)/(\d+)\*\*', texto)
+    casos = re.search(r'Casos corridos: (\d+)', texto)
+    sello = re.search(r'Generado el (\d{4}-\d{2}-\d{2}) contra w3c/wcag-act-rules (\S+)\.',
+                      texto)
+    if not (fallos and reglas and casos):
+        return []
+    det, esp = int(fallos.group(1)), int(fallos.group(2))
+    bien, total = int(reglas.group(1)), int(reglas.group(2))
+    if det == esp and bien == total:
+        cabecera = (f'Every expected failure is detected in the official W3C ACT '
+                    f'test cases for the {total} rules it maps: {det}/{esp} failures, '
+                    f'{bien}/{total} rules consistent')
+    else:
+        cabecera = (f'Official W3C ACT test cases for the {total} rules it maps: '
+                    f'{det}/{esp} expected failures detected, {bien}/{total} rules '
+                    f'consistent ({total - bien} still miss failures)')
+    cuando = (f', report regenerated on {sello.group(1)} against w3c/wcag-act-rules '
+              f'{sello.group(2)}') if sello else ''
+    return [f'- {cabecera}. {casos.group(1)} official test cases{cuando} '
+            f'({REPO}/blob/main/docs/act-report-summary.md).']
 
 
 def _titulos():
@@ -47,10 +82,7 @@ def build():
              'es/en output. Runs anywhere MCP runs.')
     L.append('')
     L.append('## What is verifiably true (no marketing)')
-    L.append('- 100% consistent with every published W3C ACT rule it implements: '
-             '355 official test cases, 20/20 rules, zero inconsistencies, '
-             'regenerated per release against the w3c/wcag-act-rules repository '
-             f'({REPO}/blob/main/docs/act-report-summary.md).')
+    L.extend(_cifras_act())
     L.append('- The WCAG 2.2 catalog (86 criteria, A/AA/AAA) and the WCAG 3 '
              'outcome registry are ingested from the canonical w3.org sources '
              'and pinned by tests.')

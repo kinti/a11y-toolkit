@@ -268,9 +268,16 @@ por criterio. [Lista de comprobación manual](skills/a11y-toolkit/references/wca
 
 | Evidencia | Qué mide |
 | --- | --- |
-| [Informe de implementación ACT](docs/act-report-summary.md) | Se detectaron los 134 fallos esperados en 355 casos de 20 reglas. Coincidieron exactamente 273 de los 355 resultados (77 %). El resto difirió entre `passed` e `inapplicable`. |
+| [Informe de implementación ACT](docs/act-report-summary.md) | Se detectaron los 134 fallos esperados en 355 casos de 20 reglas. Coincidieron exactamente 273 de los 355 resultados (77 %). El resto difirió entre `passed` e `inapplicable`. Regenerado el 2026-11-29 contra w3c/wcag-act-rules 4ce3d61. |
 | [Corpus congelado](corpus/README.md) | El toolkit detectó los 18 fallos introducidos y evaluó los tres controles sin alertas. Los casos proceden de su propio banco de mutaciones. Otros motores pueden enviar sus resultados al mismo evaluador. |
 | [Comparación con axe-core en páginas reales](bench/README.md) | Se comparan cuatro páginas públicas mediante una auditoría estática, una renderizada y una pasada de axe. Las diferencias señalan casos para revisión manual. Los resultados originales y el método de validación son públicos. |
+
+La nota es 100 menos 12, 6 o 2 puntos por cada hallazgo alto, medio o bajo.
+Ordena lo que vieron las comprobaciones automáticas; no es un porcentaje de
+WCAG. Quien usa el motor desde Python puede convertirla en un nivel con
+`compute_verdict(findings, score)`: uno entre `serious_findings`, `clean`,
+`high_score` o `needs_improvement`, donde `clean` solo significa que no hubo
+hallazgos automáticos.
 
 La transcripción se obtiene del árbol de accesibilidad del navegador.
 Comprueba la salida hablada con un lector de pantalla.

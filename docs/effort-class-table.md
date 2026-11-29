@@ -30,7 +30,7 @@ and describes the work. It counts pending criteria in `effort_pending`.
 | 1.4.4 Resize Text | AA | MIN | viewport zoom block measured; confirm. |
 | 1.4.5 Images of Text | AA | MED | images-of-text candidates detected; judge logo and text exceptions. |
 | 1.4.10 Reflow | AA | MED | 320px reflow measured with real overflow; navigate the reflowed content. |
-| 1.4.11 Non-text Contrast | AA | MED | focus-indicator contrast computed; verify visually. |
+| 1.4.11 Non-text Contrast | AA | MED | no automated signal: measure the pairs you choose with a11y_contrast_pair (3:1) and review the rest visually. |
 | 1.4.12 Text Spacing | AA | MED | text-spacing overrides injected, clipping counted; verify. |
 | 1.4.13 Content on Hover or Focus | AA | MED | hover + Escape dismissibility tested; verify. |
 | 2.1.1 Keyboard | A | MED | click handlers on non-interactive elements detected; Tab the page. |

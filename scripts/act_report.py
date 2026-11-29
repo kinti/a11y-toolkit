@@ -101,6 +101,25 @@ def _outcome(señales, disparadas, html_bytes):
 REGLAS_RENDERIZADAS = {'afw4f7'}
 
 
+def _commit_clon(repo):
+    """Commit del clon leído del disco (sin subprocess): el resumen lleva sello."""
+    git = os.path.join(repo, '.git')
+    try:
+        ref = open(os.path.join(git, 'HEAD'), encoding='utf-8').read().strip()
+        if ref.startswith('ref: '):
+            nombre = ref[5:]
+            ruta = os.path.join(git, nombre)
+            if os.path.exists(ruta):
+                ref = open(ruta, encoding='utf-8').read().strip()
+            else:
+                ref = next((l.split()[0] for l in open(os.path.join(git, 'packed-refs'),
+                                                        encoding='utf-8')
+                            if l.strip().endswith(' ' + nombre)), '')
+        return ref[:7] if len(ref) == 40 else 'commit-desconocido'
+    except OSError:
+        return 'commit-desconocido'
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument('--repo', default=CLON_DEFECTO,
@@ -223,7 +242,27 @@ def main():
         marca = '✓' if bien else '✗'
         detalle = '; '.join(f'{k}: {v}' for k, v in sorted(d.items()))
         lineas.append(f'- {marca} `{rid}`: {detalle}')
+    # cifras globales derivadas del informe: README y llms.txt las leen de
+    # aquí, nunca tecleadas (lección 2026-11-29: la línea del 134/134 vivía
+    # solo a mano y el informe llevaba 12 versiones sin regenerarse)
+    total = fallos_esp = fallos_det = exactas = 0
+    for d in consist.values():
+        for clave, n in d.items():
+            esperado, obtenido = [x.replace('earl:', '') for x in clave.split('→')]
+            total += n
+            exactas += n if esperado == obtenido else 0
+            if esperado == 'failed':
+                fallos_esp += n
+                fallos_det += n if obtenido == 'failed' else 0
+    pct = round(100 * exactas / total) if total else 0
     lineas += ['', f'**Reglas consistentes: {consistentes}/{len(consist)}**',
+               f'**Fallos esperados detectados: {fallos_det}/{fallos_esp}**'
+               + (' (ninguno perdido)' if fallos_det == fallos_esp else ' (hay fallos perdidos)'),
+               f'**Coincidencia exacta de outcome: {exactas}/{total} ({pct}%)**: el resto son '
+               'pasos entre passed e inapplicable (límites de aplicabilidad), que la '
+               'consistencia ACT no cuenta como fallo.',
+               f'Generado el {time.strftime("%Y-%m-%d")} contra w3c/wcag-act-rules '
+               f'{_commit_clon(a.repo)}.',
                '', 'Datos aportados por el proveedor; el W3C no los verifica',
                'ni respalda (alcance del listado oficial).', '']
     with open(OUT_SUM, 'w', encoding='utf-8') as f:

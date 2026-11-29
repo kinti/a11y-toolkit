@@ -37,6 +37,13 @@ from . import a11yi18n
 # here (or raw criterion+issue for anything rarer). Parity-tested like every
 # other catalog in this toolkit.
 _J = a11yi18n.pair('journey')  # locales/<lang>.json — community-editable
+# textos de error del veredicto: no caben en `journey` (esa sección es el
+# catálogo de fricción, una lista [criterio, severidad, …] por patrón)
+_ERR = a11yi18n.pair('journey_errors')
+
+
+def _err(lang, key, **fmt):
+    return _ERR.get(lang, _ERR['en'])[key].format(**fmt)
 
 _RULES = {'start': 100, 'high': 25, 'medium': 12, 'low': 5, 'pass_threshold': 85}
 
@@ -93,7 +100,7 @@ def verdict(task, steps, outcome, url='', lang='en'):
     findings, errors = [], []
     for i, step in enumerate(steps):
         if not isinstance(step, dict):
-            errors.append(f'step[{i}] no es un objeto')
+            errors.append(_err(lang, 'step_not_object', i=i))
             continue
         f = step.get('friction')
         if not f:
@@ -101,7 +108,7 @@ def verdict(task, steps, outcome, url='', lang='en'):
         items = f if isinstance(f, list) else [f]
         for item in items:
             if not isinstance(item, dict):
-                errors.append(f'step[{i}].friction no es un objeto')
+                errors.append(_err(lang, 'friction_not_object', i=i))
                 continue
             conv, err = _validate_friction(item, crits, lang=lang)
             if err:
@@ -112,7 +119,7 @@ def verdict(task, steps, outcome, url='', lang='en'):
             findings.append(conv)
 
     if errors:
-        return {'error': 'log de fricción inválido', 'details': errors}
+        return {'error': _err(lang, 'invalid_log'), 'details': errors}
 
     high = sum(1 for x in findings if x['severity'] == 'high')
     medium = sum(1 for x in findings if x['severity'] == 'medium')

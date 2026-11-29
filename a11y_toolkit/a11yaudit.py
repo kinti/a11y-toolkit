@@ -170,29 +170,606 @@ class _Table:
 _ROLE_FIELDS = {'textbox', 'searchbox', 'spinbutton', 'combobox', 'listbox',
                 'checkbox', 'radio', 'switch'}
 
-# Subetiquetas BCP-47 principales habituales (validación blanda)
-# ISO 639-1 COMPLETO: los 190 subtags de idioma de 2 letras del registro IANA
-# language-subtag-registry (File-Date 2026-09-17, la fuente canónica de BCP-47),
-# deprecados incluidos — in/iw/ji/jw/mo/sh siguen vivos en páginas reales. La
-# lista corta de la era v3 (77 códigos) rechazaba válidos como gd/eo/yi — FP de
-# la revisión externa de 2026-11.
-_LANG_CODES = set('''aa ab ae af ak am an ar as av ay az ba be bg bh bi bm bn bo br bs ca ce ch co cr cs cu cv cy
-da de dv dz ee el en eo es et eu fa ff fi fj fo fr fy ga gd gl gn gu gv ha he hi ho hr ht hu
-hy hz ia id ie ig ii ik in io is it iu iw ja ji jv jw ka kg ki kj kk kl km kn ko kr ks ku kv
-kw ky la lb lg li ln lo lt lu lv mg mh mi mk ml mn mo mr ms mt my na nb nd ne ng nl nn no nr
-nv ny oc oj om or os pa pi pl ps pt qu rm rn ro ru rw sa sc sd se sg sh si sk sl sm sn so sq
-sr ss st su sv sw ta te tg th ti tk tl tn to tr ts tt tw ty ug uk ur uz ve vi vo wa wo xh yi
-yo za zh zu'''.split())
+# Subetiquetas BCP-47 REGISTRADAS (validación contra el registro IANA
+# language-subtag-registry, File-Date 2026-11-18 — la fuente canónica de
+# BCP-47): los 8275 subtags de idioma de 2 y 3 letras (190 + 8085), los 258 de
+# idioma extendido con su prefijo, los 224 de escritura (ISO 15924, 4 letras:
+# nunca son región), las 301 regiones (ISO 3166-1 alfa-2 y ONU M49, como
+# es-419), las 141 variantes y las 26 etiquetas «grandfathered». Deprecados
+# incluidos (in/iw/ji/jw/mo/sh siguen vivos en páginas reales): BCP-47 los
+# sigue dando por válidos. Quedan fuera, a propósito, los rangos reservados a
+# uso privado (idiomas qaa–qtz, escrituras Qaaa–Qzzz, regiones AA, QM–QZ,
+# XA–XZ, ZZ).
+# La lista corta de la era v3 (77 códigos) rechazaba válidos como gd/eo/yi —
+# FP de la revisión externa de 2026-11; la de 5.35 rechazaba ast/fil, tomaba
+# una escritura (zh-Hans) por región y había perdido 32 regiones (jp, pt, sk…).
+_LANG_CODES = set('''aa ab ae af ak am an ar as av ay az ba be bg bh bi bm bn
+    bo br bs ca ce ch co cr cs cu cv cy da de dv dz ee el en eo es et eu fa ff
+    fi fj fo fr fy ga gd gl gn gu gv ha he hi ho hr ht hu hy hz ia id ie ig ii
+    ik in io is it iu iw ja ji jv jw ka kg ki kj kk kl km kn ko kr ks ku kv kw
+    ky la lb lg li ln lo lt lu lv mg mh mi mk ml mn mo mr ms mt my na nb nd ne
+    ng nl nn no nr nv ny oc oj om or os pa pi pl ps pt qu rm rn ro ru rw sa sc
+    sd se sg sh si sk sl sm sn so sq sr ss st su sv sw ta te tg th ti tk tl tn
+    to tr ts tt tw ty ug uk ur uz ve vi vo wa wo xh yi yo za zh zu aaa aab aac
+    aad aae aaf aag aah aai aak aal aam aan aao aap aaq aas aat aau aav aaw aax
+    aaz aba abb abc abd abe abf abg abh abi abj abl abm abn abo abp abq abr abs
+    abt abu abv abw abx aby abz aca acb acd ace acf ach aci ack acl acm acn acp
+    acq acr acs act acu acv acw acx acy acz ada adb add ade adf adg adh adi adj
+    adl adn ado adp adq adr ads adt adu adw adx ady adz aea aeb aec aed aee aek
+    ael aem aen aeq aer aes aeu aew aey aez afa afb afd afe afg afh afi afk afn
+    afo afp afs aft afu afz aga agb agc agd age agf agg agh agi agj agk agl agm
+    agn ago agp agq agr ags agt agu agv agw agx agy agz aha ahb ahg ahh ahi ahk
+    ahl ahm ahn aho ahp ahr ahs aht aia aib aic aid aie aif aig aih aii aij aik
+    ail aim ain aio aip aiq air ais ait aiw aix aiy aja ajg aji ajn ajp ajs ajt
+    aju ajw ajz akb akc akd ake akf akg akh aki akj akk akl akm ako akp akq akr
+    aks akt aku akv akw akx aky akz ala alc ald ale alf alg alh ali alj alk all
+    alm aln alo alp alq alr als alt alu alv alw alx aly alz ama amb amc ame amf
+    amg ami amj amk aml amm amn amo amp amq amr ams amt amu amv amw amx amy amz
+    ana anb anc and ane anf ang anh ani anj ank anl anm ann ano anp anq anr ans
+    ant anu anv anw anx any anz aoa aob aoc aod aoe aof aog aoh aoi aoj aok aol
+    aom aon aor aos aot aou aox aoz apa apb apc apd ape apf apg aph api apj apk
+    apl apm apn apo app apq apr aps apt apu apv apw apx apy apz aqa aqc aqd aqg
+    aqk aql aqm aqn aqp aqr aqt aqz arb arc ard are arh ari arj ark arl arn aro
+    arp arq arr ars art aru arv arw arx ary arz asa asb asc asd ase asf asg ash
+    asi asj ask asl asn aso asp asq asr ass ast asu asv asw asx asy asz ata atb
+    atc atd ate atg ath ati atj atk atl atm atn ato atp atq atr ats att atu atv
+    atw atx aty atz aua aub auc aud aue auf aug auh aui auj auk aul aum aun auo
+    aup auq aur aus aut auu auw aux auy auz avb avd avi avk avl avm avn avo avs
+    avt avu avv awa awb awc awd awe awg awh awi awk awm awn awo awr aws awt awu
+    awv aww awx awy axb axe axg axk axl axm axx aya ayb ayc ayd aye ayg ayh ayi
+    ayk ayl ayn ayo ayp ayq ayr ays ayt ayu ayx ayy ayz aza azb azc azd azg azj
+    azm azn azo azt azz baa bab bac bad bae baf bag bah bai baj bal ban bao bap
+    bar bas bat bau bav baw bax bay baz bba bbb bbc bbd bbe bbf bbg bbh bbi bbj
+    bbk bbl bbm bbn bbo bbp bbq bbr bbs bbt bbu bbv bbw bbx bby bbz bca bcb bcc
+    bcd bce bcf bcg bch bci bcj bck bcl bcm bcn bco bcp bcq bcr bcs bct bcu bcv
+    bcw bcy bcz bda bdb bdc bdd bde bdf bdg bdh bdi bdj bdk bdl bdm bdn bdo bdp
+    bdq bdr bds bdt bdu bdv bdw bdx bdy bdz bea beb bec bed bee bef beg beh bei
+    bej bek bem beo bep beq ber bes bet beu bev bew bex bey bez bfa bfb bfc bfd
+    bfe bff bfg bfh bfi bfj bfk bfl bfm bfn bfo bfp bfq bfr bfs bft bfu bfw bfx
+    bfy bfz bga bgb bgc bgd bge bgf bgg bgi bgj bgk bgl bgm bgn bgo bgp bgq bgr
+    bgs bgt bgu bgv bgw bgx bgy bgz bha bhb bhc bhd bhe bhf bhg bhh bhi bhj bhk
+    bhl bhm bhn bho bhp bhq bhr bhs bht bhu bhv bhw bhx bhy bhz bia bib bic bid
+    bie bif big bih bij bik bil bim bin bio bip biq bir bit biu biv biw bix biy
+    biz bja bjb bjc bjd bje bjf bjg bjh bji bjj bjk bjl bjm bjn bjo bjp bjq bjr
+    bjs bjt bju bjv bjw bjx bjy bjz bka bkb bkc bkd bkf bkg bkh bki bkj bkk bkl
+    bkm bkn bko bkp bkq bkr bks bkt bku bkv bkw bkx bky bkz bla blb blc bld ble
+    blf blg blh bli blj blk bll blm bln blo blp blq blr bls blt blv blw blx bly
+    blz bma bmb bmc bmd bme bmf bmg bmh bmi bmj bmk bml bmm bmn bmo bmp bmq bmr
+    bms bmt bmu bmv bmw bmx bmy bmz bna bnb bnc bnd bne bnf bng bni bnj bnk bnl
+    bnm bnn bno bnp bnq bnr bns bnt bnu bnv bnw bnx bny bnz boa bob boe bof bog
+    boh boi boj bok bol bom bon boo bop boq bor bot bou bov bow box boy boz bpa
+    bpb bpc bpd bpe bpg bph bpi bpj bpk bpl bpm bpn bpo bpp bpq bpr bps bpt bpu
+    bpv bpw bpx bpy bpz bqa bqb bqc bqd bqf bqg bqh bqi bqj bqk bql bqm bqn bqo
+    bqp bqq bqr bqs bqt bqu bqv bqw bqx bqy bqz bra brb brc brd brf brg brh bri
+    brj brk brl brm brn bro brp brq brr brs brt bru brv brw brx bry brz bsa bsb
+    bsc bse bsf bsg bsh bsi bsj bsk bsl bsm bsn bso bsp bsq bsr bss bst bsu bsv
+    bsw bsx bsy bta btb btc btd bte btf btg bth bti btj btk btl btm btn bto btp
+    btq btr bts btt btu btv btw btx bty btz bua bub buc bud bue buf bug buh bui
+    buj buk bum bun buo bup buq bus but buu buv buw bux buy buz bva bvb bvc bvd
+    bve bvf bvg bvh bvi bvj bvk bvl bvm bvn bvo bvp bvq bvr bvt bvu bvv bvw bvx
+    bvy bvz bwa bwb bwc bwd bwe bwf bwg bwh bwi bwj bwk bwl bwm bwn bwo bwp bwq
+    bwr bws bwt bwu bww bwx bwy bwz bxa bxb bxc bxd bxe bxf bxg bxh bxi bxj bxk
+    bxl bxm bxn bxo bxp bxq bxr bxs bxu bxv bxw bxx bxz bya byb byc byd bye byf
+    byg byh byi byj byk byl bym byn byo byp byq byr bys byt byv byw byx byy byz
+    bza bzb bzc bzd bze bzf bzg bzh bzi bzj bzk bzl bzm bzn bzo bzp bzq bzr bzs
+    bzt bzu bzv bzw bzx bzy bzz caa cab cac cad cae caf cag cah cai caj cak cal
+    cam can cao cap caq car cas cau cav caw cax cay caz cba cbb cbc cbd cbe cbg
+    cbh cbi cbj cbk cbl cbn cbo cbq cbr cbs cbt cbu cbv cbw cby cca ccc ccd cce
+    ccg cch ccj ccl ccm ccn cco ccp ccq ccr ccs cda cdc cdd cde cdf cdg cdh cdi
+    cdj cdm cdn cdo cdr cds cdy cdz cea ceb ceg cek cel cen cet cey cfa cfd cfg
+    cfm cga cgc cgg cgk chb chc chd chf chg chh chj chk chl chm chn cho chp chq
+    chr cht chw chx chy chz cia cib cic cid cie cih cik cim cin cip cir ciw ciy
+    cja cje cjh cji cjk cjm cjn cjo cjp cjr cjs cjv cjy cka ckb ckh ckl ckm ckn
+    cko ckq ckr cks ckt cku ckv ckx cky ckz cla clc cld cle clh cli clj clk cll
+    clm clo cls clt clu clw cly cma cmc cme cmg cmi cmk cml cmm cmn cmo cmr cms
+    cmt cna cnb cnc cng cnh cni cnk cnl cno cnp cnq cnr cns cnt cnu cnw cnx coa
+    cob coc cod coe cof cog coh coj cok col com con coo cop coq cot cou cov cow
+    cox coy coz cpa cpb cpc cpe cpf cpg cpi cpn cpo cpp cps cpu cpx cpy cqd cqu
+    cra crb crc crd crf crg crh cri crj crk crl crm crn cro crp crq crr crs crt
+    crv crw crx cry crz csa csb csc csd cse csf csg csh csi csj csk csl csm csn
+    cso csp csq csr css cst csu csv csw csx csy csz cta ctc ctd cte ctg cth ctl
+    ctm ctn cto ctp cts ctt ctu cty ctz cua cub cuc cug cuh cui cuj cuk cul cum
+    cuo cup cuq cur cus cut cuu cuv cuw cux cuy cvg cvn cwa cwb cwd cwe cwg cwt
+    cxh cya cyb cyo czh czk czn czo czt daa dac dad dae daf dag dah dai daj dak
+    dal dam dao dap daq dar das dau dav daw dax day daz dba dbb dbd dbe dbf dbg
+    dbi dbj dbl dbm dbn dbo dbp dbq dbr dbt dbu dbv dbw dby dcc dcr dda ddd dde
+    ddg ddi ddj ddn ddo ddr dds ddw dec ded dee def deg deh dei dek del dem den
+    dep deq der des dev dez dga dgb dgc dgd dge dgg dgh dgi dgk dgl dgn dgo dgr
+    dgs dgt dgu dgw dgx dgz dha dhd dhg dhi dhl dhm dhn dho dhr dhs dhu dhv dhw
+    dhx dia dib dic did dif dig dih dii dij dik dil dim din dio dip diq dir dis
+    dit diu diw dix diy diz dja djb djc djd dje djf dji djj djk djl djm djn djo
+    djr dju djw dka dkg dkk dkl dkr dks dkx dlg dlk dlm dln dma dmb dmc dmd dme
+    dmf dmg dmk dml dmm dmn dmo dmr dms dmu dmv dmw dmx dmy dna dnd dne dng dni
+    dnj dnk dnn dno dnr dnt dnu dnv dnw dny doa dob doc doe dof doh doi dok dol
+    don doo dop doq dor dos dot dov dow dox doy doz dpp dra drb drc drd dre drg
+    drh dri drl drn dro drq drr drs drt dru drw dry dsb dse dsh dsi dsk dsl dsn
+    dso dsq dsz dta dtb dtd dth dti dtk dtm dtn dto dtp dtr dts dtt dtu dty dua
+    dub duc dud due duf dug duh dui duj duk dul dum dun duo dup duq dur dus duu
+    duv duw dux duy duz dva dwa dwk dwl dwr dws dwu dww dwy dwz dya dyb dyd dyg
+    dyi dyl dym dyn dyo dyr dyu dyy dza dzd dze dzg dzl dzn eaa ebc ebg ebk ebo
+    ebr ebu ecr ecs ecy eee efa efe efi ega egl egm ego egx egy ehs ehu eip eit
+    eiv eja eka ekc eke ekg eki ekk ekl ekm eko ekp ekr eky ele elh eli elk elm
+    elo elp elu elx ema emb eme emg emi emk emm emn emo emp emq ems emu emw emx
+    emy emz ena enb enc end enf enh enl enm enn eno enq enr enu env enw enx eot
+    epi era erg erh eri erk ero err ers ert erw ese esg esh esi esk esl esm esn
+    eso esq ess esu esx esy etb etc eth etn eto etr ets ett etu etx etz eud euq
+    eve evh evn ewo ext eya eyo eza eze faa fab fad faf fag fah fai faj fak fal
+    fam fan fap far fat fau fax fay faz fbl fcs fer ffi ffm fgr fia fie fif fil
+    fip fir fit fiu fiw fkk fkv fla flh fli fll fln flr fly fmp fmu fnb fng fni
+    fod foi fom fon for fos fox fpe fqs frc frd frk frm fro frp frq frr frs frt
+    fse fsl fss fub fuc fud fue fuf fuh fui fuj fum fun fuq fur fut fuu fuv fuy
+    fvr fwa fwe gaa gab gac gad gae gaf gag gah gai gaj gak gal gam gan gao gap
+    gaq gar gas gat gau gav gaw gax gay gaz gba gbb gbc gbd gbe gbf gbg gbh gbi
+    gbj gbk gbl gbm gbn gbo gbp gbq gbr gbs gbu gbv gbw gbx gby gbz gcc gcd gce
+    gcf gcl gcn gcr gct gda gdb gdc gdd gde gdf gdg gdh gdi gdj gdk gdl gdm gdn
+    gdo gdq gdr gds gdt gdu gdx gea geb gec ged gef geg geh gei gej gek gel gem
+    geq ges gev gew gex gey gez gfk gft gfx gga ggb ggd gge ggg ggk ggl ggn ggo
+    ggr ggt ggu ggw gha ghc ghe ghh ghk ghl ghn gho ghr ghs ght gia gib gic gid
+    gie gig gih gii gil gim gin gio gip giq gir gis git giu giw gix giy giz gji
+    gjk gjm gjn gjr gju gka gkd gke gkn gko gkp gku glb glc gld glh gli glj glk
+    gll glo glr glu glw gly gma gmb gmd gme gmg gmh gml gmm gmn gmq gmr gmu gmv
+    gmw gmx gmy gmz gna gnb gnc gnd gne gng gnh gni gnj gnk gnl gnm gnn gno gnq
+    gnr gnt gnu gnw gnz goa gob goc god goe gof gog goh goi goj gok gol gom gon
+    goo gop goq gor gos got gou gov gow gox goy goz gpa gpe gpn gqa gqi gqn gqr
+    gqu gra grb grc grd grg grh gri grj grk grm gro grq grr grs grt gru grv grw
+    grx gry grz gse gsg gsl gsm gsn gso gsp gss gsw gta gti gtu gua gub guc gud
+    gue guf gug guh gui guk gul gum gun guo gup guq gur gus gut guu guv guw gux
+    guz gva gvc gve gvf gvj gvl gvm gvn gvo gvp gvr gvs gvy gwa gwb gwc gwd gwe
+    gwf gwg gwi gwj gwm gwn gwr gwt gwu gww gwx gxx gya gyb gyd gye gyf gyg gyi
+    gyl gym gyn gyo gyr gyy gyz gza gzi gzn haa hab hac had hae haf hag hah hai
+    haj hak hal ham han hao hap haq har has hav haw hax hay haz hba hbb hbn hbo
+    hbu hca hch hdn hds hdy hea hed heg heh hei hem hgm hgw hhi hhr hhy hia hib
+    hid hif hig hih hii hij hik hil him hio hir hit hiw hix hji hka hke hkh hkk
+    hkn hks hla hlb hld hle hlt hlu hma hmb hmc hmd hme hmf hmg hmh hmi hmj hmk
+    hml hmm hmn hmp hmq hmr hms hmt hmu hmv hmw hmx hmy hmz hna hnd hne hng hnh
+    hni hnj hnm hnn hno hns hnu hoa hob hoc hod hoe hoh hoi hoj hok hol hom hoo
+    hop hor hos hot hov how hoy hoz hpo hps hra hrc hre hrk hrm hro hrp hrr hrt
+    hru hrw hrx hrz hsb hsh hsl hsn hss hti hto hts htu htx hub huc hud hue huf
+    hug huh hui huj huk hul hum huo hup huq hur hus hut huu huv huw hux huy huz
+    hvc hve hvk hvn hvv hwa hwc hwo hya hyw hyx iai ian iap iar iba ibb ibd ibe
+    ibg ibh ibi ibl ibm ibn ibr ibu iby ica ich icl icr ida idb idc idd ide idi
+    idr ids idt idu ifa ifb ife iff ifk ifm ifu ify igb ige igg igl igm ign igo
+    igs igw ihb ihi ihp ihw iin iir ijc ije ijj ijn ijo ijs ike ikh iki ikk ikl
+    iko ikp ikr iks ikt ikv ikw ikx ikz ila ilb ilg ili ilk ill ilm ilo ilp ils
+    ilu ilv ilw ima ime imi iml imn imo imr ims imt imy inb inc ine ing inh inj
+    inl inm inn ino inp ins int inz ior iou iow ipi ipo iqu iqw ira ire irh iri
+    irk irn iro irr iru irx iry isa isc isd ise isg ish isi isk ism isn iso isr
+    ist isu isv itb itc itd ite iti itk itl itm ito itr its itt itv itw itx ity
+    itz ium ivb ivv iwk iwm iwo iws ixc ixl iya iyo iyx izh izi izm izr izz jaa
+    jab jac jad jae jaf jah jaj jak jal jam jan jao jaq jar jas jat jau jax jay
+    jaz jbe jbi jbj jbk jbm jbn jbo jbr jbt jbu jbw jcs jct jda jdg jdt jeb jee
+    jeg jeh jei jek jel jen jer jet jeu jgb jge jgk jgo jhi jhs jia jib jic jid
+    jie jig jih jii jil jim jio jiq jit jiu jiv jiy jje jjr jka jkm jko jkp jkr
+    jks jku jle jls jma jmb jmc jmd jmi jml jmn jmr jms jmw jmx jna jnd jng jni
+    jnj jnl jns job jod jog jor jos jow jpa jpr jpx jqr jra jrb jrr jrt jru jsl
+    jua jub juc jud juh jui juk jul jum jun juo jup jur jus jut juu juw juy jvd
+    jvn jwi jya jye jyy kaa kab kac kad kae kaf kag kah kai kaj kak kam kao kap
+    kaq kar kav kaw kax kay kba kbb kbc kbd kbe kbf kbg kbh kbi kbj kbk kbl kbm
+    kbn kbo kbp kbq kbr kbs kbt kbu kbv kbw kbx kby kbz kca kcb kcc kcd kce kcf
+    kcg kch kci kcj kck kcl kcm kcn kco kcp kcq kcr kcs kct kcu kcv kcw kcx kcy
+    kcz kda kdc kdd kde kdf kdg kdh kdi kdj kdk kdl kdm kdn kdo kdp kdq kdr kdt
+    kdu kdv kdw kdx kdy kdz kea keb kec ked kee kef keg keh kei kej kek kel kem
+    ken keo kep keq ker kes ket keu kev kew kex key kez kfa kfb kfc kfd kfe kff
+    kfg kfh kfi kfj kfk kfl kfm kfn kfo kfp kfq kfr kfs kft kfu kfv kfw kfx kfy
+    kfz kga kgb kgc kgd kge kgf kgg kgh kgi kgj kgk kgl kgm kgn kgo kgp kgq kgr
+    kgs kgt kgu kgv kgw kgx kgy kha khb khc khd khe khf khg khh khi khj khk khl
+    khn kho khp khq khr khs kht khu khv khw khx khy khz kia kib kic kid kie kif
+    kig kih kii kij kil kim kio kip kiq kis kit kiu kiv kiw kix kiy kiz kja kjb
+    kjc kjd kje kjf kjg kjh kji kjj kjk kjl kjm kjn kjo kjp kjq kjr kjs kjt kju
+    kjv kjx kjy kjz kka kkb kkc kkd kke kkf kkg kkh kki kkj kkk kkl kkm kkn kko
+    kkp kkq kkr kks kkt kku kkv kkw kkx kky kkz kla klb klc kld kle klf klg klh
+    kli klj klk kll klm kln klo klp klq klr kls klt klu klv klw klx kly klz kma
+    kmb kmc kmd kme kmf kmg kmh kmi kmj kmk kml kmm kmn kmo kmp kmq kmr kms kmt
+    kmu kmv kmw kmx kmy kmz kna knb knc knd kne knf kng kni knj knk knl knm knn
+    kno knp knq knr kns knt knu knv knw knx kny knz koa koc kod koe kof kog koh
+    koi koj kok kol koo kop koq kos kot kou kov kow kox koy koz kpa kpb kpc kpd
+    kpe kpf kpg kph kpi kpj kpk kpl kpm kpn kpo kpp kpq kpr kps kpt kpu kpv kpw
+    kpx kpy kpz kqa kqb kqc kqd kqe kqf kqg kqh kqi kqj kqk kql kqm kqn kqo kqp
+    kqq kqr kqs kqt kqu kqv kqw kqx kqy kqz kra krb krc krd kre krf krh kri krj
+    krk krl krm krn kro krp krr krs krt kru krv krw krx kry krz ksa ksb ksc ksd
+    kse ksf ksg ksh ksi ksj ksk ksl ksm ksn kso ksp ksq ksr kss kst ksu ksv ksw
+    ksx ksy ksz kta ktb ktc ktd kte ktf ktg kth kti ktj ktk ktl ktm ktn kto ktp
+    ktq ktr kts ktt ktu ktv ktw ktx kty ktz kub kuc kud kue kuf kug kuh kui kuj
+    kuk kul kum kun kuo kup kuq kus kut kuu kuv kuw kux kuy kuz kva kvb kvc kvd
+    kve kvf kvg kvh kvi kvj kvk kvl kvm kvn kvo kvp kvq kvr kvs kvt kvu kvv kvw
+    kvx kvy kvz kwa kwb kwc kwd kwe kwf kwg kwh kwi kwj kwk kwl kwm kwn kwo kwp
+    kwq kwr kws kwt kwu kwv kww kwx kwy kwz kxa kxb kxc kxd kxe kxf kxh kxi kxj
+    kxk kxl kxm kxn kxo kxp kxq kxr kxs kxt kxu kxv kxw kxx kxy kxz kya kyb kyc
+    kyd kye kyf kyg kyh kyi kyj kyk kyl kym kyn kyo kyp kyq kyr kys kyt kyu kyv
+    kyw kyx kyy kyz kza kzb kzc kzd kze kzf kzg kzh kzi kzj kzk kzl kzm kzn kzo
+    kzp kzq kzr kzs kzt kzu kzv kzw kzx kzy kzz laa lab lac lad lae laf lag lah
+    lai laj lak lal lam lan lap laq lar las lau law lax lay laz lba lbb lbc lbe
+    lbf lbg lbi lbj lbk lbl lbm lbn lbo lbq lbr lbs lbt lbu lbv lbw lbx lby lbz
+    lcc lcd lce lcf lch lcl lcm lcp lcq lcs lda ldb ldd ldg ldh ldi ldj ldk ldl
+    ldm ldn ldo ldp ldq lea leb lec led lee lef leg leh lei lej lek lel lem len
+    leo lep leq ler les let leu lev lew lex ley lez lfa lfb lfn lga lgb lgg lgh
+    lgi lgk lgl lgm lgn lgo lgq lgr lgs lgt lgu lgz lha lhh lhi lhl lhm lhn lhp
+    lhs lht lhu lia lib lic lid lie lif lig lih lii lij lik lil lio lip liq lir
+    lis liu liv liw lix liy liz lja lje lji ljl ljp ljw ljx lka lkb lkc lkd lke
+    lkh lki lkj lkl lkm lkn lko lkr lks lkt lku lky lla llb llc lld lle llf llg
+    llh lli llj llk lll llm lln llo llp llq lls llu llx lma lmb lmc lmd lme lmf
+    lmg lmh lmi lmj lmk lml lmm lmn lmo lmp lmq lmr lmu lmv lmw lmx lmy lmz lna
+    lnb lnd lng lnh lni lnj lnl lnm lnn lno lns lnu lnw lnz loa lob loc loe lof
+    log loh loi loj lok lol lom lon loo lop loq lor los lot lou lov low lox loy
+    loz lpa lpe lpn lpo lpx lqr lra lrc lre lrg lri lrk lrl lrm lrn lro lrr lrt
+    lrv lrz lsa lsb lsc lsd lse lsg lsh lsi lsl lsm lsn lso lsp lsr lss lst lsv
+    lsw lsy ltc ltg lth lti ltn lto lts ltu lua luc lud lue luf luh lui luj luk
+    lul lum lun luo lup luq lur lus lut luu luv luw luy luz lva lvi lvk lvl lvs
+    lvu lwa lwe lwg lwh lwl lwm lwo lws lwt lwu lww lxm lya lyg lyn lzh lzl lzn
+    lzz maa mab mad mae maf mag mai maj mak mam man map maq mas mat mau mav maw
+    max maz mba mbb mbc mbd mbe mbf mbh mbi mbj mbk mbl mbm mbn mbo mbp mbq mbr
+    mbs mbt mbu mbv mbw mbx mby mbz mca mcb mcc mcd mce mcf mcg mch mci mcj mck
+    mcl mcm mcn mco mcp mcq mcr mcs mct mcu mcv mcw mcx mcy mcz mda mdb mdc mdd
+    mde mdf mdg mdh mdi mdj mdk mdl mdm mdn mdp mdq mdr mds mdt mdu mdv mdw mdx
+    mdy mdz mea meb mec med mee mef meg meh mei mej mek mel mem men meo mep meq
+    mer mes met meu mev mew mey mez mfa mfb mfc mfd mfe mff mfg mfh mfi mfj mfk
+    mfl mfm mfn mfo mfp mfq mfr mfs mft mfu mfv mfw mfx mfy mfz mga mgb mgc mgd
+    mge mgf mgg mgh mgi mgj mgk mgl mgm mgn mgo mgp mgq mgr mgs mgt mgu mgv mgw
+    mgx mgy mgz mha mhb mhc mhd mhe mhf mhg mhh mhi mhj mhk mhl mhm mhn mho mhp
+    mhq mhr mhs mht mhu mhw mhx mhy mhz mia mib mic mid mie mif mig mih mii mij
+    mik mil mim min mio mip miq mir mis mit miu miw mix miy miz mja mjb mjc mjd
+    mje mjg mjh mji mjj mjk mjl mjm mjn mjo mjp mjq mjr mjs mjt mju mjv mjw mjx
+    mjy mjz mka mkb mkc mke mkf mkg mkh mki mkj mkk mkl mkm mkn mko mkp mkq mkr
+    mks mkt mku mkv mkw mkx mky mkz mla mlb mlc mld mle mlf mlh mli mlj mlk mll
+    mlm mln mlo mlp mlq mlr mls mlu mlv mlw mlx mlz mma mmb mmc mmd mme mmf mmg
+    mmh mmi mmj mmk mml mmm mmn mmo mmp mmq mmr mmt mmu mmv mmw mmx mmy mmz mna
+    mnb mnc mnd mne mnf mng mnh mni mnj mnk mnl mnm mnn mno mnp mnq mnr mns mnt
+    mnu mnv mnw mnx mny mnz moa moc mod moe mof mog moh moi moj mok mom moo mop
+    moq mor mos mot mou mov mow mox moy moz mpa mpb mpc mpd mpe mpg mph mpi mpj
+    mpk mpl mpm mpn mpo mpp mpq mpr mps mpt mpu mpv mpw mpx mpy mpz mqa mqb mqc
+    mqe mqf mqg mqh mqi mqj mqk mql mqm mqn mqo mqp mqq mqr mqs mqt mqu mqv mqw
+    mqx mqy mqz mra mrb mrc mrd mre mrf mrg mrh mrj mrk mrl mrm mrn mro mrp mrq
+    mrr mrs mrt mru mrv mrw mrx mry mrz msb msc msd mse msf msg msh msi msj msk
+    msl msm msn mso msp msq msr mss mst msu msv msw msx msy msz mta mtb mtc mtd
+    mte mtf mtg mth mti mtj mtk mtl mtm mtn mto mtp mtq mtr mts mtt mtu mtv mtw
+    mtx mty mua mub muc mud mue mug muh mui muj muk mul mum mun muo mup muq mur
+    mus mut muu muv mux muy muz mva mvb mvd mve mvf mvg mvh mvi mvk mvl mvm mvn
+    mvo mvp mvq mvr mvs mvt mvu mvv mvw mvx mvy mvz mwa mwb mwc mwd mwe mwf mwg
+    mwh mwi mwj mwk mwl mwm mwn mwo mwp mwq mwr mws mwt mwu mwv mww mwx mwy mwz
+    mxa mxb mxc mxd mxe mxf mxg mxh mxi mxj mxk mxl mxm mxn mxo mxp mxq mxr mxs
+    mxt mxu mxv mxw mxx mxy mxz myb myc myd mye myf myg myh myi myj myk myl mym
+    myn myo myp myq myr mys myt myu myv myw myx myy myz mza mzb mzc mzd mze mzg
+    mzh mzi mzj mzk mzl mzm mzn mzo mzp mzq mzr mzs mzt mzu mzv mzw mzx mzy mzz
+    naa nab nac nad nae naf nag nah nai naj nak nal nam nan nao nap naq nar nas
+    nat naw nax nay naz nba nbb nbc nbd nbe nbf nbg nbh nbi nbj nbk nbm nbn nbo
+    nbp nbq nbr nbs nbt nbu nbv nbw nbx nby nca ncb ncc ncd nce ncf ncg nch nci
+    ncj nck ncl ncm ncn nco ncp ncq ncr ncs nct ncu ncx ncz nda ndb ndc ndd ndf
+    ndg ndh ndi ndj ndk ndl ndm ndn ndp ndq ndr nds ndt ndu ndv ndw ndx ndy ndz
+    nea neb nec ned nee nef neg neh nei nej nek nem nen neo neq ner nes net neu
+    nev new nex ney nez nfa nfd nfl nfr nfu nga ngb ngc ngd nge ngf ngg ngh ngi
+    ngj ngk ngl ngm ngn ngo ngp ngq ngr ngs ngt ngu ngv ngw ngx ngy ngz nha nhb
+    nhc nhd nhe nhf nhg nhh nhi nhk nhm nhn nho nhp nhq nhr nht nhu nhv nhw nhx
+    nhy nhz nia nib nic nid nie nif nig nih nii nij nik nil nim nin nio niq nir
+    nis nit niu niv niw nix niy niz nja njb njd njh nji njj njl njm njn njo njr
+    njs njt nju njx njy njz nka nkb nkc nkd nke nkf nkg nkh nki nkj nkk nkm nkn
+    nko nkp nkq nkr nks nkt nku nkv nkw nkx nkz nla nlc nle nlg nli nlj nlk nll
+    nlm nln nlo nlq nlr nlu nlv nlw nlx nly nlz nma nmb nmc nmd nme nmf nmg nmh
+    nmi nmj nmk nml nmm nmn nmo nmp nmq nmr nms nmt nmu nmv nmw nmx nmy nmz nna
+    nnb nnc nnd nne nnf nng nnh nni nnj nnk nnl nnm nnn nnp nnq nnr nns nnt nnu
+    nnv nnw nnx nny nnz noa noc nod noe nof nog noh noi noj nok nol nom non noo
+    nop noq nos not nou nov now noy noz npa npb npg nph npi npl npn npo nps npu
+    npx npy nqg nqk nql nqm nqn nqo nqq nqt nqy nra nrb nrc nre nrf nrg nri nrk
+    nrl nrm nrn nrp nrr nrt nru nrx nrz nsa nsb nsc nsd nse nsf nsg nsh nsi nsk
+    nsl nsm nsn nso nsp nsq nsr nss nst nsu nsv nsw nsx nsy nsz ntd nte ntg nti
+    ntj ntk ntm nto ntp ntr nts ntu ntw ntx nty ntz nua nub nuc nud nue nuf nug
+    nuh nui nuj nuk nul num nun nuo nup nuq nur nus nut nuu nuv nuw nux nuy nuz
+    nvh nvm nvo nwa nwb nwc nwe nwg nwi nwm nwo nwr nww nwx nwy nxa nxd nxe nxg
+    nxi nxk nxl nxm nxn nxo nxq nxr nxu nxx nyb nyc nyd nye nyf nyg nyh nyi nyj
+    nyk nyl nym nyn nyo nyp nyq nyr nys nyt nyu nyv nyw nyx nyy nza nzb nzd nzi
+    nzk nzm nzr nzs nzu nzy nzz oaa oac oak oar oav obi obk obl obm obo obr obt
+    obu oca och ocm oco ocu oda odk odt odu ofo ofs ofu ogb ogc oge ogg ogo ogu
+    oht ohu oia oie oin ojb ojc ojg ojp ojs ojv ojw oka okb okc okd oke okg okh
+    oki okj okk okl okm okn oko okr oks oku okv okx okz ola olb old ole olk olm
+    olo olr olt olu oma omb omc ome omg omi omk oml omn omo omp omq omr omt omu
+    omv omw omx omy ona onb one ong oni onj onk onn ono onp onr ons ont onu onw
+    onx ood oog oon oor oos opa opk opm opo opt opy ora orc ore org orh orn oro
+    orr ors ort oru orv orw orx ory orz osa osc osd osi osn oso osp ost osu osx
+    ota otb otd ote oti otk otl otm otn oto otq otr ots ott otu otw otx oty otz
+    oua oub oue oui oum oun ovd owi owl oyb oyd oym oyy ozm paa pab pac pad pae
+    paf pag pah pai pak pal pam pao pap paq par pas pat pau pav paw pax pay paz
+    pbb pbc pbe pbf pbg pbh pbi pbl pbm pbn pbo pbp pbr pbs pbt pbu pbv pby pbz
+    pca pcb pcc pcd pce pcf pcg pch pci pcj pck pcl pcm pcn pcp pcr pcw pda pdc
+    pdi pdn pdo pdt pdu pea peb ped pee pef peg peh pei pej pek pel pem peo pep
+    peq pes pev pex pey pez pfa pfe pfl pga pgd pgg pgi pgk pgl pgn pgs pgu pgy
+    pgz pha phd phg phh phi phj phk phl phm phn pho phq phr pht phu phv phw pia
+    pib pic pid pie pif pig pih pii pij pil pim pin pio pip pir pis pit piu piv
+    piw pix piy piz pjt pka pkb pkc pkg pkh pkn pko pkp pkr pks pkt pku pla plb
+    plc pld ple plf plg plh plj plk pll pln plo plp plq plr pls plt plu plv plw
+    ply plz pma pmb pmc pmd pme pmf pmh pmi pmj pmk pml pmm pmn pmo pmq pmr pms
+    pmt pmu pmw pmx pmy pmz pna pnb pnc pnd pne png pnh pni pnj pnk pnl pnm pnn
+    pno pnp pnq pnr pns pnt pnu pnv pnw pnx pny pnz poc pod poe pof pog poh poi
+    pok pom pon poo pop poq pos pot pov pow pox poy poz ppa ppe ppi ppk ppl ppm
+    ppn ppo ppp ppq ppr pps ppt ppu pqa pqe pqm pqw pra prb prc prd pre prf prg
+    prh pri prk prl prm prn pro prp prq prr prs prt pru prw prx pry prz psa psc
+    psd pse psg psh psi psl psm psn pso psp psq psr pss pst psu psw psy pta pth
+    pti ptn pto ptp ptq ptr ptt ptu ptv ptw pty pua pub puc pud pue puf pug pui
+    puj puk pum puo pup puq pur put puu puw pux puy puz pwa pwb pwg pwi pwm pwn
+    pwo pwr pww pxm pye pym pyn pys pyu pyx pyy pze pzh pzn qua qub quc qud quf
+    qug quh qui quk qul qum qun qup quq qur qus quv quw qux quy quz qva qvc qve
+    qvh qvi qvj qvl qvm qvn qvo qvp qvs qvw qvy qvz qwa qwc qwe qwh qwm qws qwt
+    qxa qxc qxh qxl qxn qxo qxp qxq qxr qxs qxt qxu qxw qya qyp raa rab rac rad
+    raf rag rah rai raj rak ral ram ran rao rap raq rar ras rat rau rav raw rax
+    ray raz rbb rbk rbl rbp rcf rdb rea reb ree reg rei rej rel rem ren rer res
+    ret rey rga rge rgk rgn rgr rgs rgu rhg rhp ria rib rie rif ril rim rin rir
+    rit riu rjg rji rjs rka rkb rkh rki rkm rkt rkw rma rmb rmc rmd rme rmf rmg
+    rmh rmi rmk rml rmm rmn rmo rmp rmq rmr rms rmt rmu rmv rmw rmx rmy rmz rna
+    rnb rnd rng rnl rnn rnp rnr rnw roa rob roc rod roe rof rog rol rom roo rop
+    ror rou row rpn rpt rri rrm rro rrt rsb rsi rsk rsl rsm rsn rsw rtc rth rtm
+    rts rtw rub ruc rue ruf rug ruh rui ruk ruo rup ruq rut ruu ruy ruz rwa rwk
+    rwl rwm rwo rwr rxd rxw ryn rys ryu rzh saa sab sac sad sae saf sah sai saj
+    sak sal sam sao sap saq sar sas sat sau sav saw sax say saz sba sbb sbc sbd
+    sbe sbf sbg sbh sbi sbj sbk sbl sbm sbn sbo sbp sbq sbr sbs sbt sbu sbv sbw
+    sbx sby sbz sca scb sce scf scg sch sci sck scl scn sco scp scq scs sct scu
+    scv scw scx scz sda sdb sdc sde sdf sdg sdh sdj sdk sdl sdm sdn sdo sdp sdq
+    sdr sds sdt sdu sdv sdx sdz sea seb sec sed see sef seg seh sei sej sek sel
+    sem sen seo sep seq ser ses set seu sev sew sey sez sfb sfe sfm sfs sfw sga
+    sgb sgc sgd sge sgg sgh sgi sgj sgk sgl sgm sgn sgo sgp sgr sgs sgt sgu sgw
+    sgx sgy sgz sha shb shc shd she shg shh shi shj shk shl shm shn sho shp shq
+    shr shs sht shu shv shw shx shy shz sia sib sid sie sif sig sih sii sij sik
+    sil sim sio sip siq sir sis sit siu siv siw six siy siz sja sjb sjc sjd sje
+    sjg sjk sjl sjm sjn sjo sjp sjr sjs sjt sju sjw ska skb skc skd ske skf skg
+    skh ski skj skk skm skn sko skp skq skr sks skt sku skv skw skx sky skz sla
+    slc sld sle slf slg slh sli slj sll slm sln slp slq slr sls slt slu slw slx
+    sly slz sma smb smc smd smf smg smh smi smj smk sml smm smn smp smq smr sms
+    smt smu smv smw smx smy smz snb snc sne snf sng snh sni snj snk snl snm snn
+    sno snp snq snr sns snu snv snw snx sny snz soa sob soc sod soe sog soh soi
+    soj sok sol son soo sop soq sor sos sou sov sow sox soy soz spb spc spd spe
+    spg spi spk spl spm spn spo spp spq spr sps spt spu spv spx spy sqa sqh sqj
+    sqk sqm sqn sqo sqq sqr sqs sqt squ sqx sra srb src sre srf srg srh sri srk
+    srl srm srn sro srq srr srs srt sru srv srw srx sry srz ssa ssb ssc ssd sse
+    ssf ssg ssh ssi ssj ssk ssl ssm ssn sso ssp ssq ssr sss sst ssu ssv ssx ssy
+    ssz sta stb std ste stf stg sth sti stj stk stl stm stn sto stp stq str sts
+    stt stu stv stw sty sua sub suc sue sug sui suj suk sul sum suo suq sur sus
+    sut suv suw sux suy suz sva svb svc sve svk svm svr svs svx swb swc swf swg
+    swh swi swj swk swl swm swn swo swp swq swr sws swt swu swv sww swx swy sxb
+    sxc sxe sxg sxk sxl sxm sxn sxo sxr sxs sxu sxw sya syb syc syd syi syk syl
+    sym syn syo syr sys syw syx syy sza szb szc szd sze szg szl szn szp szs szv
+    szw szy taa tab tac tad tae taf tag tai taj tak tal tan tao tap taq tar tas
+    tau tav taw tax tay taz tba tbb tbc tbd tbe tbf tbg tbh tbi tbj tbk tbl tbm
+    tbn tbo tbp tbq tbr tbs tbt tbu tbv tbw tbx tby tbz tca tcb tcc tcd tce tcf
+    tcg tch tci tck tcl tcm tcn tco tcp tcq tcs tct tcu tcw tcx tcy tcz tda tdb
+    tdc tdd tde tdf tdg tdh tdi tdj tdk tdl tdm tdn tdo tdq tdr tds tdt tdu tdv
+    tdx tdy tea teb tec ted tee tef teg teh tei tek tem ten teo tep teq ter tes
+    tet teu tev tew tex tey tez tfi tfn tfo tfr tft tga tgb tgc tgd tge tgf tgg
+    tgh tgi tgj tgn tgo tgp tgq tgr tgs tgt tgu tgv tgw tgx tgy tgz thc thd the
+    thf thh thi thk thl thm thn thp thq thr ths tht thu thv thw thx thy thz tia
+    tic tid tie tif tig tih tii tij tik til tim tin tio tip tiq tis tit tiu tiv
+    tiw tix tiy tiz tja tjg tji tjj tjl tjm tjn tjo tjp tjs tju tjw tka tkb tkd
+    tke tkf tkg tkk tkl tkm tkn tkp tkq tkr tks tkt tku tkv tkw tkx tkz tla tlb
+    tlc tld tlf tlg tlh tli tlj tlk tll tlm tln tlo tlp tlq tlr tls tlt tlu tlv
+    tlw tlx tly tma tmb tmc tmd tme tmf tmg tmh tmi tmj tmk tml tmm tmn tmo tmp
+    tmq tmr tms tmt tmu tmv tmw tmy tmz tna tnb tnc tnd tne tnf tng tnh tni tnk
+    tnl tnm tnn tno tnp tnq tnr tns tnt tnu tnv tnw tnx tny tnz tob toc tod toe
+    tof tog toh toi toj tok tol tom too top toq tor tos tou tov tow tox toy toz
+    tpa tpc tpe tpf tpg tpi tpj tpk tpl tpm tpn tpo tpp tpq tpr tpt tpu tpv tpw
+    tpx tpy tpz tqb tql tqm tqn tqo tqp tqq tqr tqt tqu tqw tra trb trc trd tre
+    trf trg trh tri trj trk trl trm trn tro trp trq trr trs trt tru trv trw trx
+    try trz tsa tsb tsc tsd tse tsf tsg tsh tsi tsj tsk tsl tsm tsp tsq tsr tss
+    tst tsu tsv tsw tsx tsy tsz tta ttb ttc ttd tte ttf ttg tth tti ttj ttk ttl
+    ttm ttn tto ttp ttq ttr tts ttt ttu ttv ttw tty ttz tua tub tuc tud tue tuf
+    tug tuh tui tuj tul tum tun tuo tup tuq tus tut tuu tuv tuw tux tuy tuz tva
+    tvd tve tvg tvi tvk tvl tvm tvn tvo tvs tvt tvu tvw tvx tvy twa twb twc twd
+    twe twf twg twh twl twm twn two twp twq twr twt twu tww twx twy txa txb txc
+    txe txg txh txi txj txm txn txo txq txr txs txt txu txx txy tya tye tyh tyi
+    tyj tyl tyn typ tyr tys tyt tyu tyv tyx tyy tyz tza tzh tzj tzl tzm tzn tzo
+    tzx uam uan uar uba ubi ubl ubr ubu uby uda ude udg udi udj udl udm udu ues
+    ufi uga ugb uge ugh ugn ugo ugy uha uhn uis uiv uji uka ukg ukh uki ukk ukl
+    ukp ukq uks uku ukv ukw uky ula ulb ulc ule ulf uli ulk ull ulm uln ulu ulw
+    uly uma umb umc umd umg umi umm umn umo ump umr ums umu una und une ung uni
+    unk unm unn unp unr unu unx unz uok uon upi upv ura urb urc ure urf urg urh
+    uri urj urk url urm urn uro urp urr urt uru urv urw urx ury urz usa ush usi
+    usk usp uss usu uta ute uth utp utr utu uum uun uur uuu uve uvh uvl uwa uya
+    uzn uzs vaa vae vaf vag vah vai vaj val vam van vao vap var vas vau vav vay
+    vbb vbk vec ved vel vem veo vep ver vgr vgt vic vid vif vig vil vin vis vit
+    viv vjk vka vki vkj vkk vkl vkm vkn vko vkp vkt vku vkz vlp vls vma vmb vmc
+    vmd vme vmf vmg vmh vmi vmj vmk vml vmm vmp vmq vmr vms vmu vmv vmw vmx vmy
+    vmz vnk vnm vnp vor vot vra vro vrs vrt vsi vsl vsn vsv vto vum vun vut vwa
+    waa wab wac wad wae waf wag wah wai waj wak wal wam wan wao wap waq war was
+    wat wau wav waw wax way waz wba wbb wbe wbf wbh wbi wbj wbk wbl wbm wbp wbq
+    wbr wbs wbt wbv wbw wca wci wdd wdg wdj wdk wdt wdu wdy wea wec wed weg weh
+    wei wem wen weo wep wer wes wet weu wew wfg wga wgb wgg wgi wgo wgu wgw wgy
+    wha whg whk whu wib wic wie wif wig wih wii wij wik wil wim win wir wit wiu
+    wiv wiw wiy wja wji wka wkb wkd wkl wkr wku wkw wky wla wlc wle wlg wlh wli
+    wlk wll wlm wlo wlr wls wlu wlv wlw wlx wly wma wmb wmc wmd wme wmg wmh wmi
+    wmm wmn wmo wms wmt wmw wmx wnb wnc wnd wne wng wni wnk wnm wnn wno wnp wnu
+    wnw wny woa wob woc wod woe wof wog woi wok wom won woo wor wos wow woy wpc
+    wra wrb wrd wrg wrh wri wrk wrl wrm wrn wro wrp wrr wrs wru wrv wrw wrx wry
+    wrz wsa wsg wsi wsk wsr wss wsu wsv wtb wtf wth wti wtk wtm wtw wua wub wud
+    wuh wul wum wun wur wut wuu wuv wux wuy wwa wwb wwo wwr www wxa wxw wya wyb
+    wyi wym wyn wyr wyy xaa xab xac xad xae xag xai xaj xak xal xam xan xao xap
+    xaq xar xas xat xau xav xaw xay xba xbb xbc xbd xbe xbg xbi xbj xbm xbn xbo
+    xbp xbr xbw xbx xby xcb xcc xce xcg xch xcl xcm xcn xco xcr xct xcu xcv xcw
+    xcy xda xdc xdk xdm xdo xdq xdy xeb xed xeg xel xem xep xer xes xet xeu xfa
+    xga xgb xgd xgf xgg xgi xgl xgm xgn xgr xgu xgw xha xhc xhd xhe xhm xhr xht
+    xhu xhv xia xib xii xil xin xip xir xis xiv xiy xjb xjt xka xkb xkc xkd xke
+    xkf xkg xkh xki xkj xkk xkl xkn xko xkp xkq xkr xks xkt xku xkv xkw xkx xky
+    xkz xla xlb xlc xld xle xlg xli xln xlo xlp xls xlu xly xma xmb xmc xmd xme
+    xmf xmg xmh xmj xmk xml xmm xmn xmo xmp xmq xmr xms xmt xmu xmv xmw xmx xmy
+    xmz xna xnb xnd xng xnh xni xnj xnk xnm xnn xno xnq xnr xns xnt xnu xny xnz
+    xoc xod xog xoi xok xom xon xoo xop xor xow xpa xpb xpc xpd xpe xpf xpg xph
+    xpi xpj xpk xpl xpm xpn xpo xpp xpq xpr xps xpt xpu xpv xpw xpx xpy xpz xqa
+    xqt xra xrb xrd xre xrg xri xrm xrn xrq xrr xrt xru xrw xsa xsb xsc xsd xse
+    xsh xsi xsj xsl xsm xsn xso xsp xsq xsr xss xsu xsv xsy xta xtb xtc xtd xte
+    xtg xth xti xtj xtl xtm xtn xto xtp xtq xtr xts xtt xtu xtv xtw xty xtz xua
+    xub xud xug xuj xul xum xun xuo xup xur xut xuu xve xvi xvn xvo xvs xwa xwc
+    xwd xwe xwg xwj xwk xwl xwo xwr xwt xww xxb xxk xxm xxr xxt xya xyb xyj xyk
+    xyl xyt xyy xzh xzm xzp yaa yab yac yad yae yaf yag yah yai yaj yak yal yam
+    yan yao yap yaq yar yas yat yau yav yaw yax yay yaz yba ybb ybd ybe ybh ybi
+    ybj ybk ybl ybm ybn ybo ybx yby ych ycl ycn ycp ycr yda ydd yde ydg ydk yds
+    yea yec yee yei yej yel yen yer yes yet yeu yev yey yga ygi ygl ygm ygp ygr
+    ygs ygu ygw yha yhd yhl yhs yia yif yig yih yii yij yik yil yim yin yip yiq
+    yir yis yit yiu yiv yix yiy yiz yka ykg ykh yki ykk ykl ykm ykn yko ykr ykt
+    yku yky yla ylb yle ylg yli yll ylm yln ylo ylr ylu yly yma ymb ymc ymd yme
+    ymg ymh ymi ymk yml ymm ymn ymo ymp ymq ymr yms ymt ymx ymz yna ynb ynd yne
+    yng ynh ynk ynl ynn yno ynq yns ynu yob yog yoi yok yol yom yon yos yot yox
+    yoy ypa ypb ypg yph ypk ypm ypn ypo ypp ypz yra yrb yre yri yrk yrl yrm yrn
+    yro yrs yrw yry ysc ysd ysg ysl ysm ysn yso ysp ysr yss ysy yta ytl ytp ytw
+    yty yua yub yuc yud yue yuf yug yui yuj yuk yul yum yun yup yuq yur yut yuu
+    yuw yux yuy yuz yva yvt ywa ywg ywl ywn ywq ywr ywt ywu yww yxa yxg yxl yxm
+    yxu yxy yyr yyu yyz yzg yzk zaa zab zac zad zae zaf zag zah zai zaj zak zal
+    zam zao zap zaq zar zas zat zau zav zaw zax zay zaz zba zbc zbe zbl zbt zbu
+    zbw zca zcd zch zdj zea zeg zeh zem zen zga zgb zgh zgm zgn zgr zhb zhd zhi
+    zhk zhn zhw zhx zia zib zik zil zim zin zir ziw ziz zka zkb zkd zkg zkh zkk
+    zkn zko zkp zkr zkt zku zkv zkz zla zle zlj zlm zln zlq zls zlu zlw zma zmb
+    zmc zmd zme zmf zmg zmh zmi zmj zmk zml zmm zmn zmo zmp zmq zmr zms zmt zmu
+    zmv zmw zmx zmy zmz zna znd zne zng znk zns zoc zoh zom zoo zoq zor zos zpa
+    zpb zpc zpd zpe zpf zpg zph zpi zpj zpk zpl zpm zpn zpo zpp zpq zpr zps zpt
+    zpu zpv zpw zpx zpy zpz zqe zra zrg zrn zro zrp zrs zsa zsk zsl zsm zsr zsu
+    zte ztg ztl ztm ztn ztp ztq zts ztt ztu ztx zty zua zuh zum zun zuy zwa zxx
+    zyb zyg zyj zyn zyp zza zzj'''.split())
 
-_REGIONS = set('''af ax al dz as ad ao ai aq ag ar am aw au at az bs bh bd bb by be bz
-bm bt bo bq ba bw bv io br io bn bg bf bi cv kh cm ca ky cf td cl cn cx cc co km cg cd
-ck cr ci hr cu cw cy cz dj dk dm do ec eg sv gq er ee et fk fo fj fi fr gf pf tf ga gm
-ge de gh gi gr gl gd gp gu gt gn gw gy ht hm hn hk hu is in id ir iq ie im il it jm je
-jo kz ke ki kp kr kw kg la lv lb ls lr ly li lt lu mo mg mw my mv ml mt mh mq mr mu yt
-mx fm md mc mn me ms ma mz mm na nr np nl nc nz ni ne ng nu nf mp no om pk pw ps pa pg
-py pe ph pn pl pr qa re ro ru rw bl sh kn lc mf pm vc ws sm st sa sn rs sc sl sx sb so
-za gs ss es lk sd sr sj sz se ch sy tw tj tz th tl tg tk to tt tn tr tm tc tv ug ua ae
-gb us um uy uz vu ve vn vg vi wf eh ye zm zw'''.split())
+# Subtags de idioma extendido (extlang) → el idioma base con el que se usan
+_EXTLANG_PREFIX = {pair.split(':')[1]: pair.split(':')[0] for pair in '''
+    ar:aao ar:abh ar:abv ar:acm ar:acq ar:acw ar:acx ar:acy
+    ar:adf ar:aeb ar:aec ar:afb ar:ajp ar:apc ar:apd ar:arb ar:arq
+    ar:ars ar:ary ar:arz ar:auz ar:avl ar:ayh ar:ayl ar:ayn ar:ayp
+    ar:bbz ar:pga ar:shu ar:ssh kok:gom kok:knn lv:ltg lv:lvs ms:bjn
+    ms:btj ms:bve ms:bvu ms:coa ms:dup ms:hji ms:jak ms:jax ms:kvb
+    ms:kvr ms:kxd ms:lce ms:lcf ms:liw ms:max ms:meo ms:mfa ms:mfb
+    ms:min ms:mqg ms:msi ms:mui ms:orn ms:ors ms:pel ms:pse ms:tmw
+    ms:urk ms:vkk ms:vkt ms:xmm ms:zlm ms:zmi ms:zsm sgn:ads sgn:aed
+    sgn:aen sgn:afg sgn:ajs sgn:ase sgn:asf sgn:asp sgn:asq sgn:asw
+    sgn:bfi sgn:bfk sgn:bog sgn:bqn sgn:bqy sgn:bvl sgn:bzs sgn:cds
+    sgn:csc sgn:csd sgn:cse sgn:csf sgn:csg sgn:csl sgn:csn sgn:csq
+    sgn:csr sgn:csx sgn:doq sgn:dse sgn:dsl sgn:dsz sgn:dyl sgn:ecs
+    sgn:ehs sgn:esl sgn:esn sgn:eso sgn:eth sgn:fcs sgn:fse sgn:fsl
+    sgn:fss sgn:gds sgn:gse sgn:gsg sgn:gsm sgn:gss sgn:gus sgn:hab
+    sgn:haf sgn:hds sgn:hks sgn:hos sgn:hps sgn:hsh sgn:hsl sgn:icl
+    sgn:iks sgn:ils sgn:inl sgn:ins sgn:ise sgn:isg sgn:isr sgn:jcs
+    sgn:jhs sgn:jks sgn:jls sgn:jos sgn:jsl sgn:jus sgn:kgi sgn:kvk
+    sgn:lbs sgn:lgs sgn:lls sgn:lsb sgn:lsc sgn:lsg sgn:lsl sgn:lsn
+    sgn:lso sgn:lsp sgn:lst sgn:lsv sgn:lsw sgn:lsy sgn:lws sgn:mdl
+    sgn:mfs sgn:mre sgn:msd sgn:msr sgn:mzc sgn:mzg sgn:mzy sgn:nbs
+    sgn:ncs sgn:nsi sgn:nsl sgn:nsp sgn:nsr sgn:nzs sgn:okl sgn:pgz
+    sgn:pks sgn:prl sgn:prz sgn:psc sgn:psd sgn:psg sgn:psl sgn:pso
+    sgn:psp sgn:psr sgn:pys sgn:rib sgn:rms sgn:rnb sgn:rsi sgn:rsl
+    sgn:rsm sgn:rsn sgn:sdl sgn:sfb sgn:sfs sgn:sgg sgn:sgx sgn:slf
+    sgn:sls sgn:sqk sgn:sqs sgn:sqx sgn:ssp sgn:ssr sgn:svk sgn:swl
+    sgn:syy sgn:szs sgn:tse sgn:tsm sgn:tsq sgn:tss sgn:tsy sgn:tza
+    sgn:ugn sgn:ugy sgn:ukl sgn:uks sgn:vgt sgn:vsi sgn:vsl sgn:vsv
+    sgn:wbs sgn:xki sgn:xml sgn:xms sgn:yds sgn:ygs sgn:yhs sgn:ysl
+    sgn:ysm sgn:zhk sgn:zib sgn:zsl sw:swc sw:swh uz:uzn uz:uzs
+    zh:cdo zh:cjy zh:cmn zh:cnp zh:cpx zh:csp zh:czh zh:czo zh:gan
+    zh:hak zh:hnm zh:hsn zh:luh zh:lzh zh:mnp zh:nan zh:sjc zh:wuu
+    zh:yue'''.split()}
+
+_SCRIPTS = set('''adlm afak aghb ahom arab aran armi armn avst bali bamu bass
+    batk beng berf bhks blis bopo brah brai bugi buhd cakm cans cari cham cher
+    chis chrs cirt copt cpmn cprt cyrl cyrs deva diak dogr dsrt dupl egyd egyh
+    egyp elba elym ethi gara geok geor glag gong gonm goth gran grek gujr gukh
+    guru hanb hang hani hano hans hant hatr hebr hira hluw hmng hmnp hntl hrkt
+    hung inds ital jamo java jpan jurc kali kana kawi khar khmr khoj kitl kits
+    knda kore kpel krai kthi lana laoo latf latg latn leke lepc limb lina linb
+    lisu loma lyci lydi mahj maka mand mani marc maya medf mend merc mero mlym
+    modi mong moon mroo mtei mult mymr nagm nand narb nbat newa nkdb nkgb nkoo
+    nshu ogam olck onao orkh orya osge osma ougr palm pauc pcun pelm perm phag
+    phli phlp phlv phnx piqd plrd prti psin ranj rjng rohg roro runr samr sara
+    sarb saur seal sgnw shaw shrd shui sidd sidt sind sinh sogd sogo sora soyo
+    sund sunu sylo syrc syre syrj syrn tagb takr tale talu taml tang tavt tayo
+    telu teng tfng tglg thaa thai tibt tirh tnsa todr tols toto tutg ugar vaii
+    visp vith wara wcho wole xpeo xsux yezi yiii zanb zinh zmth zsye zsym zxxx
+    zyyy zzzz'''.split())
+
+_REGIONS = set('''001 002 003 005 009 011 013 014 015 017 018 019 021 029 030
+    034 035 039 053 054 057 061 142 143 145 150 151 154 155 202 419 ac ad ae af
+    ag ai al am an ao aq ar as at au aw ax az ba bb bd be bf bg bh bi bj bl bm
+    bn bo bq br bs bt bu bv bw by bz ca cc cd cf cg ch ci ck cl cm cn co cp cq
+    cr cs cu cv cw cx cy cz dd de dg dj dk dm do dz ea ec ee eg eh er es et eu
+    ez fi fj fk fm fo fr fx ga gb gd ge gf gg gh gi gl gm gn gp gq gr gs gt gu
+    gw gy hk hm hn hr ht hu ic id ie il im in io iq ir is it je jm jo jp ke kg
+    kh ki km kn kp kr kw ky kz la lb lc li lk lr ls lt lu lv ly ma mc md me mf
+    mg mh mk ml mm mn mo mp mq mr ms mt mu mv mw mx my mz na nc ne nf ng ni nl
+    no np nr nt nu nz om pa pe pf pg ph pk pl pm pn pr ps pt pw py qa re ro rs
+    ru rw sa sb sc sd se sg sh si sj sk sl sm sn so sr ss st su sv sx sy sz ta
+    tc td tf tg th tj tk tl tm tn to tp tr tt tv tw tz ua ug um un us uy uz va
+    vc ve vg vi vn vu wf ws yd ye yt yu za zm zr zw'''.split())
+
+_VARIANTS = set('''1606nict 1694acad 1901 1959acad 1994 1995 1996 2026 abl1943
+    akhmimic akuapem alalc97 aluku anpezo ao1990 aranes arevela arevmda arkaika
+    asante auvern baku1926 balanka barla basiceng bauddha bciav bcizbl biscayan
+    biske blasl bohairic bohoric boont bornholm cisaup colb1945 cornu creiss
+    dajnko ekavsk emodeng fascia fayyumic fodom fonipa fonkirsh fonnapa fonupa
+    fonxsamp gallo gascon gherd grclass grital grmistr hanoi hepburn heploc
+    hognorsk hsistemo huett ijekavsk itihasa ivanchov jauer jyutping kkcor
+    kleinsch kociewie kscor laukika leidentr lemosin lengadoc lipaw ltg1929
+    ltg2007 luna1918 lycopol mdcegyp mdctrans mesokem metelko moderat monoton
+    ndyuka nedis newfound nicard njiva nulik osojs oxendict pahawh2 pahawh3
+    pahawh4 pamaka peano pehoeji petr1708 pinyin polyton provenc puter radikalt
+    rigik rozaj rumgr sahidic saigon scotland scouse simple slepe solba sotav
+    spanglis stadi surmiran sursilv sutsilv synnejyl taglish tailo tarask
+    tongyong tunumiit uccor ucrcor ulster unifon vaidika valbadia valencia
+    vallader vecdruka viennese vivaraup wadegile xsistemo'''.split())
+
+# Las 26 etiquetas «grandfathered» (RFC 3066), válidas enteras aunque casi
+# todas estén deprecadas (zh-min-nan → nan, sgn-BE-FR → sfb). Las 13 que
+# empiezan por i- (i-klingon, i-lux…) no llevan subtag primario de idioma y el
+# lector no sabe qué voz usar: de46e4 y bf051a las suspenden, aquí también
+_GRANDFATHERED = set('''art-lojban cel-gaulish en-gb-oed i-ami i-bnn i-default
+    i-enochian i-hak i-klingon i-lux i-mingo i-navajo i-pwn i-tao i-tay i-tsu
+    no-bok no-nyn sgn-be-fr sgn-be-nl sgn-ch-de zh-guoyu zh-hakka zh-min
+    zh-min-nan zh-xiang'''.split())
+_GRANDFATHERED_NO_LANG = frozenset(t for t in _GRANDFATHERED if t.startswith('i-'))
+
+# un subtag: 1-8 caracteres alfanuméricos ASCII (BCP-47 §2.1)
+_LANG_PART_RX = re.compile(r'[a-z0-9]{1,8}')
+_LANG_EXTLANG_RX = re.compile(r'[a-z]{3}')
+_LANG_SCRIPT_RX = re.compile(r'[a-z]{4}')
+_LANG_REGION_RX = re.compile(r'[a-z]{2}|[0-9]{3}')
+_LANG_VARIANT_RX = re.compile(r'[a-z0-9]{5,8}|[0-9][a-z0-9]{3}')
+
+
+def _lang_bad_subtag(value):
+    """BCP-47 contra el registro IANA. `value` llega tal cual del atributo.
+    Devuelve None si la etiqueta es válida, o vacía ("" no declara idioma y
+    decide quien llama); si no, (subtag, es_idioma_base): True cuando el
+    idioma base no se puede determinar (solo espacios, subtag principal sin
+    registrar, «grandfathered» con i-), False para un subtag secundario sin
+    registrar EN SU SITIO (idioma extendido, escritura, región, variante).
+
+    No se acusa lo que no impide determinar el idioma (de46e4 solo pide eso):
+    las subetiquetas repetidas (de-DE-1901-1901) o sobrantes detrás de las
+    válidas (en-US-GB, de-1996-x1) y todo lo que va en extensiones o en uso
+    privado (u-ca-gregory…, x-…). Tampoco se exige el campo Prefix de las
+    variantes: RFC 5646 §2.2.9 no lo incluye en la validez. Lo reservado a uso
+    privado registrado (idiomas qaa–qtz, escrituras Qaaa–Qzzz, regiones AA,
+    QM–QZ, XA–XZ, ZZ) se marca como inválido: no identifica nada real."""
+    raw = (value or '').strip()
+    if not raw:
+        # None = atributo ausente o vacío; (value, True) = solo espacios
+        return (value, True) if value else None
+    tag = raw.lower()
+    if tag in _GRANDFATHERED:
+        return (tag, True) if tag in _GRANDFATHERED_NO_LANG else None
+    parts = tag.split('-')
+    for index, part in enumerate(parts):
+        if not _LANG_PART_RX.fullmatch(part):
+            return (part, index == 0)
+    if parts[0] == 'x':
+        return None                      # uso privado entero
+    first = parts[0]
+    if not (first.isalpha() and first in _LANG_CODES):
+        return (first, True)
+    i = 1
+    # idioma extendido: 3 letras justo detrás del idioma base, con su prefijo
+    if i < len(parts) and _LANG_EXTLANG_RX.fullmatch(parts[i]):
+        if _EXTLANG_PREFIX.get(parts[i]) != first:
+            return (parts[i], False)
+        i += 1
+    if i < len(parts) and _LANG_SCRIPT_RX.fullmatch(parts[i]):
+        if parts[i] not in _SCRIPTS:
+            return (parts[i], False)
+        i += 1
+    if i < len(parts) and _LANG_REGION_RX.fullmatch(parts[i]):
+        if parts[i] not in _REGIONS:
+            return (parts[i], False)
+        i += 1
+    while i < len(parts) and _LANG_VARIANT_RX.fullmatch(parts[i]):
+        if parts[i] not in _VARIANTS:
+            return (parts[i], False)
+        i += 1
+    # lo que queda no cambia el idioma: extensiones, uso privado o subtags
+    # sobrantes (en-US-GB) o repetidos (de-DE-1901-1901)
+    return None
 
 # Roles ARIA concretos (WAI-ARIA 1.2); doc- se admite como prefijo de DPUB
 _ROLES_ARIA = set('''alert alertdialog application article banner button caption cell
@@ -529,6 +1106,243 @@ def _crit(lang, code):
     return CRIT.get(lang, CRIT['es'])[code]
 
 
+# ── 1.4.12 text spacing (ACT 24afc2/78fd32/9e45ec) ──────────────────────────
+# Un !important EN LÍNEA impide al usuario re-espaciar el texto con su hoja de
+# estilos — pero solo incumple 1.4.12 si el valor ya es más estrecho que el
+# mínimo del criterio: letter-spacing ≥ 0,12em, word-spacing ≥ 0,16em y
+# line-height ≥ 1,5 veces el tamaño de la letra. Lo que el HTML estático no
+# puede saber (ex, ch, vw…; un tamaño de letra que depende de una hoja externa
+# o de un selector que no se sabe si casa) NO se acusa.
+_SPACING_MIN = {'letter-spacing': 0.12, 'word-spacing': 0.16, 'line-height': 1.5}
+_CSS_NUMBER = r'[-+]?(?:\d+\.\d*|\.\d+|\d+)(?:e[-+]?\d+)?'
+_CSS_LENGTH_RX = re.compile('(' + _CSS_NUMBER + r')(px|pt|pc|in|cm|mm|q|em|rem|'
+                            r'ex|ch|vw|vh|vmin|vmax|%)?')
+_CSS_UNIT_PX = {'px': 1.0, 'pt': 4 / 3, 'pc': 16.0, 'in': 96.0,
+                'cm': 96 / 2.54, 'mm': 96 / 25.4, 'q': 96 / 101.6}
+_DEFAULT_FONT_PX = 16.0        # tamaño inicial del navegador si nada lo declara
+# la hoja del agente fija el tamaño de estas etiquetas: factor exacto (em) o
+# desconocido (smaller/larger, monoespaciada: depende del navegador)
+_UA_FONT_FACTOR = {'h1': 2.0, 'h2': 1.5, 'h3': 1.17, 'h5': 0.83, 'h6': 0.67}
+_UA_FONT_UNKNOWN = frozenset(('small', 'sub', 'sup', 'big', 'code', 'kbd', 'samp',
+                              'pre', 'tt', 'button', 'xmp'))
+_CSS_COMMENT_RX = re.compile(r'/\*.*?\*/', re.S)
+_CSS_DECL_RX = re.compile(r'([-a-zA-Z]+)\s*:\s*([^;]*)')
+_CSS_IMPORTANT_RX = re.compile(r'!\s*important\s*$', re.I)
+_CSS_SIMPLE_RX = re.compile(r'(?:[a-zA-Z][\w-]*)?(?:[.#][\w-]+)*$')
+# sin salto de línea posible, el line-height no recorta nada (ACT 78fd32 pide
+# un soft wrap break dentro del texto)
+_CSS_NOWRAP_RX = re.compile(r'white-space\s*:\s*(?:nowrap|pre)\s*(?:;|$)', re.I)
+# texto fuera de la vista (ACT: no es «visible»): posición absoluta o fija con
+# top/left lejanos, u opacidad nula — en el propio estilo o en el de un ancestro
+_CSS_OFFSCREEN_RX = re.compile(r'position\s*:\s*(?:absolute|fixed)', re.I)
+_CSS_FAR_RX = re.compile(r'(?:^|;)\s*(?:top|left)\s*:\s*-\d{3,}', re.I)
+_CSS_INVISIBLE_RX = re.compile(r'(?:^|;)\s*opacity\s*:\s*0(?:\.0+)?\s*(?:;|$)', re.I)
+# prechequeo barato por nodo de texto: el estilo en línea nombra un spacing
+_SPACING_QUICK_RX = re.compile(r'letter-spacing|word-spacing|line-height', re.I)
+
+
+def _own_important_spacing(frames):
+    """{prop: valor} que el ÚLTIMO frame de la pila declara EN LÍNEA con
+    !important (aplicabilidad de las tres reglas ACT). `inherit !important`
+    (o unset) toma la declaración del ancestro más cercano: si esa no es
+    important, no hay nada del autor que evaluar."""
+    state = {}
+    declarations = _css_declarations(frames[-1][1].get('style') or '')
+    for prop in _SPACING_MIN:
+        declaration = declarations.get(prop)
+        depth = len(frames) - 1
+        while declaration and declaration[1] \
+                and declaration[0].strip().lower() in ('inherit', 'unset'):
+            depth -= 1
+            declaration = _css_declarations(
+                frames[depth][1].get('style') or '').get(prop) if depth >= 0 else None
+        if declaration and declaration[1] \
+                and not declaration[0].strip().lower().startswith('revert'):
+            state[prop] = declaration[0].strip()
+    return state
+
+
+def _css_declarations(style):
+    """Declaraciones de un atributo style o del cuerpo de una regla →
+    {propiedad: (valor, important)} con la cascada del mismo origen: gana la
+    última, salvo que haya alguna !important (entonces la última importante)."""
+    out = {}
+    for prop, value in _CSS_DECL_RX.findall(style or ''):
+        prop = prop.lower()
+        value = value.strip()
+        important = _CSS_IMPORTANT_RX.search(value)
+        if important:
+            value = value[:important.start()].rstrip()
+        if not value:
+            continue
+        previous = out.get(prop)
+        if previous is None or important or not previous[1]:
+            out[prop] = (value, bool(important))
+    return out
+
+
+def _css_blocks(css, conditional=False):
+    """(selector, cuerpo, condicional) de cada regla de una hoja. Lo que está
+    dentro de un at-rule con bloque (@media, @supports…) es condicional: no se
+    sabe si aplica."""
+    out, pos, size = [], 0, len(css)
+    while pos < size:
+        brace = css.find('{', pos)
+        if brace < 0:
+            break
+        end, depth = brace + 1, 1
+        while end < size and depth:
+            depth += (css[end] == '{') - (css[end] == '}')
+            end += 1
+        selector, body = css[pos:brace].strip(), css[brace + 1:end - 1]
+        # @import/@charset… son sentencias sin bloque: lo que sigue ya es una regla
+        while selector.startswith('@') and ';' in selector:
+            selector = selector.split(';', 1)[1].strip()
+        if selector.startswith('@'):
+            out.extend(_css_blocks(body, True))
+        else:
+            out.append((selector, body, conditional))
+        pos = end
+    return out
+
+
+def _simple_selector(selector):
+    """Selector compuesto sin combinadores — 'p.intro#x' → ('p', {'intro'}, 'x');
+    None si no es simple (descendiente, pseudo-clase, atributo, *…)."""
+    if not selector or not _CSS_SIMPLE_RX.fullmatch(selector):
+        return None
+    tag = re.match(r'[a-zA-Z][\w-]*', selector)
+    id_match = re.search(r'#([\w-]+)', selector)
+    return (tag.group(0).lower() if tag else '',
+            frozenset(c.lower() for c in re.findall(r'\.([\w-]+)', selector)),
+            id_match.group(1).lower() if id_match else '')
+
+
+def _css_px(value, font_px, root_px):
+    """Longitud CSS → px; None si no se puede saber sin renderizar (ex, ch,
+    unidades de viewport, calc, palabras clave…). font_px / root_px: tamaño de
+    letra del elemento y de la raíz, para em, % y rem."""
+    match = _CSS_LENGTH_RX.fullmatch((value or '').strip().lower())
+    if not match or font_px is None:
+        return None
+    number, unit = float(match.group(1)), match.group(2)
+    if unit == 'px':
+        return number
+    if unit in _CSS_UNIT_PX:
+        return number * _CSS_UNIT_PX[unit]
+    if unit == 'em':
+        return number * font_px
+    if unit == '%':
+        return number * font_px / 100
+    if unit == 'rem':
+        return number * (root_px if root_px is not None else _DEFAULT_FONT_PX)
+    return None
+
+
+def _font_size_px(chain, rules, unknown):
+    """(tamaño de letra del elemento en px, el de la raíz) — o (None, None) si
+    no se puede saber. `chain`: de la raíz al elemento, (tag, id, clases,
+    (valor, important) de font-size en línea, o None). `rules`: font-size de
+    los selectores simples de la hoja. `unknown`: hay algún font-size que no
+    se puede atribuir con certeza (selector complejo, @media, hoja externa…):
+    solo vale lo que el propio elemento fija en línea con !important."""
+    last = chain[-1] if chain else None
+    inline = last[3] if last else None
+    if unknown:
+        match = _CSS_LENGTH_RX.fullmatch(inline[0].lower()) \
+            if inline and inline[1] and inline[0] else None
+        unit = match.group(2) if match else None
+        if match and unit in _CSS_UNIT_PX:
+            return float(match.group(1)) * _CSS_UNIT_PX[unit], None
+        return None, None
+    size, root = _DEFAULT_FONT_PX, _DEFAULT_FONT_PX
+    for index, (tag, id_, classes, inline) in enumerate(chain):
+        if inline is not None and inline[0] is None:
+            return None, None       # shorthand font sin font-size: tamaño desconocido
+        best = None
+        for r_tag, r_classes, r_id, spec, order, value, important in rules:
+            if (not r_tag or r_tag == tag) and (not r_id or r_id == id_) \
+                    and r_classes <= classes:
+                if best is None or (important, spec, order) > best[0]:
+                    best = ((important, spec, order), value)
+        if best is not None and best[0][0]:
+            value = best[1]
+        elif inline is not None and inline[1]:
+            value = inline[0]
+        elif best is not None:
+            value = best[1]
+        elif inline is not None:
+            value = inline[0]
+        else:
+            value = None
+        if value is None:
+            # nada lo declara: manda la hoja del agente (o hereda)
+            if tag in _UA_FONT_FACTOR:
+                size *= _UA_FONT_FACTOR[tag]
+            elif tag in _UA_FONT_UNKNOWN:
+                return None, None
+        else:
+            size_px = _css_px(value, size, root)
+            if size_px is None or size_px <= 0:
+                return None, None
+            size = size_px
+        if index == 0 and tag == 'html':
+            root = size
+    return size, root
+
+
+def _stylesheet_font_rules(css):
+    """font-size de una hoja <style> → (reglas, unknown). reglas: (tag,
+    clases, id, especificidad, orden, valor, important) de los selectores
+    simples. unknown: hay algún font-size que no se puede atribuir con
+    certeza (selector complejo, at-rule, anidación, shorthand font, llaves
+    desiguales) — el tamaño de letra puede depender de él."""
+    css = _CSS_COMMENT_RX.sub(' ', css or '')
+    rules, unknown, order = [], False, 0
+    if css.count('{') != css.count('}'):
+        unknown = True
+    for selector, body, conditional in _css_blocks(css):
+        declarations = _css_declarations(body)
+        size = declarations.get('font-size')
+        if size is None and 'font' not in declarations:
+            continue
+        order += 1
+        if conditional or '{' in body or size is None:
+            unknown = True
+            continue
+        for part in selector.split(','):
+            simple = _simple_selector(part.strip())
+            if simple is None:
+                unknown = True
+                continue
+            rules.append((simple[0], simple[1], simple[2],
+                          (bool(simple[2]), len(simple[1]), bool(simple[0])),
+                          order, size[0], size[1]))
+    return rules, unknown
+
+
+def _spacing_ratio(prop, value, font):
+    """Valor de spacing declarado → proporción sobre el tamaño de la letra, o
+    None si no se puede saber sin renderizar. `font`: (px del elemento, px de
+    la raíz), de _font_size_px."""
+    font_px, root_px = font if font else (None, None)
+    value = (value or '').strip().lower()
+    if value in ('normal', 'initial'):
+        return 1.2 if prop == 'line-height' else 0.0      # normal ≈ 1,2 (ACT 78fd32)
+    match = _CSS_LENGTH_RX.fullmatch(value)
+    if not match:
+        return None
+    number, unit = float(match.group(1)), match.group(2)
+    if prop == 'line-height' and unit is None:
+        return number              # sin unidad: multiplicador del tamaño de letra
+    if unit is None:
+        return None                # letter/word-spacing exigen una longitud
+    if unit in ('em', '%'):
+        return number / 100 if unit == '%' else number
+    px = _css_px(value, font_px, root_px)
+    return px / font_px if px is not None and font_px else None
+
+
 class _Auditor(HTMLParser):
     # rasgos contados para el scope (evidencia positiva de aplicabilidad)
     FEATURE_TAGS = ('video', 'audio', 'track', 'embed', 'object', 'iframe',
@@ -559,6 +1373,7 @@ class _Auditor(HTMLParser):
         self.iframes_no_title = []
         self.lang = None
         self.lang_region_invalid = None
+        self.lang_error = None       # (subtag, es_idioma_base) del <html lang> mal
         self.title = ''
         self._in_title = False
         self._in_script = False
@@ -612,8 +1427,10 @@ class _Auditor(HTMLParser):
         # decisión de nombre se toma post-parse, no en streaming
         self._hidden_stack = [(False, False)]   # (hidden_cualquiera, hidden_aria)
         self._css_hidden_stack = [False]        # hidden por hidden/display:none/visibility:hidden
+        self._visual_hidden_stack = [False]     # oculto SOLO a la vista por estilo en línea (clip, 1px, opacity 0)
         self._ah_true_stack = []    # un bool por elemento abierto: ¿él mismo aria-hidden=true?
         self._ah_true_depth = 0     # ancestros abiertos con aria-hidden=true (6cfa84)
+        self._inert_depth = 0       # elementos abiertos con [inert]: nada dentro es enfocable
         self._id_texts = {}
         self._id_text_parts = {}
         self._open_ids = []
@@ -675,6 +1492,7 @@ class _Auditor(HTMLParser):
         self.autocomplete_mismatch = []
         self.heading_role_removed = []   # h1-h6 con rol que sustituye al de heading
         self.text_spacing_important = []  # 1.4.12: spacing !important inline (ACT 24afc2/78fd32/9e45ec)
+        self._spacing_pending = []     # (tag, prop, valor, cadena) con texto visible: decide post-parse
         self.a_no_href = []              # 2.1.1: <a> sin href usado como control
         self.nested_main = []            # 1.3.1: main anidado en seccionante
         self.fake_lists = []             # 1.3.1: lista falsa con viñetas y <br>
@@ -725,7 +1543,7 @@ class _Auditor(HTMLParser):
         self.mobiles = []           # marquee/blink/inline infinite animation (2.2.2)
         self._landmark_ids = set()  # ids de landmarks: objetivos válidos de skip link
         self.nav_hrefs = []         # hrefs inside <nav> EN ORDEN (3.2.3 juzga el ORDEN relativo)
-        self.help_hrefs = set()     # help/contact links (site-level 3.2.6 signature)
+        self.help_hrefs = []        # enlaces de ayuda/contacto EN ORDEN y sin repetidos (3.2.6)
         self.images_of_text = []
         self.vague_headings = []
         self.char_shortcuts = []
@@ -736,14 +1554,14 @@ class _Auditor(HTMLParser):
         self.required_no_indication = [] # 3.3.2: required sin * ni "obligatorio"
         self.missing_fieldsets = 0      # 1.3.1: radio/check groups sin fieldset
         self._radio_group = {}
-        self._radio_in_fieldset = {}         # name → count (para detectar grupos)
-        self._radio_in_group = {}             # name → dentro de role=group con nombre
+        self._radio_in_fieldset = set()      # names con ≥1 radio en <fieldset>
+        self._radio_in_group = set()         # names con ≥1 radio en grupo ARIA nombrado
         self.vague_labels = []         # 2.4.6: label quality
         self.financial_no_confirm = 0  # 3.3.4: financial form no confirm
         self._financial_form = False
         self._confirm_form = False    # 3.3.4: pista de confirmación en form financiero
         self._in_nav = 0
-        self._in_fieldset = False
+        self._fieldset_depth = 0    # <fieldset> abiertos (anidar no cierra al padre)
         self._group_role_depth = 0    # <div role=group/radiogroup> abierto (con nombre)
         self.has_search = False
         self.has_sitemap = False
@@ -763,16 +1581,29 @@ class _Auditor(HTMLParser):
         c = self._ctrl[-1]
         if c['tag'] != tag:
             return
+        # oculto por CLASE, él mismo o por un ancestro abierto — se pregunta
+        # con el control todavía en la pila: su propia clase también cuenta
+        _hidden_by_class = self._hidden_class_style()
         self._ctrl.pop()
         a = c['attrs']
-        # nombre desde el texto VISIBLE (4ª pasada): el crudo incluía texto
-        # con display:none/visibility:hidden que accname excluye. .sr-only
-        # (clip) sigue contando: está en el árbol de accesibilidad; y el
-        # <title> de un svg interno entra por su canal (alternativo, no
+        # nombre accesible (accname 2F): el texto que sigue en el árbol de
+        # accesibilidad — text_name excluye lo oculto por aria-hidden, [hidden],
+        # display:none y visibility:hidden; el texto oculto SOLO por recorte
+        # (.sr-only: clip, 1px, opacity 0) SÍ nombra, el lector lo anuncia. Y
+        # el <title> de un svg interno entra por su canal (alternativo, no
         # renderizado, PERO sí nombre)
         text = ' '.join(x for x in (
-            ''.join(c.get('text_visible', [])).strip(),
+            ''.join(c.get('text_name', [])).strip(),
             ' '.join(c.get('text_alt', [])).strip()) if x)
+        # control dentro de un contenedor oculto por CLASE (desplegable
+        # .sub{display:none}, menú móvil): su texto es el nombre que tiene
+        # cuando se muestra — sin esto, todo menú con desplegables salía como
+        # «N controles sin nombre accesible». Lo que NO cambia: un texto oculto
+        # DENTRO de un control visible no es su nombre (accname) y ese control
+        # sigue sin nombre
+        if not text and not c.get('hidden') and (
+                self._css_hidden_stack[-1] or _hidden_by_class):
+            text = ''.join(c.get('text', [])).strip()
         # decisión de nombre POST-parse: los ids de un aria-labelledby pueden
         # declararse después del control; se registra todo en crudo
         self.controls_raw.append((c.get('kind') or tag, a, text, c.get('img_attrs', []),
@@ -833,6 +1664,45 @@ class _Auditor(HTMLParser):
         """El elemento que acaba de abrirse es un campo: marca su <label> ancestro."""
         if self._labels_stack:
             self._labels_stack[-1] = True
+
+    def _note_spacing_text(self):
+        """El elemento abierto acaba de recibir su primer nodo de texto no
+        vacío y su estilo en línea nombra un spacing (1.4.12, ACT
+        24afc2/78fd32/9e45ec): candidato si lo declara con !important (ACT:
+        aplicabilidad) y el texto es VISIBLE — fuera display:none /
+        visibility:hidden, lo que está fuera de la vista y lo transparente.
+        El line-height, solo si el texto puede saltar de línea (white-space:
+        nowrap/pre → no hay soft wrap break). El VALOR se decide post-parse:
+        el tamaño de letra puede venir de un <style> posterior."""
+        frames = self._el_stack
+        if self._svg_depth or sum(1 for chunk in frames[-1][2] if chunk.strip()) != 1:
+            return                   # no es HTML, o ya entró con un trozo anterior
+        state = _own_important_spacing(frames)
+        if not state:
+            return
+        if self._css_hidden_stack[-1] or self._class_hides('focus'):
+            return
+        styles = [(_fr[1].get('style') or '') for _fr in frames]
+        if any(_CSS_OFFSCREEN_RX.search(s) and _CSS_FAR_RX.search(s) for s in styles) \
+                or any(_CSS_INVISIBLE_RX.search(s) for s in styles):
+            return
+        # cadena raíz → elemento (tag, id, clases, font-size en línea), para
+        # resolver el tamaño de letra post-parse
+        chain = []
+        for _fr in frames:
+            _style_text = _fr[1].get('style') or ''
+            _size = None
+            if 'font' in _style_text.lower():
+                _declarations = _css_declarations(_style_text)
+                _size = _declarations.get('font-size')
+                if _size is None and 'font' in _declarations:
+                    _size = (None, False)   # shorthand font: tamaño desconocido
+            chain.append((_fr[0], (_fr[1].get('id') or '').strip(),
+                          frozenset((_fr[1].get('class') or '').split()), _size))
+        nowrap = any(_CSS_NOWRAP_RX.search(s) for s in styles)
+        for prop, value in state.items():
+            if prop != 'line-height' or not nowrap:
+                self._spacing_pending.append((frames[-1][0], prop, value, tuple(chain)))
 
     def _wrap_labels(self, a):
         """¿Un <label> ABIERTO etiqueta ESTE campo? El label envolvente solo
@@ -927,9 +1797,14 @@ class _Auditor(HTMLParser):
             self._css_hidden_stack.append('hidden' in a or 'display:none' in _style
                                           or 'visibility:hidden' in _style
                                           or self._css_hidden_stack[-1])
+            self._visual_hidden_stack.append(
+                self._visual_hidden_stack[-1]
+                or bool(self._RE_HIDDEN_STYLE.search(a.get('style') or '')))
             self._ah_true_stack.append(_ah_val == 'true')
             if _ah_val == 'true':
                 self._ah_true_depth += 1
+            if 'inert' in a:
+                self._inert_depth += 1
             if a.get('id'):
                 self._open_ids.append((a['id'], self._depth))
             self._el_stack.append((tag, a, [], context))
@@ -946,7 +1821,8 @@ class _Auditor(HTMLParser):
             # incluye el nombre accesible de cada descendiente — Chrome y
             # Firefox nombran «Submit Search» al botón-buscador del W3C WAI
             # así). aria-hidden en el svg lo excluye (icono decorativo).
-            if self._ctrl and (a.get('aria-label') or a.get('aria-labelledby')) \
+            if self._ctrl and not _hidden \
+                    and (a.get('aria-label') or a.get('aria-labelledby')) \
                     and (a.get('aria-hidden') or '').strip().lower() != 'true':
                 self._ctrl[-1]['img_attrs'].append(a)
             # y los ROLES sobre el propio svg se procesan igual que en un tag
@@ -968,9 +1844,11 @@ class _Auditor(HTMLParser):
         elif tag == 'html':
             self.saw_html = True
             self.lang = (a.get('lang') or '').strip()
-            parts = self.lang.split('-')
-            if len(parts) == 2 and parts[1] and parts[1].isalpha() \
-                    and parts[1].lower() not in _REGIONS:
+            # (subtag, es_idioma_base) del primer subtag inválido, o None.
+            # Vacío o solo espacios no declara idioma: es lang_missing, que es
+            # lo que espera b5c3f8
+            self.lang_error = None if not self.lang else _lang_bad_subtag(self.lang)
+            if self.lang_error and not self.lang_error[1]:
                 self.lang_region_invalid = self.lang
         elif tag == 'body':
             self.saw_body = True
@@ -1009,7 +1887,9 @@ class _Auditor(HTMLParser):
             # otras fuentes; presentación/none y hiddens quedan fuera)
             self.imgs_all.append((a, _hidden))
             alt = (a.get('alt') or '').strip()
-            if self._ctrl:
+            # una imagen oculta (aria-hidden, display:none…) NO aporta nombre
+            # al control: accname la excluye del contenido
+            if self._ctrl and not _hidden:
                 # la imagen interna aporta SU nombre completo al control
                 # (alt, aria-label, title, labelledby — resuelto post-parse)
                 self._ctrl[-1]['img_attrs'].append(a)
@@ -1034,7 +1914,9 @@ class _Auditor(HTMLParser):
                 if _nom_img:
                     self._heading_text.append(_nom_img)
             if len(alt) > 120:
-                self.images_of_text.append(f'alt de {len(alt)} caracteres')
+                # solo el DATO (longitud del alt): el texto lo redacta la
+                # emisión con el catálogo, en el idioma del informe
+                self.images_of_text.append(len(alt))
         elif tag == 'iframe':
             self.iframes_all.append((a, _hidden))
         elif tag == 'nav':
@@ -1054,9 +1936,20 @@ class _Auditor(HTMLParser):
                         self.nav_hrefs.append(_nv)
                 if href and re.search(r'help|contact|support|ayuda|contacto|soporte|asistencia',
                                       href, re.I):
-                    self.help_hrefs.add(href.split('#')[0].rstrip('/'))
+                    # 3.2.6 juzga el ORDEN relativo de la ayuda repetida: lista
+                    # ordenada y sin repetidos (un set perdía el orden)
+                    _hp = href.split('#')[0].rstrip('/')
+                    if _hp not in self.help_hrefs:
+                        self.help_hrefs.append(_hp)
                 if href and re.search(r'sitemap|site-map|mapa-del-sitio|mapa_web|mapaweb', href, re.I):
                     self.has_sitemap = True
+                # 2.4.5 (G161): un ENLACE a la página de búsqueda también es una
+                # vía — antes solo contaban <input type=search> y el landmark
+                # search, y el buscador enlazado desde el menú no existía
+                if href and re.search(
+                        r'/(?:search|buscar|busqueda|b[uú]squeda|recherche)(?:[/?#]|$)',
+                        href, re.I):
+                    self.has_search = True
                 # 2.4.5 vía adicional (4ª pasada, afinada 7ª): un índice/TOC
                 # o bloque de relacionados SON formas de encontrar páginas —
                 # por SUBCADENA en el último segmento: los límites de palabra
@@ -1272,16 +2165,6 @@ class _Auditor(HTMLParser):
         style = a.get('style') or ''
         if 'animation' in style and 'infinite' in style:
             self.mobiles.append(f'{tag}[style animation…infinite]')
-        # 1.4.12 text spacing (ACT 24afc2/78fd32/9e45ec): un !important en
-        # line/letter/word-spacing inline impide al usuario re-espaciar el
-        # texto con su hoja de estilos — fallo mecánico, cero ambigüedad
-        if not self._in_template:
-            _sp = re.search(
-                r'(letter|word)-spacing\s*:[^;"}]*!important|'
-                r'line-height\s*:[^;"}]*!important', style, re.I)
-            if _sp and len(self.text_spacing_important) < 12:
-                self.text_spacing_important.append(
-                    f'{tag}[{_sp.group(0)[:34]}]')
         # v3.12: 2.5.1 gesture without click alternative (attribute-level hint)
         if a.get('ontouchmove') or a.get('ondrag'):
             if not (a.get('onclick') or tag in ('input', 'button', 'a')):
@@ -1310,17 +2193,31 @@ class _Auditor(HTMLParser):
             # candidato a placeholder-only: se confirma POST-parse (un
             # <label for> con su id le da nombre real y lo retira)
             self._placeholder_candidates.append((tag, a, self._wrap_labels(a), _hidden))
-            if a.get('required') is not None or 'required' in a or a.get('aria-required') == 'true':
-                # required sin indicación: la decisión es POST-parse — el «*»
-                # puede vivir en el texto del <label for> (declarado después)
+        if not self._in_template:
+            _kind_f = ((a.get('type') or 'text').strip().lower()
+                       if tag == 'input' else tag)
+            # 3.3.2 required sin indicación — en TODO campo, con o sin
+            # placeholder: la decisión es POST-parse, porque el «*» puede vivir
+            # en el texto del <label for> (declarado después del campo)
+            _is_required = 'required' in a \
+                or (a.get('aria-required') or '').strip().lower() == 'true'
+            if tag in ('input', 'select', 'textarea') and _is_required \
+                    and _kind_f not in ('submit', 'button', 'reset', 'hidden',
+                                        'image'):
                 self._required_pend.append((tag, a))
-            if tag == 'input' and a.get('type') == 'radio':
-                nm = a.get('name') or '(no name)'
+            # 1.3.1: grupo de radios (mismo name, ≥2). El cierre es POST-parse:
+            # hace falta fieldset O un grupo ARIA con nombre (H71 / ARIA17)
+            if _kind_f == 'radio' and (a.get('name') or '').strip():
+                nm = a['name']
                 self._radio_group[nm] = self._radio_group.get(nm, 0) + 1
-                self._radio_in_fieldset[nm] = self._in_fieldset
-                self._radio_in_group[nm] = self._group_role_depth > 0
+                # vale con UNO del grupo dentro: un fieldset que deja radios
+                # fuera es raro, y acusarlo era un falso positivo
+                if self._fieldset_depth > 0:
+                    self._radio_in_fieldset.add(nm)
+                if self._group_role_depth > 0:
+                    self._radio_in_group.add(nm)
         if tag == 'fieldset':
-            self._in_fieldset = True
+            self._fieldset_depth += 1
         if tag in ('button', 'input'):
             val = (a.get('value') or a.get('data-action') or '').lower()
             if re.search(r'confirm|verificar|review|revisar|accept|aceptar', val):
@@ -1448,6 +2345,11 @@ class _Auditor(HTMLParser):
                       or (_ti_num is not None and _ti_num >= 0))
         if (_ti_num is not None and _ti_num < 0) or _css_hidden:
             _enfocable = False
+        # [inert] — en el propio elemento o en un ancestro abierto — saca el
+        # subárbol entero de la navegación por tab: nada dentro es enfocable
+        # (el pase renderizado ya lo eximía; el estático lo acusaba en high)
+        if 'inert' in a or self._inert_depth > 0:
+            _enfocable = False
         # centinela de foco off-screen (patrón modal): un link fuera de vista
         # cuyo id aparece en los scripts (el wiring de focus) NO cuenta — la
         # regla lo define así (mueve el foco al recibirlo). El <script> suele
@@ -1481,9 +2383,16 @@ class _Auditor(HTMLParser):
             # role=none/presentation APAGA la semántica del encabezado; un
             # aria-level válido la SOBRESCRIBE (accname: h3[aria-level=4] ES 4)
             _hrole = (a.get('role') or '').strip().lower()
-            if _hrole in ('none', 'presentation') or self._in_template:
+            # …salvo que lleve un atributo aria-* encima: entonces el
+            # navegador NO lo apaga (Presentational Roles Conflict Resolution,
+            # ARIA 1.2) y lo sigue exponiendo como encabezado — sin nombre, es
+            # un encabezado vacío (ffd0e9)
+            _presentational = _hrole in ('none', 'presentation') and not any(
+                _name.startswith('aria-') for _name in a)
+            if _presentational or self._in_template:
                 pass
-            elif _hrole and _hrole != 'heading' and _hrole in _ROLES_ARIA:
+            elif _hrole and _hrole not in ('heading', 'none', 'presentation') \
+                    and _hrole in _ROLES_ARIA:
                 # un rol VALIDO distinto de heading SUSTITUYE al de heading
                 # (la primera regla de ARIA): h2 role=button desaparece de la
                 # navegación por encabezados del AT — se registra (1.3.1).
@@ -1558,7 +2467,9 @@ class _Auditor(HTMLParser):
                         elif tag == 'a' and not (_anc_a.get('role') or a.get('role')):
                             _anc_inter = False        # a>a puro: reparado a hermanos
                     if _anc_inter:
-                        self.nested_interactive.append(f'<{tag}> dentro de <{_anc_tag}>')
+                        # solo la PAREJA (interno, externo): el texto nace en la
+                        # emisión, del catálogo
+                        self.nested_interactive.append((tag, _anc_tag))
                         break
         # invoker commands (4.1.2): commandfor ha de resolver Y el comando casar
         # con el tipo de destino (show-modal/close → dialog; show/hide/toggle →
@@ -1644,8 +2555,11 @@ class _Auditor(HTMLParser):
                 if len(self._hidden_stack) > 1:
                     self._hidden_stack.pop()
                     self._css_hidden_stack.pop()
+                    self._visual_hidden_stack.pop()
                 if self._ah_true_stack and self._ah_true_stack.pop():
                     self._ah_true_depth = max(0, self._ah_true_depth - 1)
+                if 'inert' in _eattrs:
+                    self._inert_depth = max(0, self._inert_depth - 1)
             self._depth = max(0, self._depth - _nframes)
             self._open_ids = [(i, d) for (i, d) in self._open_ids if d <= self._depth]
         # controles cierran con SU etiqueta Y a SU profundidad — un <div>
@@ -1663,7 +2577,8 @@ class _Auditor(HTMLParser):
                 # (name-from-content: el botón-icono del W3C) y al registro
                 # id→texto (labelledby al svg resuelve a su título)
                 _svgtxt = ' '.join(self._svg_title_buf).strip()
-                if _svgtxt:
+                # el svg oculto (aria-hidden, display:none…) no aporta nombre
+                if _svgtxt and not self._hidden_stack[-1][0]:
                     if self._ctrl:
                         # nombre SÍ (accname from content); VISIBLE no — el
                         # <title> de svg es texto alternativo, no renderizado.
@@ -1713,7 +2628,7 @@ class _Auditor(HTMLParser):
                     if _le is not None and len(self.orphan_label_elems) < 5:
                         self.orphan_label_elems.append(_le)
         elif tag == 'fieldset':
-            self._in_fieldset = False
+            self._fieldset_depth = max(0, self._fieldset_depth - 1)
         elif tag == 'form':
             if self._financial_form and not self._confirm_form:
                 self.financial_no_confirm += 1
@@ -1851,20 +2766,23 @@ class _Auditor(HTMLParser):
             _lang_v = self._el_stack[_k][1].get('lang')
             if _lang_v is None:
                 continue
-            _lang_eff = _lang_v.strip()
             _tag_eff = self._el_stack[_k][0]
             if _tag_eff == 'html' or _lang_v == '':
-                return   # "" no declara idioma; html es 3.1.1, no 3.1.2
-            _prim = _lang_eff.lower().split('-')[0]
-            if _prim not in _LANG_CODES:
-                _mark = f'{_tag_eff} lang="{_lang_eff}"'
+                return   # html es 3.1.1, no 3.1.2; "" no declara idioma (de46e4: no aplica)
+            # etiqueta entera (escritura, región…), no solo el idioma base; el
+            # valor tal cual: solo espacios también es inválido
+            if _lang_bad_subtag(_lang_v):
+                _mark = f'{_tag_eff} lang="{_lang_v}"'
                 if _mark not in self.lang_parts_invalid:
                     self.lang_parts_invalid.append(_mark)
             return
 
     _RE_RULE = re.compile(r'([^{}]+)\{([^}]*)\}')
+    # oculto SOLO a la vista (sigue en el árbol de accesibilidad): recorte,
+    # 1px, transparencia total. opacity:0 sin anclar casa también con 0.5
     _RE_HIDDEN_STYLE = re.compile(r'clip-path|display\s*:\s*none|visibility\s*:\s*hidden'
-                            r'|height\s*:\s*1px|width\s*:\s*1px|opacity\s*:\s*0')
+                                  r'|height\s*:\s*1px|width\s*:\s*1px'
+                                  r'|opacity\s*:\s*0(?:\.0+)?(?![.\d])')
     # subconjunto ESTRICTO para focuseabilidad: solo lo que saca del tab
     _RE_RULE_DISPLAY = re.compile(r'display\s*:\s*none|visibility\s*:\s*hidden')
 
@@ -1888,9 +2806,12 @@ class _Auditor(HTMLParser):
         cuadrático — 2.15 s en deep-800×413-reglas, ahora lineal)."""
         if self._styles_text is not self._styles_cached_src:
             self._styles_cached_src = self._styles_text
-            # selectores agrupados (.a, .b {…}): cada clase del grupo cuenta
+            # selectores agrupados (.a, .b {…}): cada clase del grupo cuenta.
+            # Se recorta TODO el espacio en blanco alrededor: una hoja con
+            # saltos de línea y sangría deja «\n\t.clase » y sin recortar la
+            # clase nunca casaba (el .visually-hidden de toda hoja normal)
             self._style_rules = [
-                (cls.lstrip('. '), body)
+                (cls.strip().lstrip('.'), body)
                 for sel, body in self._RE_RULE.findall(self._styles_text)
                 for cls in sel.split(',')]
             self._hidden_cls_set = {_s for _s, _b in self._style_rules
@@ -1944,10 +2865,26 @@ class _Auditor(HTMLParser):
             if self._ctrl and not _hidden_ah:
                 self._ctrl[-1]['text'].append(data)
             if self._ctrl and not self._css_hidden_stack[-1] \
+                    and not self._visual_hidden_stack[-1] \
                     and not self._hidden_class_style():
-                # el texto VISIBLE es el renderizado: aria-hidden se ve,
-                # display:none / .visually-hidden (por <style>) no
+                # el texto VISIBLE es el que se presenta en pantalla (2.5.3
+                # habla del texto que se ve): aria-hidden se ve, pero NO el
+                # oculto por display:none, visibility:hidden ni el recortado
+                # (.sr-only por <style> o clip/1px/opacity en línea) — ese
+                # sigue dando nombre, pero no es etiqueta visible
                 self._ctrl[-1]['text_visible'].append(data)
+            if self._ctrl and not _hidden_ah and not self._css_hidden_stack[-1] \
+                    and not self._class_hides('focus'):
+                # texto que DA NOMBRE al control (accname 2F): lo que sigue en
+                # el árbol de accesibilidad. Fuera: aria-hidden, [hidden],
+                # display:none y visibility:hidden (en línea o por clase). El
+                # oculto SOLO por recorte (.sr-only: clip, 1px, opacity 0)
+                # queda: el lector lo anuncia igual
+                self._ctrl[-1].setdefault('text_name', []).append(data)
+            if data.strip() and self._el_stack:
+                _top_style = self._el_stack[-1][1].get('style') or ''
+                if '!' in _top_style and _SPACING_QUICK_RX.search(_top_style):
+                    self._note_spacing_text()
             if self._heading_level is not None and not _hidden_ah:
                 self._heading_text.append(data)
             # las CITAS son menciones legítimas (un checklist que cita el
@@ -2058,11 +2995,60 @@ def completed_report_pages(report):
     return pages, None
 
 
+_SCORE_WEIGHTS = {'high': 12, 'medium': 6, 'low': 2}
+
+# Niveles del cribado, como identificadores: la palabra con que se muestra
+# cada uno vive en la capa de producto, nunca aquí.
+VERDICT_LEVELS = ('serious_findings', 'clean', 'high_score', 'needs_improvement')
+
+
 def compute_score(findings):
     """Puntuación 0-100: penalización ponderada por hallazgo (alta 12, media 6, baja 2)."""
-    weights = {'high': 12, 'medium': 6, 'low': 2}
+    weights = _SCORE_WEIGHTS
     penal = sum(weights[h['severity']] for h in findings)
     return max(0, 100 - penal)
+
+
+def penalty_counts(findings):
+    """Conteo de hallazgos por severidad y penalización ponderada, con la misma
+    tabla que compute_score: la aritmética de la nota, como dato. Una severidad
+    desconocida no cuenta (no pesa en la nota)."""
+    counts = {'high': 0, 'medium': 0, 'low': 0}
+    for h in findings or []:
+        sev = (h.get('severity') or '').lower()
+        if sev in counts:
+            counts[sev] += 1
+    penalty = sum(_SCORE_WEIGHTS[s] * n for s, n in counts.items())
+    return {'high': counts['high'], 'medium': counts['medium'], 'low': counts['low'],
+            'total': sum(counts.values()), 'penalty': penalty}
+
+
+def compute_verdict(findings, score=None):
+    """Nivel del CRIBADO AUTOMÁTICO, derivado de la aritmética de la nota.
+
+    El umbral 90 no es arbitrario: con la tabla de compute_score un único hallazgo
+    alto resta 12 (la nota queda en 88), así que nota ≥ 90 equivale exactamente a
+    «ninguno alto y penalización del resto ≤ 10»:
+
+      serious_findings   · al menos uno alto: una persona debe mirarlo
+      clean              · sin hallazgos: la parte que la máquina ve no reporta
+                           nada (nota 100 por construcción)
+      high_score         · ninguno alto y penalización ≤ 10
+      needs_improvement  · penalización > 10
+
+    Si llega `score` explícito manda él: la muestra de hallazgos puede venir
+    recortada (por ejemplo, los cinco primeros) y, cuando la nota contradice la
+    penalización de la muestra, la verdad es la nota.
+
+    Ningún nivel es una afirmación de conformidad: `clean` significa «sin
+    hallazgos automáticos», nunca «accesible»."""
+    c = penalty_counts(findings)
+    if c['high'] >= 1:
+        return 'serious_findings'
+    if c['total'] == 0:
+        return 'clean'
+    effective = score if score is not None else 100 - c['penalty']
+    return 'high_score' if effective >= 90 else 'needs_improvement'
 
 
 _VOCAL = re.compile(r'[aeiouyáéíóúàèìòùäëïöü]+', re.I)
@@ -2132,16 +3118,19 @@ def audit_html(html_text, url='(html)', lang='en', standard=None, target=None):
     # 1.3.1: grupos de radio (name compartido, ≥2) sin fieldset NI grupo ARIA
     # con nombre (role=group/radiogroup + aria-label: la otra técnica de H71)
     for nm, count in p._radio_group.items():
-        if count >= 2 and not p._radio_in_fieldset.get(nm, False) \
-                and not p._radio_in_group.get(nm, False):
+        if count >= 2 and nm not in p._radio_in_fieldset \
+                and nm not in p._radio_in_group:
             p.missing_fieldsets += 1
     # 3.3.2: required sin indicación — la marca («*», «obligatorio») puede
-    # vivir en el TEXTO del <label for> que el parser vio después del campo
+    # vivir en el TEXTO del <label for> o del <label> envolvente, que el
+    # parser vio después del campo
     for tag, a in p._required_pend:
         ph = (a.get('placeholder') or '').lower()
         title_ = (a.get('title') or '').lower()
-        _lbl = p._label_text_for.get(a.get('id') or '', '').lower()
-        if not re.search(r'\*|requerid|obligator|required|necesari|precisa',
+        _lbl = (p._label_text_for.get(a.get('id') or '', '')
+                + p._wrap_label_text.get(id(a), '')).lower()
+        if not re.search(r'\*|requerid|obligator|obrigat[oóò]ri|'
+                         r'required|necesari|precisa',
                          ph + title_ + _lbl):
             p.required_no_indication.append(f'{tag}[name={a.get("name","?")}]')
 
@@ -2418,10 +3407,12 @@ def audit_html(html_text, url='(html)', lang='en', standard=None, target=None):
     elif not p.lang:
         add('medium', '3.1.1', 'lang_missing',
             paths=[path_segment('html', 1)])
-    elif p.lang.lower().split('-')[0] not in _LANG_CODES:
+    elif p.lang_error and p.lang_error[1]:
         add('medium', '3.1.1', 'lang_invalid', lang=p.lang)
-    elif p.lang_region_invalid:
-        add('low', '3.1.1', 'lang_region_invalid', l=p.lang_region_invalid)
+    elif p.lang_error:
+        # el idioma base existe; falla un subtag secundario (región, escritura)
+        add('low', '3.1.1', 'lang_region_invalid', l=p.lang,
+            sub=p.lang_error[0])
     # el PRIMER <title> del documento decide (modelo ACT 2779a5)
     p.title = p._titles_in_order[0] if p._titles_in_order else ''
     t_clean = (p.title or '').strip().lower()
@@ -2554,8 +3545,10 @@ def audit_html(html_text, url='(html)', lang='en', standard=None, target=None):
         add_ej('low', '3.1.2', 'lang_xml_mismatch', p.lang_xml_mismatch,
                n=len(p.lang_xml_mismatch), example=', '.join(p.lang_xml_mismatch[:4]))
     if p.nested_interactive:
-        add_ej('medium', '4.1.2', 'nested_interactive', p.nested_interactive,
-               n=len(p.nested_interactive), example=', '.join(p.nested_interactive[:4]))
+        _ej_ni = [_t(lang, 'nested_interactive_ej_nota').format(tag=_in, anc=_out)
+                  for _in, _out in p.nested_interactive]
+        add_ej('medium', '4.1.2', 'nested_interactive', _ej_ni,
+               n=len(_ej_ni), example=', '.join(_ej_ni[:4]))
     if p.aria_level_gt6:
         add_ej('low', '1.3.1', 'aria_level_gt6', p.aria_level_gt6,
                n=len(p.aria_level_gt6), example=', '.join(p.aria_level_gt6[:4]))
@@ -2565,16 +3558,16 @@ def audit_html(html_text, url='(html)', lang='en', standard=None, target=None):
         _dst = p._id_tag.get(_ref)
         if _dst is None:
             if len(p.invoker_bad) < 8:
-                p.invoker_bad.append(f'commandfor="{_ref[:20]}" sin destino')
+                p.invoker_bad.append(_t(lang, 'invoker_no_target_nota').format(ref=_ref[:20]))
         elif _cmd in ('show-modal', 'close') and _dst[0] != 'dialog':
             if len(p.invoker_bad) < 8:
                 p.invoker_bad.append(
-                    f'command="{_cmd}" sobre <{_dst[0]}> (exige <dialog>)')
+                    _t(lang, 'invoker_bad_dialog_nota').format(cmd=_cmd, tag=_dst[0]))
         elif _cmd in ('show-popover', 'hide-popover', 'toggle-popover') \
                 and not _dst[1]:
             if len(p.invoker_bad) < 8:
                 p.invoker_bad.append(
-                    f'command="{_cmd}" sobre <{_dst[0]}> sin atributo popover')
+                    _t(lang, 'invoker_bad_popover_nota').format(cmd=_cmd, tag=_dst[0]))
     if p.invoker_bad:
         add_ej('medium', '4.1.2', 'invoker_command_bad', p.invoker_bad,
                n=len(p.invoker_bad), example=', '.join(p.invoker_bad[:4]))
@@ -2627,6 +3620,25 @@ def audit_html(html_text, url='(html)', lang='en', standard=None, target=None):
         add_ej('medium', '1.3.1', 'headers_attr_bad', examples,
                n=len(p.headers_bad), example=', '.join(examples[:4]),
                paths=p._finding_paths(cell for _, cell in p.headers_bad))
+
+    # 1.4.12: decidir los candidatos con la hoja de estilos ya completa (el
+    # <style> puede venir después del texto). Solo es fallo si el valor es más
+    # estrecho que el mínimo de WCAG; lo que no se puede saber no se acusa
+    if p._spacing_pending:
+        _font_css = p._styles_text
+        if re.search(r'font-size\s*:|(?<![\w-])font\s*:', _font_css, re.I):
+            _font_rules, _font_unknown = _stylesheet_font_rules(_font_css)
+        else:
+            _font_rules, _font_unknown = [], False
+        if p._icon_links:      # hoja externa: su font-size es inaccesible
+            _font_unknown = True
+        for _tag, _prop, _value, _chain in p._spacing_pending:
+            _ratio = _spacing_ratio(
+                _prop, _value, _font_size_px(_chain, _font_rules, _font_unknown))
+            if _ratio is not None and _ratio + 1e-9 < _SPACING_MIN[_prop] \
+                    and len(p.text_spacing_important) < 12:
+                p.text_spacing_important.append(
+                    f'{_tag}[{_prop}:{_value} !important]')
 
     if p.text_spacing_important:
         add_ej('medium', '1.4.12', 'text_spacing_important', p.text_spacing_important,
@@ -2749,7 +3761,8 @@ def audit_html(html_text, url='(html)', lang='en', standard=None, target=None):
     if dynamic and p.status_regions == 0:
         add('low', '4.1.3', 'no_status_regions')
     if p.images_of_text:
-        add_ej('low', '1.4.5', 'images_of_text', p.images_of_text,
+        _ej_img = [_t(lang, 'images_of_text_ej_nota').format(n=k) for k in p.images_of_text]
+        add_ej('low', '1.4.5', 'images_of_text', _ej_img,
                n=len(p.images_of_text), ej2='')
     if p.captchas:
         add_ej('medium', '3.3.8', 'captcha', p.captchas,
@@ -3127,10 +4140,58 @@ def _internal_links(html_text, base_url, origin):
     return out
 
 
+def _nav_mechanisms(parsers):
+    """Páginas agrupadas por mecanismo de navegación repetido (unión de
+    conjuntos): dos páginas con <nav> son del MISMO mecanismo cuando sus
+    nav_hrefs solapan al menos la mitad del menor de los dos conjuntos, y la
+    relación es transitiva (A~B y B~C → un grupo). En un sitio multilingüe el
+    menú en español y el menú en inglés son DOS mecanismos («/servicios» ≠
+    «/en/services») aunque compartan el cambio de idioma. Devuelve los grupos
+    de dos páginas o más; las páginas sin <nav> no entran."""
+    pages = [p for p in parsers if getattr(p, 'nav_hrefs', None)]
+    unique = [set(p.nav_hrefs) for p in pages]
+    parent = list(range(len(pages)))
+
+    def _root(i):
+        while parent[i] != i:
+            parent[i] = parent[parent[i]]     # path halving
+            i = parent[i]
+        return i
+
+    for i in range(len(pages)):
+        for j in range(i + 1, len(pages)):
+            # 2·|A∩B| ≥ min(|A|,|B|)  ⇔  solape ≥ 50 % del menor, en enteros
+            if 2 * len(unique[i] & unique[j]) >= min(len(unique[i]), len(unique[j])):
+                parent[_root(i)] = _root(j)
+    groups = {}
+    for i, page in enumerate(pages):
+        groups.setdefault(_root(i), []).append(page)
+    return [g for g in groups.values() if len(g) >= 2]
+
+
 def evaluate_site(parsers, lang='en'):
     """Site-level criteria over the crawled parsers: 3.2.3/3.2.4 consistency,
     2.4.5 multiple ways. Pure function so tests need no network."""
     out = []
+
+    def _reordered(pages, attr):
+        """Pares de páginas cuyos enlaces COMPARTIDOS (attr, en orden) van en
+        otro orden relativo; con menos de dos compartidos no hay orden que
+        juzgar. Un enlace insertado sin mover a los demás no cuenta."""
+        pairs = 0
+        seqs = [list(getattr(p, attr)) for p in pages]
+        for i in range(len(seqs)):
+            for j in range(i + 1, len(seqs)):
+                shared = set(seqs[i]) & set(seqs[j])
+                if len(shared) < 2:
+                    continue
+                if [h for h in seqs[i] if h in shared] != [h for h in seqs[j] if h in shared]:
+                    pairs += 1
+        return pairs
+
+    # 3.2.3 y 3.2.6 se juzgan DENTRO de cada mecanismo de navegación (con
+    # menos de tres páginas en la muestra no se emiten)
+    groups = _nav_mechanisms(parsers)
     if len(parsers) >= 3:
         # 3.2.3 evalúa el ORDEN RELATIVO de la navegación repetida (4ª
         # pasada): comparar conjuntos dejaba pasar dos enlaces intercambiados
@@ -3138,29 +4199,38 @@ def evaluate_site(parsers, lang='en'):
         # demás. Se juzga la secuencia de los enlaces COMPARTIDOS por par
         seqs = [list(p.nav_hrefs) for p in parsers if p.nav_hrefs]
         if len(seqs) >= 3:
+            # ... y SOLO entre páginas del mismo mecanismo: cruzar el menú en
+            # español con el menú en inglés acusaba el cambio de idioma, que
+            # va en otra posición en cada uno
             reordered_pairs = 0
-            for i in range(len(seqs)):
-                for j in range(i + 1, len(seqs)):
-                    shared = set(seqs[i]) & set(seqs[j])
-                    if len(shared) < 2:
-                        continue
-                    order_a = [h for h in seqs[i] if h in shared]
-                    order_b = [h for h in seqs[j] if h in shared]
-                    if order_a != order_b:
-                        reordered_pairs += 1
+            compared = 0
+            for group in groups:
+                compared += len(group)
+                reordered_pairs += _reordered(group, 'nav_hrefs')
             if reordered_pairs:
                 out.append({'severity': 'medium', 'criterion': _crit(lang, '3.2.3'),
                             'signal': 'nav_inconsistent',
                             'issue': _t(lang, 'nav_inconsistent').format(
-                                example=f'{reordered_pairs} pares de páginas con orden distinto en {len(seqs)}'),
+                                example=_t(lang, 'nav_inconsistent_example_nota').format(
+                                    pairs=reordered_pairs, pages=compared)),
                             'remediation': _t(lang, 'nav_inconsistent_rem')})
-    # 3.2.6 Consistent Help (A, new in 2.2): help links stable across pages
-    signatures_help = [frozenset(p.help_hrefs) for p in parsers if p.help_hrefs]
-    if len(signatures_help) >= 2 and len(parsers) >= 3 and len(set(signatures_help)) > 1:
+    # 3.2.6 Consistent Help (A, new in 2.2): el ORDEN relativo de los enlaces
+    # de ayuda repetidos, dentro de cada mecanismo. Comparar CONJUNTOS acusaba
+    # un enlace de ayuda insertado sin mover los demás y dejaba pasar dos
+    # intercambiados — al revés de la letra del criterio («the same order
+    # relative to other page content»)
+    help_pairs = 0
+    help_pages = 0
+    for group in groups:
+        with_help = [p for p in group if p.help_hrefs]
+        help_pages += len(with_help)
+        help_pairs += _reordered(with_help, 'help_hrefs')
+    if len(parsers) >= 3 and help_pairs:
         out.append({'severity': 'medium', 'criterion': _crit(lang, '3.2.6'),
                     'signal': 'help_inconsistent',
                     'issue': _t(lang, 'help_inconsistent').format(
-                        example=f'{len(set(signatures_help))} variantes en {len(signatures_help)} páginas'),
+                        example=_t(lang, 'help_inconsistent_example_nota').format(
+                            pairs=help_pairs, pages=help_pages)),
                     'remediation': _t(lang, 'help_inconsistent_rem')})
     # 2.4.5 exige múltiples formas de encontrar PÁGINAS: con una muestra de
     # una sola página no hay proceso multi-página que reclamarlo (FP en
@@ -3176,10 +4246,7 @@ def evaluate_site(parsers, lang='en'):
                  'issue': _t(lang, 'no_multiple_ways'),
                  'remediation': _t(lang, 'no_multiple_ways_rem')}
         entry['severity'] = 'medium' if len(parsers) >= 4 else 'low'
-        entry['issue'] = entry['issue'] + (
-            ' (partial evidence: search and sitemap not found in a small sample)'
-            if lang == 'en' else
-            ' (evidencia parcial: ni buscador ni sitemap en una muestra pequeña)')
+        entry['issue'] = entry['issue'] + ' ' + _t(lang, 'no_multiple_ways_partial_nota')
         out.append(entry)
     return out
 

@@ -2,6 +2,84 @@
 
 ## main — pendiente
 
+- **Criterion-by-criterion remap, round 0: dead signals, pass disagreements
+  and closed lists fixed at the root.** The engine was remapped against the
+  official W3C text (the 55 A/AA criteria: 277 sufficient techniques, 81
+  failures) and the published ACT rules, and five root patterns explained most
+  defects. This round fixes what is plainly a bug, before the per-criterion
+  pass:
+  - **Two signals could not fire.** `fieldset_missing` (1.3.1) and
+    `required_no_indication` (3.3.2) only triggered for fields carrying a
+    `placeholder`, because of an indentation slip in the parser. A radio group
+    without a fieldset and a required field without an indication now warn for
+    every field.
+  - **Static and rendered passes disagreed on six cases** and now agree: an
+    `<img>` named with `aria-label` or `title`, a muted `<video>`, an icon
+    button named by a visually hidden span, `inert` with `aria-hidden`, exempt
+    iframes, and `meta refresh` outside 0 to 72000 seconds.
+  - **Names follow the accessibility tree.** Text hidden only by clipping
+    (`sr-only`) names a control; text under `aria-hidden`, `display: none` or
+    `visibility: hidden` does not; a control inside a closed dropdown keeps the
+    name it has when shown. The standard icon button is no longer reported as
+    unnamed, and a button whose only text is `aria-hidden` is.
+  - **Language tags are validated against the IANA Language Subtag Registry**
+    (File-Date 2026-11-18: 8,275 languages, 258 extended language subtags, 224
+    scripts, 301 regions, 141 variants). `ast`, `fil`, `zh-Hans`, `en-SG` and
+    `de-CH-1996` are no longer reported invalid; `xx`, `english`, `esp`,
+    `en-ZZ` and `i-lux` still are. An empty `lang` on an element is not
+    flagged (ACT treats it as inapplicable), whitespace-only is.
+  - **Text spacing is judged by value, not by `!important`.**
+    `text_spacing_important` (1.4.12) compares the declared value with the
+    WCAG minimum (line height 1.5, letter spacing 0.12em, word spacing
+    0.16em). It used to flag every inline `!important`, including all 20
+    conforming official cases of ACT rules 24afc2, 78fd32 and 9e45ec.
+  - **Rendered contrast: shadow and opacity.** A text shadow is composited
+    over the real background with its own alpha, and a shadow in the text
+    colour is ignored because it only thickens the glyph. Text inside an
+    `opacity: 0` ancestor is hidden at measurement time and is not judged. The
+    evidence names the background that decides. A shadow that does not reach
+    the threshold behind the text is still a failure, as the published rule
+    says (ACT afw4f7, Failed Example 11). Controls inside a closed `<details>`
+    are no longer measured as small targets.
+  - **Site level: one navigation mechanism at a time.** Pages are grouped by
+    navigation mechanism (at least half of the smaller menu shared) before
+    3.2.3 and 3.2.6 are judged, so a multilingual sample is no longer reported
+    as inconsistent. 3.2.6 compares the relative order of the help links, as
+    the criterion asks. An internal link to the search page counts as a way to
+    find pages (2.4.5).
+  - **Spanish output completed.** The 55 effort notes exist in Spanish; the
+    auto-fix labels, the invoker command examples, the focus-obscured and
+    keyboard focus examples, and the scroll and journey errors are no longer
+    hardcoded in one language (strings fixed in one language inside reports:
+    19 to 0). Ten Spanish remediations with typos were rewritten.
+  - **The catalog says what the engine does.** 1.4.11 no longer claims the
+    focus indicator contrast is computed; 1.4.5 and 1.2.5 describe the real
+    detection; 2.4.11 matches the criterion text. Six journey friction
+    patterns join the signal map (155 to 161), so `a11y_criterion` resolves
+    them.
+  - **ACT report regenerated** against w3c/wcag-act-rules 4ce3d61: 20 of 20
+    rules consistent, 134 of 134 expected failures detected, 273 of 355 exact
+    outcomes (77 %). Against today's official cases the previous engine
+    already missed one failure (ffd0e9, Failed Example 8) and flagged one
+    conforming case (2ee8b8, Passed Example 12); both are fixed.
+    `scripts/act_report.py` now derives the global figures and stamps the
+    date and the clone commit, and `llms.txt` reads them instead of a typed
+    "100 % consistent, regenerated per release".
+  - **Verdict level as data.** `penalty_counts(findings)` and
+    `compute_verdict(findings, score=None)` turn the findings into weighted
+    counts and into one of four neutral levels (`serious_findings`, `clean`,
+    `high_score`, `needs_improvement`), derived from the score arithmetic:
+    with the 12/6/2 table a single high finding leaves 88, so 90 is a
+    threshold and not a round number. An explicit `score` wins over a trimmed
+    sample. No level is a conformance claim: `clean` means no automated
+    findings.
+
+  Scores move: pages with the fixed patterns score higher (fewer false
+  findings) or lower (fieldsets and required fields now count). What it does
+  NOT do: no new criterion is covered (48 of 55). The closed word lists of
+  2.4.2, 2.4.4, 2.4.6, 2.4.1 and 3.3.4, the focus checks (2.4.7, 2.4.11), the
+  target size check (2.5.8), and remediation texts anchored to official
+  techniques come in the next rounds, one criterion at a time.
 ## 5.35.6 — 2026-11-27
 
 - **README: what problem it solves, who is behind it, and a section for

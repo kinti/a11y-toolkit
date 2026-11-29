@@ -137,10 +137,11 @@ def _ratio(f, b):
     return (l1 + 0.05) / (l2 + 0.05)
 
 
-def _stream_low_contrast(text):
+def _stream_low_contrast(text, lang='en'):
     """Un content stream (ya decodificado latin-1) → lista de ejemplos
-    'color sobre fondo' por debajo de 4.5:1. Escaneo secuencial
-    determinista de los operadores de color/pintado/texto."""
+    'color sobre fondo' por debajo de 4.5:1, en el idioma `lang` (el texto
+    nace del catálogo `pdf`). Escaneo secuencial determinista de los
+    operadores de color/pintado/texto."""
     hits = []
     fill = (0, 0, 0)         # relleno vigente: el color con el que se escribe
     bg = (255, 255, 255)     # fondo efectivo: blanco salvo rect pintado
@@ -176,9 +177,9 @@ def _stream_low_contrast(text):
         else:                                   # Tj / TJ — texto con el relleno vigente
             ratio_ = _ratio(_l(*fill), _l(*bg))
             if ratio_ < 4.5:
-                hits.append(f'rgb({fill[0]},{fill[1]},{fill[2]})'
-                            f' sobre rgb({bg[0]},{bg[1]},{bg[2]})'
-                            f' \u2192 {ratio_:.2f}:1')
+                hits.append(_t(lang, 'pdf_low_contrast_ej').format(
+                    fg_r=fill[0], fg_g=fill[1], fg_b=fill[2],
+                    bg_r=bg[0], bg_g=bg[1], bg_b=bg[2], ratio='%.2f' % ratio_))
     return hits
 
 
@@ -298,7 +299,7 @@ def pdf_screen(path_or_bytes, lang='en'):
 
     low_hits = []
     for stream in streams:
-        for ej in _stream_low_contrast(stream.decode('latin-1', 'replace')):
+        for ej in _stream_low_contrast(stream.decode('latin-1', 'replace'), lang):
             if ej not in low_hits:
                 low_hits.append(ej)
         if len(low_hits) >= 4:

@@ -78,6 +78,12 @@ def _add(findings, lang, sev, code, key, **fmt):
     })
 
 
+def _txt(lang, key, **fmt):
+    """Fragmento de catálogo en el idioma del informe (no es un hallazgo: no
+    lleva `_rem`). Antes `where`/`detail` nacían en inglés fijo."""
+    return _TD.get(lang, _TD['es'])[key].format(**fmt)
+
+
 def audit_scroll(url, max_batches=5, lang='en', timeout=45, auth_state=None, browser='auto',
                  interactive=False, load_more=None):
     from .a11ydom import _LOAD_ERR, _get_browser, _load_error, _load_page, _pooled_page
@@ -158,10 +164,11 @@ def audit_scroll(url, max_batches=5, lang='en', timeout=45, auth_state=None, bro
     if initial_focus:
         if last['focus'] is None:
             _add(findings, lang, 'high', '2.4.3', 'scroll_focus',
-                    where='disappeared', detail=f'was on {initial_focus}')
+                 where=_txt(lang, 'scroll_focus_where_lost'),
+                 detail=_txt(lang, 'scroll_focus_detail_was_on', focus=initial_focus))
         elif last['focus_offscreen'] and focus_tracking['feed_grew']:
             _add(findings, lang, 'medium', '2.4.3', 'scroll_focus',
-                    where='went offscreen', detail=initial_focus)
+                 where=_txt(lang, 'scroll_focus_where_offscreen'), detail=initial_focus)
 
     # Guardián de honestidad: sin ítems detectados no hay feed que auditar
     hay_feed_real = before['items'] > 0 or last['items'] > before['items']

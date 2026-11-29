@@ -365,14 +365,24 @@ _JS_NAMEOF = r'''
   // the same text is read from the tree — when the user opens the disclosure
   // that IS the name — while a really empty element keeps giving ''.
   const textOf = el => {
-    const painted = (el.innerText || '').trim();
-    if (painted) return painted;
+    // accname (name-from-content): un descendiente aria-hidden="true" NO
+    // aporta — el «×» decorativo no nombra a un botón. La RAÍZ sí se lee
+    // entera aunque esté oculta: es lo REFERENCIADO por aria-labelledby/label,
+    // que accname incluye. El texto sr-only (CSS, no aria-hidden) sigue siendo
+    // nombre. Con un descendiente oculto innerText no sirve (lo pinta): se lee
+    // del árbol.
+    const hiddenKid = '[aria-hidden="true" i]';
+    if (!el.querySelector(hiddenKid)) {
+      const painted = (el.innerText || '').trim();
+      if (painted) return painted;
+    }
     const parts = [];
     const walk = node => {
       for (const c of node.childNodes) {
         if (c.nodeType === 3) { parts.push(c.nodeValue); continue; }
         if (c.nodeType !== 1) continue;
         if (['SCRIPT', 'STYLE', 'NOSCRIPT', 'TEMPLATE'].includes(c.tagName)) continue;
+        if (c.matches(hiddenKid)) continue;
         const s = getComputedStyle(c);
         if (s.display === 'none' || s.visibility === 'hidden' || s.visibility === 'collapse') continue;
         walk(c);
@@ -407,7 +417,11 @@ _JS_NAMEOF = r'''
     if (!n && ['A', 'BUTTON', 'SUMMARY'].includes(el.tagName)) {
       n = textOf(el);
       // accname: a descendant image's alt contributes to the link's name
-      if (!n) { const im = el.querySelector('img[alt]'); if (im) n = (im.getAttribute('alt') || '').trim(); }
+      // (bajo aria-hidden no: mismo name-from-content que el texto)
+      if (!n) {
+        const im = [...el.querySelectorAll('img[alt]')].find(i => !i.closest('[aria-hidden="true" i]'));
+        if (im) n = (im.getAttribute('alt') || '').trim();
+      }
     }
     if (!n && el.tagName === 'IMG') n = el.getAttribute('alt') || '';
     // 5. title — the LAST resort in the accname order
@@ -477,6 +491,41 @@ _JS = r'''(maxEj) => {
       if (!txt) continue;
       const p = n.parentElement;
       if (p && visText(p)) return true;
+    }
+    return false;
+  };
+  // oculto como lo decide el ESTÁTICO (a11yaudit.py, pila _hidden del parser):
+  // hidden/inert propios o heredados y aria-hidden heredado, que
+  // aria-hidden="false" RE-ACTIVA (vis() usa closest(), que no lo hace). Con
+  // notRendered(), las señales de nombre (img_no_alt, iframe_title) eximen en
+  // los dos pases a los mismos elementos.
+  const hiddenStatic = el => {
+    let aria = false;
+    for (let n = el; n && n.nodeType === 1; ) {
+      if (n.hasAttribute('hidden') || n.hasAttribute('inert')) return true;
+      const ah = (n.getAttribute('aria-hidden') || '').trim().toLowerCase();
+      if (ah === 'true') aria = true;
+      else if (ah === 'false') aria = false;
+      const rn = n.getRootNode();
+      n = n.parentElement || (rn && rn.host) || null;
+    }
+    return aria;
+  };
+  // sin caja o invisible por el layout (display, visibility, opacity): lo que
+  // solo el renderizado sabe
+  const notRendered = el => {
+    const r = el.getBoundingClientRect();
+    if (r.width < 1 || r.height < 1) return true;
+    const s = getComputedStyle(el);
+    return s.display === 'none' || s.visibility === 'hidden'
+           || parseFloat(s.opacity || '1') <= 0.05;
+  };
+  // el contenido de un <details> cerrado no está renderizado (se mide al
+  // abrir); el <summary> de ese details SÍ lo está
+  const hiddenInDetails = el => {
+    for (let n = el; n && n.nodeType === 1; n = n.parentElement) {
+      if (n.tagName === 'SUMMARY') return false;
+      if (n.tagName === 'DETAILS') return !n.open;
     }
     return false;
   };
@@ -587,10 +636,9 @@ _JS = r'''(maxEj) => {
       const s = getComputedStyle(el);
       const fg = parseCol(s.color);
       if (!fg) { out.colorUnparsed++; continue; }   // declarado, jamás omitido en silencio
-      // text-shadow: los colores de la sombra pintan DETRÁS del text_ y
-      // participan como fondo peor-caso (8c33: #666 con sombra #aaa sobre
-      // blanco falla por 1.6:1 aunque el fondo dé 5.7) — se decide, no se
-      // deriva a revisión
+      // text-shadow: los colores de la sombra pintan DETRÁS del text_, pero
+      // NO son un fondo opaco — se componen sobre el fondo real con SU alfa
+      // (tabla de decisión abajo, rBg × rShadow)
       const shCols = (s.textShadow && s.textShadow !== 'none')
         ? (s.textShadow.match(/rgba?\([^)]+\)/g) || []).map(parseCol).filter(Boolean)
         : [];
@@ -642,20 +690,51 @@ _JS = r'''(maxEj) => {
       for (let an = el; an; an = an.parentElement) {
         alphaTot *= parseFloat(getComputedStyle(an).opacity || '1');
       }
+      // texto bajo un ancestro con opacity 0 (panel cerrado, diapositiva fuera
+      // de vista, estado previo a una animación): su alfa efectiva es 0 y
+      // contra cualquier fondo daba «1:1» — alto falso. No se juzga, igual
+      // que visibility:hidden
+      if (alphaTot < 0.05) continue;
       const fgE = { r: fg.r, g: fg.g, b: fg.b, a: alphaTot };
-      let r;  // text_ compuesto sobre el fondo
-      if (shCols.length) {
-        // con text-shadow, la sombra rodea al glifo: es el FONDO efectivo
-        // (Passed 4: blanco detrás de negro sobre gris = pasa; 8c33: #aaa
-        // detrás de #666 = 1.6:1 falla aunque el fondo dé 5.7)
-        r = Math.min(...shCols.map(sc => ratioOf(over_(fgE, sc), sc)));
-      } else {
-        r = ratioOf(over_(fgE, bg), bg);
-      }
       const threshold = isLarge ? 3.0 : 4.5;
+      // rBg = text_ contra el fondo real; rShadow = text_ contra la sombra ya
+      // compuesta (una sombra casi del color del glifo solo lo engorda: se
+      // ignora). El color de la sombra CUENTA como fondo cuando queda detrás
+      // de la letra (ACT afw4f7: #666 sobre blanco rodeado de sombras #aaa
+      // falla; #ccc sobre negro con sombra negra pasa):
+      //   pasa/pasa                      → sin hallazgo
+      //   falla el fondo, pasa la sombra → REVISIÓN: la letra solo se lee
+      //                                    gracias a la sombra — no se decide
+      //   pasa el fondo, falla la sombra → fallo: la sombra emborrona
+      //   falla/falla                    → fallo
+      // En todo fallo la evidencia nombra el fondo que da la peor razón
+      // (worstBg), no el de la página.
+      let worstBg = bg;
+      let r = ratioOf(over_(fgE, bg), bg);
+      if (shCols.length) {
+        const rBg = r;
+        const glyph = over_(fgE, bg);
+        const shadows = shCols.map(sc => over_(
+          { r: sc.r, g: sc.g, b: sc.b, a: sc.a * alphaTot }, bg)).filter(sb =>
+          Math.max(Math.abs(sb.r - glyph.r), Math.abs(sb.g - glyph.g),
+                   Math.abs(sb.b - glyph.b)) > 24);
+        if (shadows.length) {
+          let rShadow = Infinity;
+          for (const sb of shadows) {
+            const rs = ratioOf(over_(fgE, sb), sb);
+            if (rs < rShadow) { rShadow = rs; worstBg = sb; }
+          }
+          if (rBg < threshold && rShadow >= threshold) {
+            out.contrastReview++;
+            continue;
+          }
+          r = Math.min(rShadow, rBg);
+          if (rBg < rShadow) worstBg = bg;
+        }
+      }
       if (r >= threshold) continue;
       const fk = `rgb(${fg.r},${fg.g},${fg.b})`;
-      const bk = `rgb(${bg.r},${bg.g},${bg.b})`;
+      const bk = `rgb(${worstBg.r},${worstBg.g},${worstBg.b})`;
       const key = fk + '|' + bk + '|' + (isLarge ? 'L' : 'N');
       if (!fails.has(key)) fails.set(key, { fg: fk, bg: bk, large: isLarge, ratio: Math.round(r * 100) / 100,
                                             n: 0, example: path(el) });
@@ -754,10 +833,12 @@ _JS = r'''(maxEj) => {
   }
 
   // ---- target size 2.5.8 (todas las raíces) ----
+  // lo no renderizado no se mide: el contenido de un <details> cerrado
+  // (Chromium le guarda cajas y pasaba el filtro vis()) — se mide al abrir
   let interpRects = null;
   for (const el of deepQ(INTER)) {
     out.elements++;
-    if (el.type === 'hidden' || !vis(el)) continue;
+    if (el.type === 'hidden' || !vis(el) || hiddenInDetails(el)) continue;
     const disp = getComputedStyle(el).display;
     if (el.tagName === 'A' && disp.includes('inline') && el.closest('p, li, dd, dt, td, figcaption, blockquote')) continue;
     const r = el.getBoundingClientRect();
@@ -770,7 +851,7 @@ _JS = r'''(maxEj) => {
       if (!interpRects) {
         interpRects = [];
         for (const other of deepQ(INTER)) {
-          if (other.type === 'hidden' || !vis(other)) continue;
+          if (other.type === 'hidden' || !vis(other) || hiddenInDetails(other)) continue;
           const rr = other.getBoundingClientRect();
           if (rr.width <= 2 && rr.height <= 2) continue;
           interpRects.push({ el: other, r: rr });
@@ -803,9 +884,21 @@ _JS = r'''(maxEj) => {
     if (!vis(el)) continue;
     if (!nameOf(el) && out.fields.length < 30) out.fields.push(path(el));
   }
+  // img_no_alt con las reglas del ESTÁTICO (a11yaudit.py, imgs_all): oculto,
+  // presentation/none (salvo img enfocable: sigue en el orden de tab y
+  // necesita nombre), alt presente (con texto = nombre; exactamente "" =
+  // decorativa) y nombre por aria-label / aria-labelledby / title (nameOf).
+  // Antes se exigía el atributo alt y los dos pases se contradecían en la
+  // misma imagen.
   for (const el of deepQ('img')) {
-    if (!vis(el)) continue;
-    if (!el.hasAttribute('alt') && out.imgs.length < 30) out.imgs.push(el.getAttribute('src') || '');
+    if (hiddenStatic(el) || notRendered(el)) continue;
+    const _ti = (el.getAttribute('tabindex') || '').trim();
+    const _role = (el.getAttribute('role') || '').trim().toLowerCase();
+    if ((_role === 'presentation' || _role === 'none')
+        && !(/^\d+$/.test(_ti) && parseInt(_ti, 10) >= 0)) continue;
+    if (el.hasAttribute('alt')
+        && (el.getAttribute('alt').trim() || el.getAttribute('alt') === '')) continue;
+    if (!nameOf(el) && out.imgs.length < 30) out.imgs.push(el.getAttribute('src') || '');
   }
   // canvas: el pase rendered es el JUEZ del nombre computado (el estático es
   // filtro — la capa suele inyectarse por JS al renderizar el gráfico)
@@ -844,9 +937,16 @@ _JS = r'''(maxEj) => {
     }
     if (!_equiv && out.chartsNoEquiv.length < 15) out.chartsNoEquiv.push(path(el));
   }
+  // iframe_title con las exenciones del ESTÁTICO (a11yaudit.py, iframes_all):
+  // oculto, tabindex=-1 (fuera del orden de tab) y role=none/presentation
+  // (ACT cae760); el nombre es title, aria-label o aria-labelledby (nameOf).
+  // Antes el renderizado acusaba a los exentos.
   for (const el of deepQ('iframe')) {
-    if (!((el.getAttribute('title') || '').trim() || (el.getAttribute('aria-label') || '').trim())
-        && out.iframes.length < 20) out.iframes.push(el.getAttribute('src') || '');
+    if (hiddenStatic(el) || notRendered(el)) continue;
+    if ((el.getAttribute('tabindex') || '').trim() === '-1') continue;
+    const _role = (el.getAttribute('role') || '').trim().toLowerCase();
+    if (_role === 'none' || _role === 'presentation') continue;
+    if (!nameOf(el) && out.iframes.length < 20) out.iframes.push(el.getAttribute('src') || '');
   }
 
   // ---- estructura ----
@@ -876,6 +976,9 @@ _JS = r'''(maxEj) => {
     if (!/(nueva|nuevo|ventana|pesta|tab\b|window|external|externo|exterior)/i.test(t)) out.blank++;
   }
   for (const el of deepQ('video')) {
+    // muted = el hero de fondo sin pista audible: 1.2.2 aplica a vídeo CON
+    // audio — no se cuenta, igual que el estático (a11yaudit.py, tag video)
+    if (el.hasAttribute('muted')) continue;
     out.videos++;
     if (el.querySelector('track[kind="captions"], track[kind="subtitles"]')) out.videoSubs++;
   }
@@ -890,8 +993,10 @@ _JS = r'''(maxEj) => {
   out.title = document.title || '';
   const vp = document.querySelector('meta[name="viewport"]');
   out.viewport = vp ? vp.getAttribute('content') : null;
-  const rf = document.querySelector('meta[http-equiv="refresh" i]');
-  out.refresh = rf ? rf.getAttribute('content') : null;
+  // TODOS los meta refresh, en orden de documento: decide Python con la regla
+  // del estático (gana el 1.º que parsea, 0 < segundos <= 72000)
+  out.refresh = [...document.querySelectorAll('meta[http-equiv="refresh" i]')]
+    .map(m => m.getAttribute('content'));
   out.main = !!document.querySelector('main, [role="main"]');
   out.skip = !!document.querySelector('a[href^="#"]');
 
@@ -899,7 +1004,7 @@ _JS = r'''(maxEj) => {
   let mi = 0;
   for (const el of deepQ(INTER)) {
     if (mi >= 25) break;
-    if (el.type === 'hidden' || !vis(el)) continue;
+    if (el.type === 'hidden' || !vis(el) || hiddenInDetails(el)) continue;
     try { el.setAttribute('data-a11yidx', String(mi)); } catch (e) { continue; }
     mi++;
   }
@@ -980,8 +1085,8 @@ _JS = r'''(maxEj) => {
     const top_fixed = fixed_els.map(f => f.getBoundingClientRect()).filter(q => q.top <= 20);
     const hmax = top_fixed.length ? Math.max(...top_fixed.map(q => q.height)) : 0;
     if (hmax > sp + 4) {
-      out.focusObscured.push('header fijo de ' + Math.round(hmax) + 'px con scroll-padding-top de '
-                             + Math.round(sp) + 'px');
+      // solo DATOS ({h, sp}): el texto lo redacta Python desde el catálogo
+      out.focusObscured.push({ h: Math.round(hmax), sp: Math.round(sp) });
     }
   }
   if (prevFocus && prevFocus.blur) { try { prevFocus.focus(); } catch (e) {} }
@@ -1006,6 +1111,11 @@ def _add(findings, lang, severity, code, key, examples=None, **fmt):
     findings.append(h)
 
 
+def _stop_label(lang, i):
+    """Etiqueta de una parada de Tab sin ruta establecida (texto del catálogo)."""
+    return _t(lang, 'tab_stop_nota').format(i=i)
+
+
 def audit_dom(data, url='(rendered)', lang='en', color_scheme='light'):
     """Agrega los datos JS del DOM en un informe con la misma forma que audit_html."""
     findings = []
@@ -1014,7 +1124,7 @@ def audit_dom(data, url='(rendered)', lang='en', color_scheme='light'):
     failures = data.get('contrast') or []
     if failures:
         det = '; '.join(f"{f['fg']} vs {f['bg']} = {f['ratio']}:1"
-                        + (' (grande)' if f['large'] else '') + f" ×{f['n']}"
+                        + (' ' + _t(lang, 'contrast_large_nota') if f['large'] else '') + f" ×{f['n']}"
                         for f in failures[:4])
         _over, _eg = ('sobre', 'p. ej.') if lang == 'es' else ('over', 'e.g.')
         examples = [f"{f['fg']} {_over} {f['bg']} → {f['ratio']}:1 ({_eg} {f['example']})" for f in failures]
@@ -1025,12 +1135,14 @@ def audit_dom(data, url='(rendered)', lang='en', color_scheme='light'):
         offenders = [m for m in measured
                  if m['measured']['worst_ratio'] < (3.0 if m.get('large') else 4.5)]
         if offenders:
-            det = '; '.join(f"{m['example']} → worst {m['measured']['worst_ratio']}:1, "
-                            f"{m['measured']['area_passes_aa_normal_text_4_5']}% passes AA"
-                            for m in offenders[:4])
+            # el texto del detalle nace del catálogo (antes: «worst… passes AA» fijo)
+            det = '; '.join(_t(lang, 'contrast_image_det_nota').format(
+                example=m['example'], worst=m['measured']['worst_ratio'],
+                pct=m['measured']['area_passes_aa_normal_text_4_5']) for m in offenders[:4])
             _add(findings, lang, 'high', '1.4.3', 'contrast_image_fail',
-                    examples=[f"{m['example']} (worst {m['measured']['worst_ratio']}:1)"
-                              for m in offenders],
+                    examples=[_t(lang, 'contrast_image_ej_nota').format(
+                        example=m['example'], worst=m['measured']['worst_ratio'])
+                        for m in offenders],
                     n=len(offenders), det=det)
     # las zonas medidas salen del contador de "revisar" (ya están juzgadas)
     remaining = max(0, data.get('contrastReview', 0) - len(measured))
@@ -1072,9 +1184,14 @@ def audit_dom(data, url='(rendered)', lang='en', color_scheme='light'):
 
     # 2.ter 2.4.11 foco ocultado por fixed_els
     if data.get('focusObscured'):
+        # el JS devuelve DATOS ({h, sp}); el texto nace aquí, del catálogo, en
+        # el idioma del informe (antes: una frase en español fijo desde el JS)
+        _obscured = [_t(lang, 'focus_obscured_cause').format(h=o['h'], sp=o['sp'])
+                     if isinstance(o, dict) and 'h' in o and 'sp' in o else str(o)
+                     for o in data['focusObscured']]
         _add(findings, lang, 'medium', '2.4.11', 'focus_obscured',
-                examples=data['focusObscured'], n=len(data['focusObscured']),
-                det=', '.join(data['focusObscured'][:3]))
+                examples=_obscured, n=len(_obscured),
+                det=', '.join(_obscured[:3]))
 
     # v3.12 rendered-only partial signals (review-severity honesty)
     if data.get('colorOnly'):
@@ -1142,10 +1259,21 @@ def audit_dom(data, url='(rendered)', lang='en', color_scheme='light'):
         _add(findings, lang, 'high', '1.4.4', 'zoom_no')
     elif (m := re.search(r'maximum-scale\s*=\s*([\d.]+)', vp, re.I)) and float(m.group(1)) < 2:
         _add(findings, lang, 'high', '1.4.4', 'zoom_max', v=m.group(1))
-    if data.get('refresh'):
-        m = re.match(r'\s*(\d+)', str(data['refresh']))
-        segs = int(m.group(1)) if m else 0
-        _add(findings, lang, 'medium' if segs > 0 else 'low', '2.2.1', 'meta_refresh', v=segs)
+    # meta refresh (2.2.1) con la regla del ESTÁTICO (a11yaudit.py): gana el
+    # PRIMER meta que parsea (dígitos + ; , o fin: un «0: url» NO parsea) y
+    # solo acusa con 0 < segundos <= 72000 — 0 es redirección inmediata (exenta)
+    # y más de 20 h también. Antes no había topes, el 0 salía como hallazgo
+    # bajo y el JS solo miraba el primer meta aunque no parseara.
+    _refresh = data.get('refresh')
+    _refresh = [_refresh] if isinstance(_refresh, str) else (_refresh or [])
+    for _content in _refresh:
+        m = re.match(r'\s*(\d+)\s*(?:[;,]|$)', str(_content or ''))
+        if not m:
+            continue
+        segs = int(m.group(1))
+        if 0 < segs <= 72000:
+            _add(findings, lang, 'medium', '2.2.1', 'meta_refresh', v=segs)
+        break
     if data.get('tabindex'):
         _add(findings, lang, 'medium', '2.4.3', 'tabindex_pos',
                 examples=data['tabindex'], n=len(data['tabindex']))
@@ -1770,7 +1898,7 @@ _JS_STOP = r"""(i) => {
 
 _STOP_META = r"""(i) => {
   const el = document.querySelector('[data-a11ystop="' + i + '"]');
-  return el ? el.getAttribute('data-a11yruta') : ('parada ' + i);
+  return el ? el.getAttribute('data-a11yruta') : null;
 }"""
 
 # 2.4.1 rendered: el primer skip link REAL (texto del vocabulario del patrón
@@ -1856,7 +1984,8 @@ def audit_keyboard(url, max_steps=60, lang='en', timeout=45, auth_state=None, br
                 break
             seq.append(stop)
             if stop not in paths:
-                paths[stop] = page.evaluate(_STOP_META, stop)
+                # sin ruta establecida (null del JS): la etiqueta nace del catálogo
+                paths[stop] = page.evaluate(_STOP_META, stop) or _stop_label(lang, stop)
         # detección de ciclo: el final de la secuencia se repite con periodo p.
         # El tope de periodo sale de la SECUENCIA OBSERVADA (len/2; con 2
         # repeticiones completas exigidas ya no puede afirmar un periodo que
@@ -1977,7 +2106,7 @@ def audit_keyboard(url, max_steps=60, lang='en', timeout=45, auth_state=None, br
         findings.append({
             'severity': 'high', 'criterion': CRIT.get(lang, CRIT['es']).get('3.2.1', '3.2.1'),
             'signal': 'focus_navigates',
-            'issue': _t(lang, 'focus_navigates').format(example='un elemento', url=focus_navigated[:60]),
+            'issue': _t(lang, 'focus_navigates').format(example=_t(lang, 'example_an_element'), url=focus_navigated[:60]),
             'remediation': _t(lang, 'focus_navigates_rem')})
     if input_navigated and not any(o['prior_advisory'] for o in select_observations
                                     if o['control'] == input_elem):
@@ -1988,7 +2117,7 @@ def audit_keyboard(url, max_steps=60, lang='en', timeout=45, auth_state=None, br
             'issue': _t(lang, 'input_navigates').format(example=input_elem, url=input_navigated[:60]),
             'remediation': _t(lang, 'input_navigates_rem')})
     if cycle and esc_releases is False:
-        elems = [paths.get(i, f'tab stop {i}') for i in cycle]
+        elems = [paths.get(i, _stop_label(lang, i)) for i in cycle]
         findings.append({
             'severity': 'high', 'criterion': CRIT.get(lang, CRIT['es']).get('2.1.2', '2.1.2'),
             'signal': 'kbd_trap', 'issue': _t(lang, 'kbd_trap').format(
@@ -2012,10 +2141,10 @@ def audit_keyboard(url, max_steps=60, lang='en', timeout=45, auth_state=None, br
                     for s_ in ('high', 'medium', 'low')},
         'steps': len(seq),
         'select_observations': select_observations,
-        'tab_stops': [paths.get(i, f'tab stop {i}') for i in seq],
+        'tab_stops': [paths.get(i, _stop_label(lang, i)) for i in seq],
         'cycle': {'detected': bool(cycle),
                   'budget_exhausted': budget_exhausted,
-                  'elements': [paths.get(i, f'tab stop {i}') for i in cycle] if cycle else [],
+                  'elements': [paths.get(i, _stop_label(lang, i)) for i in cycle] if cycle else [],
                   'escape_releases': esc_releases},
         'skip_link': {'checked': skip['checked'], 'label': skip.get('label'),
                       'target_exposed': skip.get('target_exposed'),
@@ -2176,7 +2305,8 @@ def audit_forced_colors(url, timeout=45, lang='en', auth_state=None, browser='au
           const col = fills.find(f => f && !['currentColor', 'CanvasText', 'Canvas', 'none',
                                           'inherit', 'transparent'].includes(f)
                                   && !f.startsWith('url('));
-          if (col) invisible_els.push('svg fill=' + col + ' — puede desaparecer en HCM');
+          // solo el DATO (el fill): el texto lo redacta Python con el catálogo
+          if (col) invisible_els.push(col);
         }
       }
       // imágenes informativas sin forced-color-adjust: en HCM Windows las
@@ -2209,7 +2339,10 @@ def audit_forced_colors(url, timeout=45, lang='en', auth_state=None, browser='au
             'signal': 'forced_colors_svg',
             'issue': _t_audit(lang, 'forced_colors_svg').format(n=len(forced['coloredSvgs'])),
             'remediation': _t_audit(lang, 'forced_colors_svg_rem'),
-            'examples': forced['coloredSvgs']})
+            # el JS entrega el fill; el texto del ejemplo, del catálogo
+            'examples': [_t(lang, 'forced_colors_svg_ej_nota').format(fill=x)
+                         if isinstance(x, str) else str(x)
+                         for x in forced['coloredSvgs']]})
     order = {'high': 0, 'medium': 1, 'low': 2}
     findings.sort(key=lambda h: order[h['severity']])
     return {

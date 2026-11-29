@@ -255,9 +255,15 @@ shows those distinctions criterion by criterion. [Manual review checklist](skill
 
 | Evidence | What it measures |
 | --- | --- |
-| [ACT implementation report](docs/act-report-summary.md) | 134 of 134 expected failures were detected across 355 cases and 20 rules. Exact outcome agreement was 273 of 355 (77%). The other outcomes differed between `passed` and `inapplicable`. |
+| [ACT implementation report](docs/act-report-summary.md) | 134 of 134 expected failures were detected across 355 cases and 20 rules. Exact outcome agreement was 273 of 355 (77%). The other outcomes differed between `passed` and `inapplicable`. Regenerated on 2026-11-29 against w3c/wcag-act-rules 4ce3d61. |
 | [Frozen corpus](corpus/README.md) | The toolkit detected all 18 injected faults and flagged none of the three controls. These cases come from the toolkit's own mutation bank. Other engines can submit results to the same scorer. |
 | [Live axe-core benchmark](bench/README.md) | Four public pages compared across static, rendered and axe passes. Differences identify cases for manual review. Raw results and the validation procedure are public. |
+
+The score is 100 minus 12, 6 or 2 points for each high, medium or low finding.
+It ranks what the automated checks saw; it is not a share of WCAG. Python
+callers can turn it into a level with `compute_verdict(findings, score)`: one
+of `serious_findings`, `clean`, `high_score` or `needs_improvement`, where
+`clean` only means no automated findings.
 
 For browser-based transcripts, the browser's accessibility tree is the
 source. Use a real screen reader for spoken-output verification. [Screen-reader cross-check](docs/sr-crosscheck.md)

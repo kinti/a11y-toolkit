@@ -307,7 +307,7 @@ def build_pack(reports, snapshot=None, reviewer=None, notes=None, verified=None,
 
         entry = {'criterion': f"{code} {(_CAT[code][1].get(language) or _CAT[code][1]['en'])[0]}",
                  'status': state, 'note': note}
-        ef = effort(code)
+        ef = effort(code, lang=language)
         if ef:
             entry['effort'] = ef
         if code in values:
@@ -324,7 +324,7 @@ def build_pack(reports, snapshot=None, reviewer=None, notes=None, verified=None,
         row = {'criterion': f"{code} {(_CAT[code][1].get(language) or _CAT[code][1]['en'])[0]}",
                'status': 'manual-only',
                 'note': tx['no_signal']}
-        ef = effort(code)
+        ef = effort(code, lang=language)
         if ef:
             row['effort'] = ef
         matrix.append(row)
@@ -338,7 +338,7 @@ def build_pack(reports, snapshot=None, reviewer=None, notes=None, verified=None,
             row = {'criterion': f"{code} {(_CAT[code][1].get(language) or _CAT[code][1]['en'])[0]}",
                    'status': 'agent-verified',
                     'note': 'verified against this sample per the manual checklist protocol'}
-            ef = effort(code)
+            ef = effort(code, lang=language)
             if ef:
                 row['effort'] = ef
             matrix.append(row)

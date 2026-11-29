@@ -47,7 +47,8 @@ print('3. presentation / none / aria-hidden → silent ✓')
 # --- 4. bilingual: es issue+rem from the twin catalog ---
 r = audit_html(BASE % '<canvas></canvas>', lang='es')
 h = [x for x in r['findings'] if x['signal'] == 'canvas_no_accessible_layer'][0]
-assert 'capa accesible' in h['issue'] and 'rendered' in h['remediation'], h
+# «renderizado»: la remediación española ya no lleva el anglicismo «rendered»
+assert 'capa accesible' in h['issue'] and 'renderizado' in h['remediation'], h
 print('4. es issue/rem gemelos ✓')
 
 # --- 5. svg[role=img] without a name keeps falling into img_no_alt (pinned) ---
