@@ -2,6 +2,10 @@
 
 ## main — pendiente
 
+- **npm workflow: the tarball path survives a `prepack` script.** `npm pack` prints the script banner
+  to stdout, so in 5.38.2 the captured path was wrong and npm and the MCP registry stayed at
+  5.38.1 (PyPI was not affected). The workflow now takes the last line of that output and
+  accepts an existing tag (`ref` input) to publish a release whose npm door failed.
 ## 5.38.2 — 2026-11-30
 
 - **Assisted ACT review: the document now says the review was not

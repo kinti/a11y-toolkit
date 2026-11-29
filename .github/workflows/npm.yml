@@ -6,6 +6,11 @@ on:
   push:
     tags: ['v*']
   workflow_dispatch:
+    inputs:
+      ref:
+        description: Existing tag (vX.Y.Z) to publish when the npm door of a release failed
+        required: false
+        type: string
 
 permissions:
   id-token: write   # trusted publishing (OIDC) hacia npm; contents: read lo demás
@@ -13,10 +18,14 @@ permissions:
 
 jobs:
   npm:
-    if: startsWith(github.ref, 'refs/tags/v')
+    if: startsWith(github.ref, 'refs/tags/v') || inputs.ref != ''
     runs-on: ubuntu-latest
+    env:
+      INPUT_REF: ${{ inputs.ref }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ inputs.ref || github.ref }}
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version: '24'
@@ -29,18 +38,22 @@ jobs:
         id: pack
         run: |
           set -euo pipefail
-          archive="$RUNNER_TEMP/$(npm pack ./npm --pack-destination "$RUNNER_TEMP")"
+          VERSION="${INPUT_REF:-$GITHUB_REF_NAME}"
+          VERSION="${VERSION#v}"
+          # npm pack prints the prepack banner to stdout too: the file name is the LAST line
+          archive="$RUNNER_TEMP/$(npm pack ./npm --pack-destination "$RUNNER_TEMP" | tail -n1)"
           prefix="$RUNNER_TEMP/a11y-npm-smoke"
           npm install --prefix "$prefix" --offline --no-audit --no-fund "$archive"
           bin="$prefix/node_modules/.bin"
           "$bin/a11y-toolkit" pair '#767676' '#ffffff' | python3 -c 'import json, sys; assert json.load(sys.stdin)["ratio"] == 4.54'
           printf '%s\n' '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-11-25"}}' '{"jsonrpc":"2.0","id":2,"method":"tools/list"}' |
-            "$bin/a11y-toolkit-mcp" | python3 -c 'import json, sys; rows = [json.loads(line) for line in sys.stdin]; assert rows[0]["result"]["serverInfo"]["version"] == sys.argv[1]; assert len(rows[1]["result"]["tools"]) == 38' "${GITHUB_REF_NAME#v}"
+            "$bin/a11y-toolkit-mcp" | python3 -c 'import json, sys; rows = [json.loads(line) for line in sys.stdin]; assert rows[0]["result"]["serverInfo"]["version"] == sys.argv[1]; assert len(rows[1]["result"]["tools"]) == 38' "$VERSION"
           printf 'archive=%s\n' "$archive" >> "$GITHUB_OUTPUT"
       - name: Publish
         run: |
           set -euo pipefail
-          VERSION="${GITHUB_REF_NAME#v}"
+          VERSION="${INPUT_REF:-$GITHUB_REF_NAME}"
+          VERSION="${VERSION#v}"
           if [ "$(npm view "@kinti/a11y-toolkit@$VERSION" version --registry https://registry.npmjs.org 2>/dev/null)" = "$VERSION" ]; then
             echo "npm already serves $VERSION"
             exit 0
