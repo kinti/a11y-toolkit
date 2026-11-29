@@ -6,8 +6,15 @@ v5.38.0 automatic run on the W3C corpus at
 fixtures from localhost. The review used the visible page content, the
 browser title and the appearance of each image. For fixtures with an
 implied `body` element, the agent located the unique target in the parsed
-page. The observations were sealed with `answered_by: agent` before
-comparison with the published expected results.
+page. The observations were sealed with `answered_by: agent`.
+
+The review was not blind. In the official fixtures of the images-of-text
+rule the page title is the name of the case ("Passed Example 5", "Failed
+Example 2"), and Chromium rendered the pages with that title, so the
+agent saw the expected outcome of those 11 cases while reviewing them.
+The observations describe what each page and image show, and none of
+them cites that title; a reader should weigh those 11 cases accordingly.
+The 12 cases of the other two rules carry content titles.
 
 | ACT rule | Cases reviewed | Passed | Failed | Matched reference |
 | --- | ---: | ---: | ---: | ---: |

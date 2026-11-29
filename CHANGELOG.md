@@ -2,6 +2,25 @@
 
 ## main — pendiente
 
+- **Assisted ACT review: the document now says the review was not
+  blind.** In the official fixtures of the images-of-text rule the page
+  title is the name of the case ("Failed Example 2"), and the review
+  rendered the pages with their titles. `docs/act-oracle-review.md` and
+  the README rows in English and Spanish state it. The 23 sealed records
+  and every number of the assisted run are unchanged.
+- **Shipped in 5.38.0 without this note.** Two changes of that release
+  had no entry:
+  - **New rendered signal `text_clipped_zoom` (1.4.4, medium):** a box
+    with `overflow: hidden` or `clip` and a fixed height cuts lines of
+    text when the page is zoomed to 200 % (the page is re-laid out at
+    640×512, which is 1280×1024 at 200 %). It fires only when the box cuts
+    a line in half and the line height is explicit or the height is in
+    pixels. A box that can be scrolled, that does not clip, that is tall
+    enough or that is hidden is not flagged. It implements the proposed
+    W3C ACT rule 59br37 completely (14 official cases).
+  - **The search link of 2.4.5 counts only inside the same site.** Only a
+    root-relative link to the search page (`/search`, `/buscar`) is a way
+    to find pages; a link to an external search engine no longer counts.
 - **Rendered audit says what it measured.** `a11y_audit_dom` / `a11ytoolkit dom`
   now emits its own rendered `score_note` instead of reusing the static one
   that claimed contrast (1.4.3) and target size (2.5.8) were not measured.
