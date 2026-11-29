@@ -2,6 +2,8 @@
 
 ## main — pendiente
 
+## 5.38.1 — 2026-11-29
+
 - **Comparable journey gates.** `trace diff` returns code 1 for different
   scripted action sequences or missing evidence for a requested dialog
   check. A measured focus or dialog regression still returns code 2.
