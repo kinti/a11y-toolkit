@@ -2,6 +2,8 @@
 
 ## main — pendiente
 
+## 5.36.0 — 2026-11-29
+
 - **Criterion-by-criterion remap, round 0: dead signals, pass disagreements
   and closed lists fixed at the root.** The engine was remapped against the
   official W3C text (the 55 A/AA criteria: 277 sufficient techniques, 81
