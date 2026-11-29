@@ -212,6 +212,23 @@ ROUTES = [
      'tools': [('a11y_criterion', 'el criterio explicado, con fuente Understanding y ACT',
                 'the criterion explained, with Understanding source and ACT')],
      'cli': None, 'prompts': []},
+    {'id': 'oracle',
+     # lo que exige juzgar el contenido: el motor pregunta, alguien responde
+     'patterns': ['oracle', 'oráculo', 'oraculo', 'questions', 'preguntas',
+                  'responder', 'answer the', 'semi-automatic', 'semiautomático',
+                  'semiautomatico', 'descriptive alt', 'alt descriptive',
+                  'alt descriptivo', 'alt descriptiva', 'is descriptive',
+                  'es descriptivo', 'es descriptiva', 'descriptive title',
+                  'title descriptive', 'título descriptivo', 'titulo descriptivo',
+                  'images of text', 'image of text', 'imágenes de texto',
+                  'imagen de texto', 'imagenes de texto'],
+     'tools': [
+         ('a11y_audit_url', 'el pase estático pregunta lo que no puede juzgar (questions)',
+          'the static pass asks what it cannot judge (questions)'),
+         ('a11y_oracle', 'registra cada respuesta con su evidencia: registro sellado, fuera de la nota',
+          'records each answer with its evidence: sealed record, outside the score'),
+     ],
+     'cli': None, 'prompts': []},
     # fallback honesto: por dónde empieza todo el mundo
     {'id': 'start',
      'patterns': [],

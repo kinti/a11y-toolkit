@@ -84,6 +84,9 @@ args: --from a11y-toolkit a11y-toolkit-mcp
 For the npm launcher, use `npx -y -p @kinti/a11y-toolkit a11y-toolkit-mcp`.
 It bundles the engine and uses a local Python 3.9+ interpreter. [Install options](llms-install.md)
 
+The npm workflow uses GitHub OIDC. The official MCP entry is registered
+once PyPI and npm both serve that version. [Release workflow](docs/ARCHITECTURE.md#release-workflow)
+
 Once connected, ask your agent to call `a11y_contrast_pair` for `#767676` on
 `#ffffff`. The expected contrast ratio is **4.54:1**.
 
@@ -255,7 +258,7 @@ shows those distinctions criterion by criterion. [Manual review checklist](skill
 
 | Evidence | What it measures |
 | --- | --- |
-| [ACT implementation report](docs/act-report-summary.md) | 34 of the 37 W3C ACT rules approved today are implemented completely, by the W3C consistency algorithm: across 625 official test cases, no conforming case is flagged and none of the 206 expected failures is missed. The 3 not implemented need to judge the content (a descriptive title, a descriptive image name, text inside an image). 4 of 42 proposed rules are complete. Regenerated on 2026-11-29 against w3c/wcag-act-rules 4ce3d61. |
+| [ACT implementation report](docs/act-report-summary.md) | 34 of the 37 W3C ACT rules approved today are implemented completely, by the W3C consistency algorithm: across 694 official test cases, no conforming case is flagged and 213 of 224 expected failures are detected. The other 3 rules are partial: they need to judge the content (a descriptive title, a descriptive image name, text inside an image), so the engine asks one question per element and `a11y_oracle` records the answer with its evidence. 6 of 42 proposed rules are complete. Regenerated on 2026-11-29 against w3c/wcag-act-rules 4ce3d61. |
 | [Frozen corpus](corpus/README.md) | The toolkit detected all 18 injected faults and flagged none of the three controls. These cases come from the toolkit's own mutation bank. Other engines can submit results to the same scorer. |
 | [Live axe-core benchmark](bench/README.md) | Four public pages compared across static, rendered and axe passes. Differences identify cases for manual review. Raw results and the validation procedure are public. |
 
@@ -263,22 +266,39 @@ The score is 100 minus 12, 6 or 2 points for each high, medium or low finding.
 It ranks what the automated checks saw; it is not a share of WCAG. Python
 callers can turn it into a level with `compute_verdict(findings, score)`: one
 of `serious_findings`, `clean`, `high_score` or `needs_improvement`, where
-`clean` only means no automated findings.
+`clean` only means no automated findings. What requires judging the content
+comes out as a question; `a11y_oracle` records the answer with its evidence.
+
+### Review ACT questions
+
+```sh
+a11ytoolkit audit --url https://example.com > audit.json
+```
+
+Pass the static report to the MCP tool `a11y_oracle` with `answers` containing
+`question_id`, `answer` (`yes` or `no`) and an `observation` of the content.
+Image questions cover images with `src`, image buttons and URLs in inline
+CSS backgrounds. Visual inspection remains the reviewer's job.
+
+`scripts/act_report.py --answers` imports sealed answers for the same URL,
+source hash and questions. Unanswered or omitted image questions keep a
+case at `cantTell` unless a reviewed image already fails. Failed captures
+are `untested` and the generator exits 1. [MCP reference](docs/tools.md#a11y_oracle)
 
 For browser-based transcripts, the browser's accessibility tree is the
 source. Use a real screen reader for spoken-output verification. [Screen-reader cross-check](docs/sr-crosscheck.md)
 
 ## MCP tools and prompts
 
-The project ships 37 MCP tools, 5 prompts and a skill for repeatable
+The project ships 38 MCP tools, 5 prompts and a skill for repeatable
 audits and review. The CLI also includes regression and corpus commands.
 [Agent skill](skills/a11y-toolkit/SKILL.md) · [Agent documentation index](llms.txt)
 
 <details>
-<summary>Browse the 37-tool catalog</summary>
+<summary>Browse the 38-tool catalog</summary>
 
 <!-- TOOLS:BEGIN -->
-## The tools (37)
+## The tools (38)
 
 Full reference — descriptions, arguments, return shapes and behavior — in [docs/tools.md](docs/tools.md). All tools accept `lang` (`en`|`es`) unless noted; output is JSON unless noted. Generated from `server.TOOLS` by `scripts/gen_readme.py`.
 
@@ -320,6 +340,7 @@ Full reference — descriptions, arguments, return shapes and behavior — in [d
 | [`a11y_ledger`](docs/tools.md#a11y_ledger) | Coverage & evidence | Coverage ledger (persistent) |
 | [`a11y_wcag3_preview`](docs/tools.md#a11y_wcag3_preview) | Coverage & evidence | WCAG 3 draft preview (no score) |
 | [`a11y_scope`](docs/tools.md#a11y_scope) | Coverage & evidence | Applicability scope (semi-automatic) |
+| [`a11y_oracle`](docs/tools.md#a11y_oracle) | Coverage & evidence | Oracle record (engine asks, someone answers) |
 | [`a11y_route`](docs/tools.md#a11y_route) | Routing | Tool router (goal or page to steps) |
 <!-- TOOLS:END -->
 

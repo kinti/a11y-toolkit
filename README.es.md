@@ -88,6 +88,9 @@ Para usar el lanzador de npm, ejecuta
 `npx -y -p @kinti/a11y-toolkit a11y-toolkit-mcp`. Incluye el motor y
 utiliza un intérprete local de Python 3.9+. [Opciones de instalación](llms-install.md)
 
+La publicación en npm usa OIDC de GitHub. La ficha oficial de MCP se
+registra cuando PyPI y npm sirven esa versión. [Publicación de versiones](docs/ARCHITECTURE.md#release-workflow)
+
 Una vez conectado, pide al agente que llame a `a11y_contrast_pair` con
 `#767676` sobre `#ffffff`. La relación de contraste esperada es **4,54:1**.
 
@@ -268,7 +271,7 @@ por criterio. [Lista de comprobación manual](skills/a11y-toolkit/references/wca
 
 | Evidencia | Qué mide |
 | --- | --- |
-| [Informe de implementación ACT](docs/act-report-summary.md) | De las 37 reglas ACT del W3C aprobadas a día de hoy, el motor implementa 34 de forma completa, según el algoritmo de consistencia del propio W3C: en 625 casos de prueba oficiales no acusa ningún caso conforme y no pierde ninguno de los 206 fallos esperados. Las 3 que faltan exigen juzgar el contenido (un título descriptivo, un nombre de imagen descriptivo, texto dentro de una imagen). 4 de las 42 reglas propuestas están completas. Regenerado el 2026-11-29 contra w3c/wcag-act-rules 4ce3d61. |
+| [Informe de implementación ACT](docs/act-report-summary.md) | De las 37 reglas ACT del W3C aprobadas a día de hoy, el motor implementa 34 de forma completa, según el algoritmo de consistencia del propio W3C: en 694 casos de prueba oficiales no acusa ningún caso conforme y detecta 213 de los 224 fallos esperados. Las otras 3 reglas son parciales: exigen juzgar el contenido (un título descriptivo, un nombre de imagen descriptivo, texto dentro de una imagen), así que el motor hace una pregunta por elemento y `a11y_oracle` registra la respuesta con su evidencia. 6 de las 42 reglas propuestas están completas. Regenerado el 2026-11-29 contra w3c/wcag-act-rules 4ce3d61. |
 | [Corpus congelado](corpus/README.md) | El toolkit detectó los 18 fallos introducidos y evaluó los tres controles sin alertas. Los casos proceden de su propio banco de mutaciones. Otros motores pueden enviar sus resultados al mismo evaluador. |
 | [Comparación con axe-core en páginas reales](bench/README.md) | Se comparan cuatro páginas públicas mediante una auditoría estática, una renderizada y una pasada de axe. Las diferencias señalan casos para revisión manual. Los resultados originales y el método de validación son públicos. |
 
@@ -277,7 +280,26 @@ Ordena lo que vieron las comprobaciones automáticas; no es un porcentaje de
 WCAG. Quien usa el motor desde Python puede convertirla en un nivel con
 `compute_verdict(findings, score)`: uno entre `serious_findings`, `clean`,
 `high_score` o `needs_improvement`, donde `clean` solo significa que no hubo
-hallazgos automáticos.
+hallazgos automáticos. Lo que exige juzgar el contenido sale como pregunta;
+`a11y_oracle` registra la respuesta con su evidencia.
+
+### Revisa las preguntas ACT
+
+```sh
+a11ytoolkit audit --url https://example.com --lang es > audit.json
+```
+
+Pasa el informe estático a la herramienta MCP `a11y_oracle` junto con
+`answers`. Cada respuesta incluye `question_id`, `answer` (`yes` o `no`) y
+una `observation` sobre el contenido. El motor formula preguntas sobre
+imágenes con `src`, botones de imagen y URL de fondos CSS en línea. La
+inspección visual corresponde a quien revisa.
+
+`scripts/act_report.py --answers` importa respuestas selladas de la misma
+URL, el mismo hash del HTML y las mismas preguntas. Las preguntas de imagen
+sin respuesta u omitidas dejan el caso en `cantTell`, salvo que una imagen
+revisada ya incumpla la regla. Las capturas fallidas se registran como
+`untested` y el generador termina con código 1. [Referencia MCP](docs/tools.md#a11y_oracle)
 
 La transcripción se obtiene del árbol de accesibilidad del navegador.
 Comprueba la salida hablada con un lector de pantalla.
@@ -285,16 +307,16 @@ Comprueba la salida hablada con un lector de pantalla.
 
 ## Herramientas MCP y prompts
 
-El proyecto incluye 37 herramientas MCP, 5 prompts y una skill para
+El proyecto incluye 38 herramientas MCP, 5 prompts y una skill para
 repetir auditorías y revisiones. La CLI incluye además comandos para
 comprobar regresiones y evaluar entregas sobre el corpus.
 [Skill para agentes](skills/a11y-toolkit/SKILL.md) · [Índice de documentación para agentes](llms.txt)
 
 <details>
-<summary>Consultar el catálogo de 37 herramientas</summary>
+<summary>Consultar el catálogo de 38 herramientas</summary>
 
 <!-- TOOLS:BEGIN -->
-## Las herramientas (37)
+## Las herramientas (38)
 
 La referencia completa incluye las descripciones, los argumentos y el
 formato de respuesta. Salvo que se indique lo contrario, las herramientas
@@ -338,6 +360,7 @@ aceptan `lang` (`en` o `es`) y devuelven JSON. [Referencia MCP](docs/tools.md)
 | [`a11y_ledger`](docs/tools.md#a11y_ledger) | Cobertura y evidencia | Mantiene un registro de cobertura entre auditorías |
 | [`a11y_wcag3_preview`](docs/tools.md#a11y_wcag3_preview) | Cobertura y evidencia | Vista previa del borrador WCAG 3 (sin puntuación) |
 | [`a11y_scope`](docs/tools.md#a11y_scope) | Cobertura y evidencia | Propone el alcance y la aplicabilidad para revisión |
+| [`a11y_oracle`](docs/tools.md#a11y_oracle) | Cobertura y evidencia | Registra las respuestas a las preguntas del motor con su evidencia |
 | [`a11y_route`](docs/tools.md#a11y_route) | Diagnóstico | Propone comprobaciones según el objetivo o la página |
 <!-- TOOLS:END -->
 

@@ -126,7 +126,7 @@ check('old set without params verifies with build defaults',
 # ── MCP surface ──────────────────────────────────────────────────────────────
 names = [t['name'] for t in server.TOOLS]
 check('tool registered as a11y_patches (#37)', names.count('a11y_patches') == 1
-      and len(server.TOOLS) == 37)
+      and len(server.TOOLS) == 38)
 resp = server.invoke('a11y_patches', {'html': HTML_BAD})
 built_full = json.loads(resp['content'][0]['text'])
 built = built_full.get('patch_set') or {}

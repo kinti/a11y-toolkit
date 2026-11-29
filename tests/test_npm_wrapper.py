@@ -24,7 +24,10 @@ def main():
     check('versión = server.json (anti-deriva)', pkg['version'] == server['version'],
           f"{pkg['version']} vs {server['version']}")
     check('bins declarados', set(pkg['bin']) == {'a11y-toolkit', 'a11y-toolkit-mcp'})
-    check('files cubre bin y lib', {'bin/', 'lib/'} <= set(pkg['files']))
+    files = set(pkg['files'])
+    check('files cubre los bins y los dos ficheros del lanzador',
+          {'bin/', 'lib/_bootstrap.py', 'lib/runner.cjs'} <= files)
+    check('files excluye los caches locales de lib', 'lib/' not in files)
     registry_npm = next(p for p in server['packages'] if p['registryType'] == 'npm')
     check('registro npm selecciona el bin MCP de forma explícita',
           [a['value'] for a in registry_npm['packageArguments']]

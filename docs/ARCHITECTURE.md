@@ -7,7 +7,7 @@ read this. Every claim here that can be pinned by a test IS pinned by
 ## What this is
 
 a11y-toolkit is the machine half of WCAG 2.2 conformance work: an MCP server
-(37 tools + 5 prompts) and a CLI (`a11ytoolkit`) that audit, fix, document,
+(38 tools + 5 prompts) and a CLI (`a11ytoolkit`) that audit, fix, document,
 watch and hand off accessibility findings. The remaining human review is grouped by effort class. Zero dependencies at the core; Playwright/Pillow optional behind
 import guards. Output es/en; wire keys English (`a11y-evidence-pack/3`).
 
@@ -15,9 +15,9 @@ import guards. Output es/en; wire keys English (`a11y-evidence-pack/3`).
 
 | Module | One line |
 |---|---|
-| `server.py` | MCP stdio server: 37 tools, 5 prompts, routing/annotations dicts. VERSION lives here. |
+| `server.py` | MCP stdio server: 38 tools, 5 prompts, routing/annotations dicts. VERSION lives here. |
 | `a11y.py` | CLI dispatcher (`SUBCOMANDOS` dict → module mains). |
-| `a11yaudit.py` | Static auditor: 50+ signals, `CRIT` name maps, weighted 0-100 score, per-table header validation, sitemap and recursive link discovery (`audit_site` / `evaluate_site`). `completed_report_pages` validates samples. `audit_conditions` and `audit_conditions_match` identify comparable rendered captures for budgets and ledgers. Static findings carry `stable_paths`. Failed URLs do not spend the crawl quota; the crawl stops at twice the quota in failures and reports `failed_pages_capped`. |
+| `a11yaudit.py` | Static auditor: 50+ signals, `CRIT` name maps, weighted 0-100 score, per-table header validation, sitemap and recursive link discovery (`audit_site` / `evaluate_site`), and `questions` for the oracle (what the engine cannot judge: never findings, never in the score). `completed_report_pages` validates samples. `audit_conditions` and `audit_conditions_match` identify comparable rendered captures for budgets and ledgers. Static findings carry `stable_paths`. Failed URLs do not spend the crawl quota; the crawl stops at twice the quota in failures and reports `failed_pages_capped`. |
 | `a11ydom.py` | Rendered auditor (Playwright): shadow DOM, state contrast, target size, reflow, keyboard walk, forms, hover, sr_transcript; browser pool + auto-detection; `_TD` catalog. Shared browser navigation rejects HTTP errors in probes and snapshots. Rendered reports record the browser, color scheme and session-file presence. When `load` exceeds the timeout on a page whose DOM is complete, the report is returned with `page_errors` instead of `error`, and the layers above treat it as a partial measurement. Rendered findings carry `count`. The accessible name does not depend on painted text, so the content of a closed `<details>` is not reported as unnamed or unfocusable. |
 | `a11yscroll.py` | Infinite-scroll audit (focus survival, announcements, feed end). |
 | `a11yevidence.py` | Evidence pack builder (`a11y-evidence-pack/3`): 55-criterion matrix, effort per row, SHA-256 chain, embedded bodies. |
@@ -29,7 +29,7 @@ import guards. Output es/en; wire keys English (`a11y-evidence-pack/3`).
 | `a11yi18n.py` | Locale-pack loader: community `locales/<lang>.json` catalogs, English fallback, CLDR plurals, product overlays. |
 | `a11yinit.py` | `a11ytoolkit init` — installs the AGENTS.md agent hook in user projects. |
 | `a11yact.py` | ACT Rules interop: curated signal → ACT rule map, EARL 1.0 JSON-LD assertions from complete audit inputs. |
-| `a11yroute.py` | Tool 33: the router — goal in plain language → ordered tools with why (deterministic word-boundary index over 18 routes es/en, honest `start` fallback) + sequential diagnosis (url/html): the cheap static pass is the vitals, its symptoms (forms, menus, video, animation, svg) order the next exams by expected yield — severity only breaks ties, the plan never replaces the catalog. |
+| `a11yroute.py` | Tool 33: the router — goal in plain language → ordered tools with why (deterministic word-boundary index over 19 routes es/en, honest `start` fallback) + sequential diagnosis (url/html): the cheap static pass is the vitals, its symptoms (forms, menus, video, animation, svg) order the next exams by expected yield — severity only breaks ties, the plan never replaces the catalog. |
 | `a11yen301549.py` | EN 301 549 V4.1.1 (2026) standard data: SC→clause numbering identity (9.x web / 10.x documents / 11.x software, verified 55/55 A/AA against the standard's official applicability wizard), EN-only families (5, 6, 7, 8, 12, 13) as honest rows, mode→target derivation — pure data, no evaluation. |
 | `a11ywiz.py` | Guided CLI wizard (3 questions → standard, audit, scope). |
 | `a11yrgaa.py` | RGAA 4.1 (France) as data — the official government open-data JSON (DISIC, criteres.json) ingested by scripts/rgaa_ingest.py into rgaa.json (106 criteria / 13 topics, tests included, markdown flattened) with the complete mechanical bridge to WCAG (references → SC per criterion); loader + `rgaa_for_sc(sc)` reverse map + `standard_block`. The standard with NO levels (conformant/not) and French titles — the standard's own language. Data travels in-package (locales pattern). |
@@ -38,6 +38,7 @@ import guards. Output es/en; wire keys English (`a11y-evidence-pack/3`).
 | `a11ypatches.py` | Sealed patch-sets of the deterministic fixes (format `a11y-patches/1`): `build` runs autofix once and records what changed on which page (SHA-256-keyed, engine version stamped, declined fixes travel too); `apply_patches` re-checks a set against a page — same page must reproduce the same fixes, a different page is `stale` (a set never blind-applies), divergence is `mismatch`. The artifact an agent or CI applies upstream: fixing the original web is the client's job. Tool `a11y_patches`, CLI `patches`. |
 | `a11ygate.py` | The write-time guard: `a11ytoolkit init` installs a client hook (Claude Code PreToolUse) so saves of user-facing files are audited against git HEAD — NEW high/medium findings refuse the write with the fix right there (the AI holding the pen applies it instantly); low severity and known findings warn. Fails open on unreadable input; `A11Y_GATE=off` disables; the refusal carries the honesty line (filter, not verdict). The anchoring of verdicts in git keeps no state file — the project's own history is the baseline. CLI `guard`, hook protocol `--hook`. A save the engine cannot audit fails closed: `decision: 'error'`, exit 1 from the CLI and exit 2 from the hook, with the cause in English or Spanish. `a11ytoolkit guard-hook` is the command `init` installs; the CLI dispatches it with the protocol of `guard --hook`. |
 | `a11yscope.py` | Tool 35: semi-automatic applicability scope (`a11y-scope/1`) — reads the reports' features block (positive evidence: media elements, form controls) and proposes structural exclusions (no video → 1.2.x, no forms → 3.3.x; embeds leave media undetermined), human confirms via answers, only confirmed exclusions become not-applicable downstream (evidence pack / VPAT / OpenACR); with standard=en301549 every row carries its EN clause and the families appear — machine proposes, human confirms, a proposal never excludes. |
+| `a11yoracle.py` | Tool 38: semi-automatic oracle (`a11y-oracle/1`). Three approved ACT rules need to judge the content (qt1vmo, c4a8a4, 0va7u6): the static audit asks them as `questions` (`QUESTION_RULES`, stable `question_id`), and `oracle(report, answers)` seals the answers with their observations: passed/failed only for an answer that cites a question_id of the report and brings an observation of its own, an answer carrying `expected` is rejected, everything else is cantTell. `verify_record` re-derives the results from the stored questions and answers. Evidence, never a verdict or a signature. Tool `a11y_oracle`; `scripts/act_report.py --answers` applies verified records to the official cases. |
 | `a11ymutants.py` | The engine's sealed self-exam (WCAG mutation testing): seeded regenerable clean pages, 18 operators derived from the signal→criterion map (one violation per mutant), sealed answer log, placebo pages (any finding = false positive by construction), kill-rate exam — CLI + suite, not a tool. |
 | `a11ywcag3.py` | WCAG 3 preview: re-groups 2.2 findings under the Sept-2026 draft's 46 outcomes (`_OUTCOMES`, exact names) via a curated criterion→outcome map — no score, no tier, no conformance claim (W3C has no official cross-map). Criteria the draft has no provision for (`_NO_EQUIVALENT`: 2.4.5, 2.5.8, 3.2.2) are listed apart (`no_equivalent`), never under an unrelated outcome. |
 | `a11yvtt.py` | WebVTT caption quality (1.2.2): requires a complete download and checks the signature and cue timings before measuring caption content. |
@@ -80,12 +81,21 @@ PyPI `a11y-toolkit` · GitHub releases · official MCP registry
    and test the installed CLI.
 3. `make release V=X.Y.Z` runs the release gate, creates a single
    `vX.Y.Z` commit and tag, and pushes them to `origin`. The tag triggers
-   the PyPI and npm workflows. The MCP registry job waits for both package
-   versions before submitting `server.json` with GitHub OIDC.
+   the PyPI and npm workflows. The npm trusted publisher authorizes
+   `kinti/a11y-toolkit` and `npm.yml` on GitHub-hosted runners. The MCP job
+   waits for both exact package versions and a downloadable npm tarball
+   before submitting `server.json` with GitHub OIDC.
 4. Verify that PyPI, npm and the MCP registry all serve the tagged version.
    Record the tagged commit when handing the release to a consumer. Hosts
    that run synchronous Playwright on worker threads can use
    `A11Y_BROWSER_POOL=0` to give each call its own browser lifecycle.
+
+For the ACT report, run `python3 scripts/act_report.py --repo /path/to/wcag-act-rules`
+with Playwright and Chromium. Capture failures produce `earl:untested` and
+exit 1. The `--answers` import requires a verified record for the current
+URL, pinned HTML hash and rule questions. A recorded failure takes
+precedence over an unanswered or omitted question, which otherwise keeps
+the case at `cantTell`.
 
 ## Decision log (the why, ADR-lite)
 

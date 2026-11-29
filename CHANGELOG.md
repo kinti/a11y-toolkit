@@ -2,6 +2,97 @@
 
 ## main — pendiente
 
+- **ACT capture and oracle integrity.** Failed or incomplete captures report
+  `earl:untested` and make the report command exit 1. The ACT import matches
+  verified answers against the current URL, source hash and rule questions.
+  An unanswered or omitted image keeps the rule at `cantTell` unless a
+  reviewed image already fails. Image questions cover image buttons and CSS
+  URLs in inline backgrounds. Valid `aria-labelledby` references take
+  precedence over `aria-label`. Questions and answers stay outside the score.
+- **Registry publishing.** The npm workflow uses Node 24 and GitHub OIDC
+  and can retry a tagged version. The MCP job waits for the exact PyPI
+  version and the npm tarball before registering the manifest.
+- **Python package metadata.** The build declares MIT as an SPDX license
+  expression and includes the license file in the published artifacts.
+
+- **Semi-automatic oracle (`a11y_oracle`, tool 38): the engine asks, someone
+  answers with evidence.** The pattern is the semi-automatic mode of Alfa
+  (Siteimprove's engine) and the W3C's table of ACT implementations, where a
+  rule counts as implemented only when a procedure decides it. Three approved
+  rules require judging the content and no automatic engine can decide them:
+  qt1vmo (image accessible name is descriptive, 1.1.1), c4a8a4 (page title is
+  descriptive, 2.4.2) and 0va7u6 (images contain no text, 1.4.5). Until now
+  they were the "3 not implemented".
+  - **The static audit asks.** `audit_html` reports gain a `questions` list
+    (empty when there is nothing to ask; the rendered audit does not ask
+    yet). Each question carries a stable `question_id` (hash of rule, element
+    and content, the same in es and en), the ACT rule, the criterion, the
+    signal (`alt_descriptive`, `title_descriptive`, `image_no_text`), the
+    element route, the text of the question and what can be measured without
+    downloading anything: the accessible name and `src` of the image, the
+    `<title>` and the first `h1`. Questions are not findings: they never
+    enter the score or the summary. Above 50 questions on images of text the
+    report says how many it left out (`questions_truncated`).
+  - **`a11y_oracle(report, answers, answered_by?, lang?)` records the
+    answers** in a sealed `a11y-oracle/1` record. A result is `passed` or
+    `failed` only when the answer cites a `question_id` of the report and
+    brings an observation of its own; an observation that repeats the
+    accessible name (or the title) does not count. An answer carrying an
+    `expected` key is rejected: it would come from the official test-case
+    file, and the oracle judges what someone saw, never what a case expects.
+    Everything else is `cantTell`, with its reason.
+    `a11yoracle.verify_record(record)` re-derives the results from the stored
+    questions and answers and says whether the record still holds
+    (`verified`, `tampered` or `invalid`).
+  - **`scripts/act_report.py`:** without answers, a case the engine asked
+    about comes out `earl:cantTell` and a case with nothing to ask comes out
+    `earl:inapplicable`; never `earl:passed`. The new `--answers FILE.json`
+    applies verified oracle records to those cases (`earl:passed` or
+    `earl:failed`, mode `earl:semiAuto`, the observation in `result.info`)
+    and writes its report, summary and mapping apart, with the `-semiauto`
+    suffix; `--out-dir` redirects every output. Records that do not verify
+    are rejected and counted in the summary.
+  - **The catalog tells the truth:** the three signals join the signal to
+    criterion map and `ACT_MAP` (published rules), and the "how it is
+    checked" text of 1.1.1, 2.4.2 and 1.4.5 now says that the engine asks and
+    that a person or an agent answers.
+  - **What it does NOT do:** it never decides by itself, never signs
+    conformance and never enters the score. A record full of `cantTell` is an
+    honest record: it says nobody looked. `answered_by` (default `human`)
+    records who looked; the W3C has not said whether it accepts answers from
+    an agent with vision, so an agent must declare itself as such.
+  - **Effect on the ACT report without answers:** the three rules (38
+    official cases) now appear as partial, because the engine asks and
+    cannot answer, and their 11 expected failures count as not detected.
+    That is the honest automatic result. Regenerated on 2026-11-29: 694
+    official cases, 34 approved rules complete, 3 partial, none
+    inconsistent, 213 of 224 expected failures detected.
+- **New signal `aria_attr_not_permitted` (4.1.2, medium): an `aria-*` state or
+  property that the role of its element does not support.** It comes from the
+  proposed W3C ACT rule 5c01ea (ARIA state or property is permitted), which
+  the engine now implements completely by the W3C consistency algorithm (17
+  official cases); 6 of the 42 proposed rules are complete. Browsers ignore
+  such an attribute, so the state it was meant to announce never reaches
+  assistive tech. Today it covers `aria-sort` outside a column header or row
+  header, and `aria-orientation` on a role that does not take it.
+  - **Precision before breadth:** the check reads a short table, and every
+    other state or property is left unchecked; the ACT mapping says so. There
+    is no finding when the role cannot be known for certain: a role that
+    depends on the context (`th`, `td`, `section`, most `input` types), an
+    explicit `role="none"` or `presentation`, an unknown role, or content
+    that is hidden.
+  - **Measured:** on the 1211 official cases the signal fires only on the
+    two failed examples of its rule; on nothing else tried, neither on the
+    137 HTML pages of the ARIA authoring practices, nor on the 37 HTML
+    fixtures of this repository, nor on five real pages saved locally (15
+    uses of the two attributes).
+  - **Not mapped:** `role_orphan` agrees with the 15 official cases of the
+    proposed rule ff89c9 (ARIA required context role), but not with the rule
+    itself: it does not flag an orphan `role="row"`, it skips the check when
+    a container with another role sits in between, and it flags `listitem`
+    inside a `<menu>`, which the rule passes. The rule stays untested until
+    the signal is corrected.
+
 ## 5.37.0 — 2026-11-29
 
 - **ACT sprint: 34 of the 37 approved W3C rules implemented completely,

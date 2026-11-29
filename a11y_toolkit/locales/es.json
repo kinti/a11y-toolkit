@@ -206,6 +206,8 @@
   "role_unknown_rem": "Usa roles de la especificación ARIA (button, dialog, navigation…) o elimina el atributo y confía en el HTML semántico.",
   "aria_attr_unknown": "{n} atributos aria-* que WAI-ARIA 1.2 no define: {example}. El navegador los ignora: el estado o el nombre que debían transmitir nunca llega a la tecnología asistida.",
   "aria_attr_unknown_rem": "Comprueba la ortografía contra la lista de WAI-ARIA 1.2 (aria-label, aria-labelledby, aria-checked, aria-valuenow…) o elimina el atributo: una errata pierde la información en silencio (4.1.2).",
+  "aria_attr_not_permitted": "{n} atributos aria-* que el rol de su elemento no admite: {example}. El navegador los ignora: el estado que debían anunciar nunca llega a la tecnología asistida.",
+  "aria_attr_not_permitted_rem": "aria-sort solo corresponde a columnheader y rowheader (un th, o un elemento con ese rol); aria-orientation a combobox, listbox, menu, menubar, radiogroup, scrollbar, separator, slider, tablist, toolbar, tree y treegrid. Pon el atributo en un elemento con ese rol o elimínalo (4.1.2).",
   "decorative_exposed": "{n} elementos marcados como decorativos que la tecnología asistida sigue exponiendo: {example}. role=\"none\"/\"presentation\" (o alt=\"\") se ignora cuando el elemento es enfocable o lleva un atributo aria-* global.",
   "decorative_exposed_rem": "Decide: si es decorativo, quita el tabindex, los atributos aria-* globales (aria-label, aria-labelledby…) y el rol; si transmite información, retira role=\"none\"/\"presentation\" y alt=\"\" y dale un rol y un nombre reales (1.1.1).",
   "presentational_children_focusable": "{n} elementos cuyo rol oculta sus hijos a la tecnología asistida pero contienen contenido enfocable: {example}. El foco cae en un nodo que no está en el árbol de accesibilidad, sin nombre ni rol (4.1.2).",
@@ -268,6 +270,9 @@
   "invoker_bad_dialog_nota": "command=\"{cmd}\" sobre <{tag}> (exige <dialog>)",
   "invoker_bad_popover_nota": "command=\"{cmd}\" sobre <{tag}> sin atributo popover",
   "images_of_text_ej_nota": "alt de {n} caracteres",
+  "alt_descriptive_nota": "Elemento <{tag}>{src_label}: ¿su nombre accesible «{accessible_name}» cumple la misma función que su contenido? El motor no puede ver la imagen. Una persona o un agente con visión responde sí o no y anota qué muestra la imagen (1.1.1, regla ACT qt1vmo).",
+  "title_descriptive_nota": "Título de la página «{title}»: ¿describe el tema o el propósito de la página? Primer h1: «{h1}». El motor no puede juzgar el contenido. Una persona o un agente que lee la página responde sí o no y anota de qué trata (2.4.2, regla ACT c4a8a4).",
+  "image_no_text_nota": "Imagen {src}: ¿no muestra texto? Responde sí cuando no tiene texto o cuando el texto es un logotipo, es incidental o es esencial (las excepciones de 1.4.5); responde no cuando muestra texto que podría ser texto real. El motor no descarga ni mira la imagen. Una persona o un agente con visión responde y anota qué muestra (1.4.5, regla ACT 0va7u6).",
   "nested_interactive_ej_nota": "<{tag}> dentro de <{anc}>",
   "aria_level_gt6": "{n} encabezados con aria-level mayor que 6: {example}. El valor es ARIA válido y Chromium lo expone tal cual; el comportamiento documentado de JAWS es degradarlo a otro nivel (matriz TetraLogical 2026): comprueba la intención y tu lector objetivo (1.3.1).",
   "aria_level_gt6_rem": "Si la jerarquía real cabe en h1-h6, quita el aria-level extra; si necesitas niveles más profundos, verifica con el lector que usan tus personas usuarias antes de fiarte del número escrito.",
@@ -364,6 +369,10 @@
   "iframe_taborder_excluded_rem": "Quita el tabindex negativo del iframe, o oculta su contenido si no debe usarse (hidden, display:none, 1 px). Un iframe fuera del orden de tabulación corta todos los controles que lleva dentro (2.1.1).",
   "scroll_region_unfocusable": "{n} zonas desplazables que ni reciben el foco ni contienen nada que lo reciba: {det}. Su contenido no se puede desplazar con el teclado.",
   "scroll_region_unfocusable_rem": "Dale tabindex=\"0\" al contenedor desplazable (o conserva un control enfocable dentro) para que las flechas lo desplacen. Los navegadores que hacen enfocable un contenedor desplazable dejan de hacerlo cuando el tabindex es negativo (2.1.1).",
+  "text_clipped_zoom": "{n} fragmentos de texto cortados por una caja con overflow: hidden o clip al ampliar al 200 % (viewport de 640×512, donde el texto se reordena): {det}. Una parte de cada uno no se puede leer ni alcanzar.",
+  "text_clipped_zoom_rem": "Deja que la caja crezca con su contenido o hazla desplazable (overflow: auto). Para un truncado deliberado de una línea usa white-space: nowrap con text-overflow: ellipsis; para varias líneas, un line clamp o una altura múltiplo del interlineado, para que el corte caiga entre líneas (1.4.4).",
+  "text_clipped_zoom_x_nota": "cortado de lado",
+  "text_clipped_zoom_y_nota": "cortado por arriba o por abajo",
   "focus_obscured": "{n} controles quedan tapados por elementos fijos/sticky al recibir el foco (cabeceras sticky, banners): {det}. Revisar (2.4.11).",
   "focus_obscured_rem": "Un elemento fijo no debe ocultar el elemento enfocado (2.4.11, nuevo en WCAG 2.2 AA): usa scroll-padding-top igual a la altura del header fijo, o hazlo auto-colapsable.",
   "focus_obscured_cause": "header fijo de {h}px con scroll-padding-top de {sp}px",
@@ -834,5 +843,12 @@
  },
  "journeyrec": {
   "bad_format": "No es un registro a11y-journey/1: la verificación se niega a juzgarlo."
+ },
+ "oraclerec": {
+  "bad_format": "No es un registro a11y-oracle/1: la verificación se niega a juzgarlo.",
+  "no_questions": "El informe no trae preguntas. Repite la auditoría estática (a11y_audit_url) para obtenerlas; la auditoría renderizada todavía no pregunta.",
+  "note": "Evidencia semiautomática, nunca un veredicto: el motor preguntó y alguien respondió con una observación. passed y failed solo existen para respuestas que citan un question_id del informe y traen una observación propia; todo lo demás es cantTell. El registro nunca entra en la nota y con él nadie firma la conformidad.",
+  "verified": "El sello está intacto y los resultados se rehacen desde las preguntas y respuestas guardadas.",
+  "tampered": "El sello ya no cubre el registro, o los resultados guardados no se desprenden de las preguntas y respuestas guardadas: no se puede confiar en él."
  }
 }

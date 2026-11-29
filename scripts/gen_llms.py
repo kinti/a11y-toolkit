@@ -54,6 +54,13 @@ def _cifras_act():
         cabecera = (f'Implements {comp} of the {total} approved W3C ACT rules completely, '
                     'by the W3C consistency algorithm: no conforming case flagged and no '
                     'expected failure missed')
+    elif inc == 0 and parc > 0:
+        # las reglas parciales son las que exigen juzgar el contenido: el motor
+        # pregunta (a11y_oracle) en vez de adivinar, y sin respuesta no acusa
+        cabecera = (f'Implements {comp} of the {total} approved W3C ACT rules completely and '
+                    f'{parc} partially, none inconsistently (W3C algorithm): the partial rules '
+                    'need to judge the content, so the engine asks and `a11y_oracle` records '
+                    f'the answer; {det} of {esp} expected failures detected automatically')
     else:
         cabecera = (f'Implements {comp} of the {total} approved W3C ACT rules completely, '
                     f'{parc} partially and {inc} inconsistently (W3C algorithm); '

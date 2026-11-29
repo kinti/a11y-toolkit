@@ -1513,6 +1513,15 @@ def audit_dom(data, url='(rendered)', lang='en', color_scheme='light'):
         _add(findings, lang, 'medium', '2.1.1', 'scroll_region_unfocusable',
              examples=data['scrollUnfocusable'], n=len(data['scrollUnfocusable']),
              det=', '.join(data['scrollUnfocusable'][:3]))
+    # 3d. 59br37 (1.4.4): líneas de texto cortadas por overflow hidden/clip al
+    # 200 %. El JS devuelve DATOS ({e, x, y}); el texto nace aquí, del catálogo
+    if data.get('textClippedZoom'):
+        _axes = {a: _t(lang, 'text_clipped_zoom_%s_nota' % a) for a in ('x', 'y')}
+        _labels = ['{} ({})'.format(f.get('e', ''), ' + '.join(_axes[a] for a in ('x', 'y') if f.get(a)))
+                   for f in data['textClippedZoom'] if isinstance(f, dict)]
+        if _labels:
+            _add(findings, lang, 'medium', '1.4.4', 'text_clipped_zoom',
+                 examples=_labels, n=len(_labels), det=', '.join(_labels[:3]))
 
     # 4. Resto de señales (renderizadas)
     if data.get('unnamed'):
@@ -2145,6 +2154,227 @@ def _iframes_excluded_from_tab(page, data):
             continue
     if excluded:
         data['iframeTabExcluded'] = excluded[:10]
+
+
+# 59br37 (1.4.4): texto que al 200 % (viewport de 640×512 = 1280×1024 ampliado)
+# queda CORTADO por una caja con overflow hidden o clip. Aplicabilidad de la
+# regla: nodo de texto visible, con elemento HTML como padre en el flat tree,
+# con un ancestro overflow-x/y hidden|clip y sin ancestro aria-hidden="true".
+# Un texto está cortado cuando una de sus líneas queda a caballo del borde de
+# recorte de un ancestro hidden/clip (≥2 px visibles y algo perdido que un
+# ancestro desplazable —auto/scroll— NO ocultaría): lo que recorta una caja
+# desplazable se alcanza desplazando («visible» según ACT), y lo que queda
+# entero fuera (una diapositiva fuera de vista, un panel colapsado) es contenido
+# oculto, no texto truncado — por eso solo se acusa el corte PARCIAL, más
+# estricto que la regla. Excepciones de la regla: horizontal, la caja que
+# corta tiene white-space nowrap y text-overflow distinto de clip (elipsis);
+# vertical, el corte cae ENTRE líneas — la caja del glifo es la caja inline
+# del texto cuando line-height es menor que la caja de la fuente (height:16px;
+# line-height:16px corta 1px de las colas de los descendentes: corte limpio de
+# una línea, que la regla exime; con line-height normal una caja de 10px
+# corta una línea de 18px por la mitad). Un overflow recorta salvo a los
+# descendientes position:absolute/fixed cuyo containing block queda por ENCIMA
+# de él (CSS 2.1 §11.1.1: la insignia absoluta de una tarjeta no la corta un
+# wrapper con overflow:hidden). El overflow de html/body (el viewport) no
+# cuenta como caja de recorte: congela páginas con un modal abierto y corta
+# desbordes horizontales, y acusarlo sería ruido. Devuelve {e, x, y} por texto.
+_JS_TEXT_CLIP = r'''() => {
+  const HTML_NS = 'http://www.w3.org/1999/xhtml';
+  // boxes where overflow does not apply (a row or a column grows with its cells)
+  const NO_CLIP = new Set(['contents', 'inline', 'table-row', 'table-row-group', 'table-header-group',
+                           'table-footer-group', 'table-column', 'table-column-group', 'ruby', 'ruby-text',
+                           'ruby-base', 'ruby-base-container', 'ruby-text-container']);
+  const out = [];
+  const hostOf = n => (n && n.getRootNode && n.getRootNode().host) || null;
+  const chain = function* (el) {
+    for (let n = el; n && n.nodeType === 1; n = n.parentElement || hostOf(n)) yield n;
+  };
+  const alphaOf = c => { const m = /rgba?\(([^)]+)\)/.exec(String(c || ''));
+    if (!m) return 1; const p = m[1].split(','); return p.length > 3 ? parseFloat(p[3]) : 1; };
+  const where = el => {
+    if (el.id) return '#' + el.id;
+    let p = el.tagName.toLowerCase(), n = el, depth = 0;
+    while (n.parentElement && depth < 3) {
+      n = n.parentElement;
+      p = n.tagName.toLowerCase() + (n.id ? '#' + n.id : '') + ' > ' + p;
+      depth++;
+    }
+    return p;
+  };
+  const styles = new Map();
+  const styleOf = el => { let s = styles.get(el); if (!s) { s = getComputedStyle(el); styles.set(el, s); } return s; };
+  // rendered, and its text has ink (size, colour)
+  const painted = el => {
+    let inSummary = false;
+    for (let n = el; n && n.nodeType === 1; n = n.parentElement || hostOf(n)) {
+      const s = styleOf(n);
+      if (s.display === 'none' || parseFloat(s.opacity || '1') <= 0.05) return false;
+      if (n.tagName === 'DETAILS') { if (!n.open && !inSummary) return false; inSummary = false; }
+      else if (n.tagName === 'SUMMARY') inSummary = true;
+      if (s.contentVisibility === 'hidden') return false;
+    }
+    const s = styleOf(el);
+    if (s.visibility === 'hidden' || s.visibility === 'collapse') return false;
+    if (!(parseFloat(s.fontSize) > 0)) return false;
+    if (alphaOf(s.color) <= 0.02 || alphaOf(s.webkitTextFillColor) <= 0.02) return false;
+    const ti = parseFloat(s.textIndent) || 0;
+    return !(ti < -100 && /hidden|clip/.test(s.overflow + s.overflowX + s.overflowY));
+  };
+  // CSS 2.1 §11.1.1: overflow ignores position:absolute/fixed descendants whose
+  // containing block is the viewport or lies above the clipping element
+  const transforms = s => s.transform !== 'none' || s.perspective !== 'none'
+                         || (s.filter && s.filter !== 'none') || /paint|strict/.test(s.contain)
+                         || /transform/.test(s.willChange);
+  const within = (el, anc) => { for (let n = el; n; n = n.parentElement || hostOf(n)) if (n === anc) return true; return false; };
+  const clippedBy = (clipper, el) => {
+    let n = el;
+    while (n && n !== clipper) {
+      const s = styleOf(n);
+      if (s.position === 'absolute' || s.position === 'fixed') {
+        let cb = null;
+        for (let a = n.parentElement || hostOf(n); a; a = a.parentElement || hostOf(a)) {
+          const t = styleOf(a);
+          if (s.position === 'fixed' ? transforms(t) : (transforms(t) || t.position !== 'static')) { cb = a; break; }
+        }
+        if (!cb) return false;                                   // the viewport contains it
+        if (cb !== clipper && within(clipper, cb)) return false; // containing block above the clipper
+        n = cb;
+        continue;
+      }
+      n = n.parentElement || hostOf(n);
+    }
+    return true;
+  };
+  // clipping ancestors of an element, nearest first: padding box (borders
+  // removed, plus overflow-clip-margin when clip)
+  const clipCache = new Map();
+  const clippersOf = el => {
+    let list = clipCache.get(el);
+    if (list) return list;
+    list = [];
+    for (const n of chain(el)) {
+      if (n === document.documentElement || n === document.body) continue;
+      const s = styleOf(n);
+      if (NO_CLIP.has(s.display)) continue;
+      const hx = s.overflowX === 'hidden' || s.overflowX === 'clip';
+      const hy = s.overflowY === 'hidden' || s.overflowY === 'clip';
+      const sx = s.overflowX === 'auto' || s.overflowX === 'scroll';
+      const sy = s.overflowY === 'auto' || s.overflowY === 'scroll';
+      if (!(hx || hy || sx || sy) || !clippedBy(n, el)) continue;
+      const r = n.getBoundingClientRect();
+      const bl = parseFloat(s.borderLeftWidth) || 0, bt = parseFloat(s.borderTopWidth) || 0;
+      const br = parseFloat(s.borderRightWidth) || 0, bb = parseFloat(s.borderBottomWidth) || 0;
+      const mx = s.overflowX === 'clip' ? (parseFloat(s.overflowClipMargin) || 0) : 0;
+      const my = s.overflowY === 'clip' ? (parseFloat(s.overflowClipMargin) || 0) : 0;
+      list.push({ hx, hy, sx, sy, L: r.left + bl - mx, T: r.top + bt - my,
+                  R: r.right - br + mx, B: r.bottom - bb + my, ws: s.whiteSpace, to: s.textOverflow });
+    }
+    clipCache.set(el, list);
+    return list;
+  };
+  let seen = 0;
+  const walk = root => {
+    const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+    let node;
+    while ((node = walker.nextNode())) {
+      if (++seen > 8000 || out.length >= 20) return;
+      const p = node.parentElement;
+      if (!p || p.namespaceURI !== HTML_NS) continue;
+      const tag = p.tagName;
+      if (tag === 'TEXTAREA' || tag === 'SELECT' || tag === 'OPTION') continue;
+      const txt = node.nodeValue || '';
+      const a = txt.search(/\S/);
+      if (a < 0) continue;
+      let b = txt.length;
+      while (b > a && !/\S/.test(txt[b - 1])) b--;
+      if (!painted(p)) continue;
+      let ariaHidden = false;
+      for (const n of chain(p))
+        if ((n.getAttribute('aria-hidden') || '').trim().toLowerCase() === 'true') { ariaHidden = true; break; }
+      if (ariaHidden) continue;
+      const clippers = clippersOf(p);
+      if (!clippers.some(c => c.hx || c.hy)) continue;
+      const rg = document.createRange();
+      rg.setStart(node, a); rg.setEnd(node, b);
+      for (const r of rg.getClientRects()) {
+        if (!(r.width > 0 && r.height > 0)) continue;
+        // glyph box: the text's inline box when line-height is tighter than the
+        // font box (a clean single-line cut, which the rule exempts); with
+        // line-height normal the glyphs fill the content area
+        const plh = parseFloat(styleOf(p).lineHeight);
+        const over = (isFinite(plh) && plh > 0 && plh < r.height) ? (r.height - plh) / 2 : 0;
+        const top = r.top + over, bottom = r.bottom - over;
+        // [L,R]×[T,B]: what every clipping ancestor leaves; [L2,R2]×[T2,B2]:
+        // what the scrollable ones alone would leave
+        let L = r.left, T = top, R = r.right, B = bottom;
+        let L2 = r.left, T2 = top, R2 = r.right, B2 = bottom;
+        let bindX = null;
+        for (const c of clippers) {
+          if (c.hx || c.sx) {
+            if (c.L > L) { L = c.L; if (c.hx) bindX = c; }
+            if (c.R < R) { R = c.R; if (c.hx) bindX = c; }
+          }
+          if (c.hy || c.sy) {
+            if (c.T > T) T = c.T;
+            if (c.B < B) B = c.B;
+          }
+          if (c.sx) { if (c.L > L2) L2 = c.L; if (c.R < R2) R2 = c.R; }
+          if (c.sy) { if (c.T > T2) T2 = c.T; if (c.B < B2) B2 = c.B; }
+        }
+        // partially cut (>=2 px visible, more than 1 px lost) by a hidden/clip
+        // ancestor: what a scrollable box cuts is reached by scrolling
+        const lostX = Math.max(0, L - r.left, r.right - R);
+        const lostY = Math.max(0, T - top, bottom - B);
+        let clipX = (R - L) >= 2 && lostX > 1 && (R2 - L2) > (R - L) + 0.5;
+        const clipY = (B - T) >= 2 && lostY > 1 && (B2 - T2) > (B - T) + 0.5;
+        if (clipX && bindX && bindX.ws === 'nowrap' && bindX.to !== 'clip') clipX = false;
+        if (!clipX && !clipY) continue;
+        out.push({ e: where(p) + ' \u00ab' + txt.slice(a, a + 48).replace(/\s+/g, ' ') + '\u00bb',
+                   x: clipX, y: clipY });
+        break;
+      }
+    }
+  };
+  walk(document.body || document.documentElement);
+  const roots = [];
+  const collect = (base, prof) => {
+    if (prof > 4 || roots.length >= 20) return;
+    for (const el of base.querySelectorAll('*'))
+      if (el.shadowRoot) { roots.push(el.shadowRoot); collect(el.shadowRoot, prof + 1); }
+  };
+  try { collect(document, 0); } catch (e) { /* sin raíces */ }
+  for (const rt of roots) walk(rt);
+  return out;
+}'''
+
+_ZOOM_VIEWPORT = {'width': 640, 'height': 512}   # 1280×1024 al 200 % (ACT 59br37)
+
+
+def _text_clipped_at_zoom(page, data):
+    """59br37 (1.4.4): reordena la página a 640×512 (1280×1024 al 200 %) y
+    recoge las líneas de texto cortadas por una caja overflow hidden/clip.
+    Corre la ÚLTIMA y restaura el viewport: nada medido antes se altera. Sin
+    viewport fijo (page.viewport_size None) no se mide."""
+    viewport = page.viewport_size
+    if not viewport or not isinstance(viewport.get('width'), int):
+        return
+    try:
+        page.set_viewport_size(_ZOOM_VIEWPORT)
+        page.wait_for_timeout(150)
+        found = [f for f in (page.evaluate(_JS_TEXT_CLIP) or []) if isinstance(f, dict)]
+        for frame in page.frames[1:5]:
+            try:
+                found += [dict(f, e='iframe: ' + str(f.get('e', '')))
+                          for f in (frame.evaluate(_JS_TEXT_CLIP) or []) if isinstance(f, dict)]
+            except Exception:  # noqa: BLE001 — marco desmontado o no legible: se salta
+                continue
+        if found:
+            data['textClippedZoom'] = found[:20]
+    finally:
+        try:
+            page.set_viewport_size(viewport)
+        except Exception:  # noqa: BLE001 — la página se fue durante la medición
+            pass
 
 
 # oj04fd (2.4.7): la expectación de la regla es de PÍXELES — al enfocar, al
@@ -3084,6 +3314,11 @@ def audit_dom_url(url, timeout=45, lang='en', auth_state=None, browser='auto', c
         except Exception:  # noqa: BLE001 — sin sondeo manda el estilo computado
             pass
         page_url_final = page.url
+        # 59br37 (1.4.4): texto cortado al 200 % — el ÚLTIMO (cambia el viewport)
+        try:
+            _text_clipped_at_zoom(page, data)
+        except Exception:  # noqa: BLE001 — sin medición no se afirma nada
+            pass
     finally:
         close_page()
     _merge_iframes(data)

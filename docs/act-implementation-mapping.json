@@ -1,6 +1,6 @@
 {
  "name": "a11y-toolkit",
- "version": "5.36.0",
+ "version": "5.38.0",
  "report": "docs/act-implementation-report.json",
  "actRuleMapping": [
   {
@@ -25,6 +25,18 @@
     "WCAG2:keyboard-no-exception"
    ],
    "consistency": "complete"
+  },
+  {
+   "ruleId": "0va7u6",
+   "ruleName": "HTML images contain no text",
+   "ruleState": "aprobada",
+   "procedureName": "image_no_text",
+   "mode": "automatic",
+   "failedAccessibilityRequirements": [
+    "WCAG2:images-of-text",
+    "WCAG2:images-of-text-no-exception"
+   ],
+   "consistency": "partial"
   },
   {
    "ruleId": "23a2a8",
@@ -129,6 +141,26 @@
     "WCAG2:non-text-content",
     "WCAG2:name-role-value"
    ],
+   "consistency": "complete"
+  },
+  {
+   "ruleId": "59br37",
+   "ruleName": "Zoomed text node is not clipped with CSS overflow",
+   "ruleState": "propuesta",
+   "procedureName": "text_clipped_zoom",
+   "mode": "automatic",
+   "failedAccessibilityRequirements": [
+    "WCAG2:resize-text"
+   ],
+   "consistency": "complete"
+  },
+  {
+   "ruleId": "5c01ea",
+   "ruleName": "ARIA state or property is permitted",
+   "ruleState": "propuesta",
+   "procedureName": "aria_attr_not_permitted",
+   "mode": "automatic",
+   "failedAccessibilityRequirements": [],
    "consistency": "complete"
   },
   {
@@ -352,6 +384,17 @@
    "consistency": "complete"
   },
   {
+   "ruleId": "c4a8a4",
+   "ruleName": "HTML page title is descriptive",
+   "ruleState": "aprobada",
+   "procedureName": "title_descriptive",
+   "mode": "automatic",
+   "failedAccessibilityRequirements": [
+    "WCAG2:page-titled"
+   ],
+   "consistency": "partial"
+  },
+  {
    "ruleId": "cae760",
    "ruleName": "Iframe element has non-empty accessible name",
    "ruleState": "propuesta",
@@ -414,6 +457,17 @@
     "WCAG2:focus-visible"
    ],
    "consistency": "complete"
+  },
+  {
+   "ruleId": "qt1vmo",
+   "ruleName": "Image accessible name is descriptive",
+   "ruleState": "aprobada",
+   "procedureName": "alt_descriptive",
+   "mode": "automatic",
+   "failedAccessibilityRequirements": [
+    "WCAG2:non-text-content"
+   ],
+   "consistency": "partial"
   }
  ]
 }

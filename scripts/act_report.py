@@ -19,13 +19,21 @@ pasada, sin reintentos que re-armen el limitador).
 
 Outcome por regla: alguna señal mapeada disparó → earl:failed; si no →
 earl:passed si la página tiene el constructo que la regla mira (tabla
-_APLICA), earl:inapplicable si no; nunca cantTell. Consistencia W3C:
-esperado-failed no puede ser passed/inapplicable; esperado
-passed/inapplicable no puede ser failed. El resumen es honesto — incluye
-las reglas donde aún no somos consistentes.
+_APLICA), earl:inapplicable si no. Las reglas semiautomáticas (qt1vmo,
+c4a8a4, 0va7u6: exigen juzgar el contenido) nunca salen earl:passed por sí
+solas: el motor pregunta (questions del informe estático) y el caso sale
+earl:cantTell si preguntó, earl:inapplicable si no tenía nada que preguntar.
+Con --answers, un registro sellado del oráculo (a11y_toolkit.a11yoracle) que
+verifique mueve esos casos a earl:passed / earl:failed con mode
+earl:semiAuto y la observación en result.info; el informe con respuestas se
+escribe aparte (sufijo -semiauto). Consistencia W3C: esperado-failed no
+puede ser passed/inapplicable; esperado passed/inapplicable no puede ser
+failed. El resumen es honesto — incluye las reglas donde aún no somos
+consistentes.
 
 Uso:
   python3 scripts/act_report.py [--repo /tmp/wcag-act-rules] [--limit N]
+  python3 scripts/act_report.py --answers respuestas.json [--out-dir /tmp/x]
 """
 
 import argparse
@@ -38,8 +46,9 @@ from collections import defaultdict
 AQUI = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, AQUI)
 
-from a11y_toolkit.a11yaudit import audit_html  # noqa: E402
+from a11y_toolkit.a11yaudit import audit_html, completed_report_pages, QUESTION_RULES  # noqa: E402
 from a11y_toolkit.a11yact import ACT_MAP  # noqa: E402
+from a11y_toolkit.a11yoracle import ORACLE_FORMAT, verify_record  # noqa: E402
 
 TESTCASES_URL = 'https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases.json'
 CLON_DEFECTO = os.path.join(os.environ.get('TMPDIR', '/tmp'), 'wcag-act-rules')
@@ -71,6 +80,7 @@ _APLICA = {
     'role_unknown': rb'role=',
     'aria_attr_unknown': rb'\baria-',
     'role_required_attr': rb'role\s*=',
+    'aria_attr_not_permitted': rb'aria-(sort|orientation)\s*=',
     'decorative_exposed': rb'role\s*=\s*["\']?(?:none|presentation)\b|<img\b[^>]*\balt\s*=\s*(?:"[^"]*"|\'[^\']*\'|[^\s>]+)',
     'presentational_children_focusable': rb'<button\b|role\s*=',
     'orientation_lock': rb'<style\b|style\s*=',
@@ -93,6 +103,7 @@ _APLICA = {
     'iframe_taborder_excluded': rb'<iframe[^>]*tabindex\s*=\s*["\']?-\d',
     'scroll_region_unfocusable': rb'overflow(-[xy])?\s*:\s*(auto|scroll)',
     'contrast_enhanced_fail': rb'<html',
+    'text_clipped_zoom': rb'overflow(?:-x|-y)?\s*:\s*[a-z\s]*\b(hidden|clip)\b',
 }
 _POR_DEFECTO = rb'<html'
 
@@ -104,6 +115,97 @@ def _outcome(señales, disparadas, html_bytes):
                  for s in señales)
     return ('earl:passed', 'applicable, no violation') if aplica else \
            ('earl:inapplicable', 'construct absent')
+
+
+# reglas que SOLO se pueden decidir mirando el contenido: todas sus señales
+# son preguntas del oráculo (audit_html → questions), ningún hallazgo
+REGLAS_SEMIAUTO = {rid for señal, reglas in ACT_MAP.items() if señal in QUESTION_RULES
+                   for rid, _nombre in reglas}
+
+
+def _semiauto(señales):
+    return bool(señales) and all(s in QUESTION_RULES for s in señales)
+
+
+def _cargar_respuestas(ruta):
+    """Index verified records by URL and source hash, keeping distinct reviews."""
+    with open(ruta, encoding='utf-8') as f:
+        datos = json.load(f)
+    if isinstance(datos, list):
+        candidatos = datos
+    elif isinstance(datos, dict) and isinstance(datos.get('records'), list):
+        candidatos = datos['records']
+    elif isinstance(datos, dict):
+        candidatos = list(datos.values())
+    else:
+        candidatos = []
+    by_capture, rechazados = {}, []
+    for registro in candidatos:
+        if not isinstance(registro, dict) or registro.get('format') != ORACLE_FORMAT:
+            continue
+        capture = _capture_key(registro.get('subject'))
+        if not capture or verify_record(registro)['status'] != 'verified':
+            rechazados.append(registro.get('subject') or {})
+            continue
+        by_capture.setdefault(capture, {})[registro['sha256']] = registro
+    return by_capture, rechazados
+
+
+def _capture_key(subject):
+    if not isinstance(subject, dict) or subject.get('mode') != 'static':
+        return None
+    url, sha = subject.get('url'), subject.get('source_sha256')
+    if isinstance(url, str) and url and isinstance(sha, str) and re.fullmatch(r'[a-f0-9]{64}', sha):
+        return url, sha
+    return None
+
+
+def _rule_questions(questions, signals):
+    return [{k: v for k, v in q.items() if k != 'question'}
+            for q in questions if isinstance(q, dict) and q.get('signal') in signals]
+
+
+def _current_record(records, report, signals):
+    # El prompt se traduce; los datos observados y los identificadores no.
+    current_questions = _rule_questions(report['questions'], signals)
+    if not current_questions:
+        return None
+    candidates = records.get(_capture_key(report), {})
+    matches = [r for r in candidates.values()
+               if _rule_questions(r['questions'], signals) == current_questions]
+    return matches[0] if len(matches) == 1 else None
+
+
+def _outcome_oraculo(registro, señales, omitted=0):
+    """(outcome, info, mode) de un caso con registro del oráculo. Un solo
+    failed basta para earl:failed; earl:passed exige que todas las preguntas
+    de la regla pasaran; cualquier cantTell se arrastra."""
+    entradas = [r for r in (registro.get('results') or [])
+                if isinstance(r, dict) and r.get('signal') in señales]
+    if not entradas:
+        return 'earl:inapplicable', 'nothing to ask', 'earl:automatic'
+    resultados = {r.get('result') for r in entradas}
+    recorded_omissions = registro.get('questions_truncated')
+    omitted = max(omitted, recorded_omissions if type(recorded_omissions) is int else 0)
+    omitted = omitted if 'image_no_text' in señales else 0
+    outcome = ('earl:failed' if 'failed' in resultados
+               else 'earl:passed' if resultados == {'passed'} and not omitted else 'earl:cantTell')
+    info = '; '.join('[{}] {}'.format(r.get('result'),
+                                      r.get('observation') or r.get('reason'))
+                     for r in entradas)
+    if omitted:
+        info += f'; {omitted} image question(s) omitted'
+    return outcome, info, 'earl:semiAuto'
+
+
+def _outcome_preguntas(rep, señales):
+    """(outcome, info) sin respuestas: el motor preguntó → cantTell; no había
+    nada que preguntar → inapplicable. Nunca passed."""
+    preguntadas = sum(1 for q in (rep.get('questions') or [])
+                      if isinstance(q, dict) and q.get('signal') in señales)
+    if preguntadas:
+        return 'earl:cantTell', '{} question(s) asked, nobody answered'.format(preguntadas)
+    return 'earl:inapplicable', 'nothing to ask'
 
 
 def _declarados(principales):
@@ -208,7 +310,9 @@ NIVEL_ES = {'complete': 'completa', 'partial': 'parcial',
 # muestreo por glifos. Los casos de oj04fd enlazan su hoja de estilo con ruta
 # raíz (/WAI/content-assets/…): abiertos como file:// no la cargan y el único
 # caso que falla sale «passed» por error del banco, no del motor (29/11/2026).
-REGLAS_RENDERIZADAS = {'afw4f7', 'oj04fd', 'akn7bn', '0ssw9k', '09o5cg'}
+# 59br37 (texto recortado al 200 %) también se mide en este motor: reordena el
+# viewport a 640×512 dentro del mismo pase y lo restaura.
+REGLAS_RENDERIZADAS = {'afw4f7', 'oj04fd', 'akn7bn', '0ssw9k', '09o5cg', '59br37'}
 
 _RECURSO_EXTERNO = re.compile(
     r"(<(?:img|script|iframe|embed|audio|video|source|track|link)\b[^>]*?"
@@ -308,9 +412,28 @@ def main():
     ap.add_argument('--repo', default=CLON_DEFECTO,
                     help='clon local de w3c/wcag-act-rules (fuente por defecto)')
     ap.add_argument('--remote', action='store_true',
-                    help='leer los casos de w3.org (respaldo; lento y limitado)')
+                    help='leer los casos de w3.org; los que requieren navegador quedan sin probar')
     ap.add_argument('--limit', type=int, default=0, help='solo N casos (humo)')
+    ap.add_argument('--answers', help='JSON con registros a11y-oracle/1 del oráculo: los que '
+                    'verifican mueven los casos de las reglas semiautomáticas a '
+                    'earl:passed/earl:failed (mode earl:semiAuto, observación en result.info); '
+                    'el informe se escribe con sufijo -semiauto')
+    ap.add_argument('--out-dir', help='directorio de salida (por defecto docs/)')
     a = ap.parse_args()
+
+    sufijo = '-semiauto' if a.answers else ''
+    carpeta = a.out_dir or os.path.join(AQUI, 'docs')
+    respuestas, rechazados = {}, []
+    if a.answers:
+        try:
+            respuestas, rechazados = _cargar_respuestas(a.answers)
+        except (OSError, ValueError) as e:
+            print(f'error: no se pudo leer --answers: {e}', flush=True)
+            return 2
+        print(f'registros del oráculo: {len(respuestas)} capturas · '
+              f'{len(rechazados)} rechazados por no verificar', flush=True)
+    semi_stats = defaultdict(int)         # casos answered / asked / no_question
+    semi_con_respuesta = set()            # reglas con al menos un caso respondido
 
     # ── casos: del clon si existe, si no del JSON ya cacheado/solo remoto ──
     tc_clon = os.path.join(a.repo, 'content-assets', 'wcag-act-rules', 'testcases.json')
@@ -353,10 +476,10 @@ def main():
     _dom_disponible = True
     servidor = None
     try:
-        from a11y_toolkit.a11ydom import audit_dom_url  # noqa: F401
+        import playwright.sync_api  # noqa: F401
     except ImportError:
         _dom_disponible = False
-        print('⚠ sin Playwright: las reglas renderizadas se quedan en estático', flush=True)
+        print('⚠ sin Playwright: los casos renderizados quedan sin probar', flush=True)
     if _dom_disponible and not a.remote and any(c['ruleId'] in REGLAS_RENDERIZADAS
                                                 for c in nuestros):
         servidor = _ServidorClon(a.repo)
@@ -373,19 +496,20 @@ def main():
             html = _html_de(c)
             ruta_local = os.path.abspath(os.path.join(a.repo, 'content-assets',
                                                       'wcag-act-rules', c['relativePath']))
-            if c['ruleId'] in REGLAS_RENDERIZADAS and servidor \
-                    and os.path.exists(ruta_local):
+            if c['ruleId'] in REGLAS_RENDERIZADAS:
+                if not servidor or not os.path.exists(ruta_local):
+                    raise ValueError('rendered case requires a local clone and Playwright')
                 # motor renderizado con el caso servido en 127.0.0.1
                 from a11y_toolkit.a11ydom import audit_dom_url
                 rep = audit_dom_url(servidor.url(c['relativePath']), timeout=25, lang='en')
-                disparadas = {f.get('signal') for f in rep.get('findings', [])}
-                # los hallazgos de nivel AAA van aparte (no penalizan la nota)
-                disparadas |= {f.get('signal') for f in rep.get('aaa', [])}
-                html = open(ruta_local, 'rb').read()
             else:
                 rep = audit_html(html.decode('utf-8', 'replace'),
                                  url=c['url'], lang='en')
-                disparadas = {f.get('signal') for f in rep.get('findings', [])}
+            _pages, failure = completed_report_pages(rep)
+            if failure:
+                raise ValueError(failure['error'])
+            disparadas = {f.get('signal') for f in rep['findings']}
+            disparadas.update(f.get('signal') for f in rep.get('aaa', []))
         except Exception as e:  # noqa: BLE001
             errores.append({'testcase': c['testcaseId'], 'error': str(e)})
             # un caso que no se pudo correr se declara sin probar: nunca cuenta
@@ -394,18 +518,35 @@ def main():
                                             'approved': bool(c.get('approved'))})
             grafo.append({'@type': 'TestSubject', 'source': c['url'], 'assertions': [{
                 '@type': 'Assertion', 'mode': 'earl:automatic',
-                'result': {'@type': 'TestResult', 'outcome': 'earl:untested'},
+                'result': {'@type': 'TestResult', 'outcome': 'earl:untested', 'info': str(e)},
                 'test': prueba}]})
             continue
-        outcome, _pk = _outcome(señales, disparadas, html)
+        info, modo = None, 'earl:automatic'
+        if _semiauto(señales):
+            registro = _current_record(respuestas, rep, señales)
+            if registro:
+                outcome, info, modo = _outcome_oraculo(
+                    registro, señales, omitted=rep.get('questions_truncated', 0))
+            else:
+                outcome, info = _outcome_preguntas(rep, señales)
+            if modo == 'earl:semiAuto':
+                semi_stats['answered'] += 1
+                semi_con_respuesta.add(c['ruleId'])
+            else:
+                semi_stats['asked' if outcome == 'earl:cantTell' else 'no_question'] += 1
+        else:
+            outcome, _pk = _outcome(señales, disparadas, html)
         consist[c['ruleId']][f'{esperado}→{outcome}'] += 1
         resultados[c['ruleId']].append(
             {'expected': c['expected'], 'outcomes': [outcome.replace('earl:', '')],
              'approved': bool(c.get('approved'))})
+        resultado = {'@type': 'TestResult', 'outcome': outcome}
+        if info:
+            resultado['info'] = info
         aserciones = [{
             '@type': 'Assertion',
-            'mode': 'earl:automatic',
-            'result': {'@type': 'TestResult', 'outcome': outcome},
+            'mode': modo,
+            'result': resultado,
             'test': prueba,
         }]
         grafo.append({'@type': 'TestSubject', 'source': c['url'],
@@ -430,9 +571,13 @@ def main():
             'release': {'@type': 'Version', 'revision': _version()},
         }] + grafo,
     }
-    with open(OUT_JSON, 'w', encoding='utf-8') as f:
+    os.makedirs(carpeta, exist_ok=True)
+    out_json = os.path.join(carpeta, f'act-implementation-report{sufijo}.json')
+    out_sum = os.path.join(carpeta, f'act-report-summary{sufijo}.md')
+    out_map = os.path.join(carpeta, f'act-implementation-mapping{sufijo}.json')
+    with open(out_json, 'w', encoding='utf-8') as f:
         json.dump(informe, f, ensure_ascii=False, indent=1)
-    print(f'informe: {OUT_JSON} ({len(grafo)} sujetos)', flush=True)
+    print(f'informe: {out_json} ({len(grafo)} sujetos)', flush=True)
 
     # ── nivel por regla con el algoritmo del W3C (act-tools, getConsistency) ──
     nivel, declarado_por = {}, {}
@@ -472,21 +617,34 @@ def main():
               'completa (ningún falso positivo ni negativo, todo probado y los criterios '
               'declarados), parcial, incoherente o sin probar. El estado de la regla '
               '(aprobada, propuesta, retirada) es el del clon.', '']
+    semis = sorted(rid for rid in nivel if rid in REGLAS_SEMIAUTO)
+    if semis:
+        lineas += [f'Reglas semiautomáticas ({", ".join(semis)}): exigen juzgar el '
+                   'contenido. El motor pregunta (questions del informe estático) y una '
+                   'persona o un agente responde con evidencia (a11y_oracle, registro '
+                   'sellado a11y-oracle/1). Sin respuestas sus casos salen earl:cantTell '
+                   'si preguntó y earl:inapplicable si no había nada que preguntar; nunca '
+                   'earl:passed por sí solas. El W3C no ha dicho si acepta respuestas de '
+                   'un agente con visión.', '']
     marca_de = {'complete': '✓', 'partial': '◐', 'inconsistent': '✗', 'untested': '○'}
     for rid in sorted(nivel):
         detalle = '; '.join(f'{k}: {v}' for k, v in sorted(consist[rid].items()))
-        lineas.append(f'- {marca_de[nivel[rid]]} `{rid}` ({estado(rid)}): '
-                      f'{NIVEL_ES[nivel[rid]]}; declara '
+        lineas.append(f'- {marca_de[nivel[rid]]} `{rid}` ({estado(rid)}'
+                      + ('; semiautomática: el motor pregunta, alguien responde'
+                         if rid in REGLAS_SEMIAUTO else '')
+                      + f'): {NIVEL_ES[nivel[rid]]}; declara '
                       f'{", ".join(declarado_por[rid]) or "ningún criterio"} · {detalle}')
     # cifras globales derivadas del informe: README y llms.txt las leen de
     # aquí, nunca tecleadas (lección 2026-11-29: la línea del 134/134 vivía
     # solo a mano y el informe llevaba 12 versiones sin regenerarse)
-    total = fallos_esp = fallos_det = exactas = 0
+    total = fallos_esp = fallos_det = exactas = applicability = 0
     for d in consist.values():
         for clave, n in d.items():
             esperado, obtenido = [x.replace('earl:', '') for x in clave.split('→')]
             total += n
             exactas += n if esperado == obtenido else 0
+            if {esperado, obtenido} == {'passed', 'inapplicable'}:
+                applicability += n
             if esperado == 'failed':
                 fallos_esp += n
                 fallos_det += n if obtenido == 'failed' else 0
@@ -496,40 +654,52 @@ def main():
                 f'{r["inconsistent"]} incoherentes, de {r["total"]}')
 
     sin_implementar = apr['total'] - apr['mapeadas']
+    rejected_count = len(rechazados)
     lineas += ['',
                f'**Reglas aprobadas del W3C: {frase(apr)}**'
                + (f' ({sin_implementar} sin implementar)' if sin_implementar else ''),
                f'**Reglas propuestas: {frase(pro)}**',
                f'**Fallos esperados detectados: {fallos_det}/{fallos_esp}**'
                + (' (ninguno perdido)' if fallos_det == fallos_esp else ' (hay fallos perdidos)'),
-               f'**Coincidencia exacta de outcome: {exactas}/{total} ({pct}%)**: el resto son '
-               'pasos entre passed e inapplicable (límites de aplicabilidad), que la '
-               'consistencia ACT no cuenta como fallo.',
-               f'Generado el {time.strftime("%Y-%m-%d")} contra w3c/wcag-act-rules '
+               f'**Coincidencia exacta de outcome: {exactas}/{total} ({pct}%)**. '
+               f'De las {total - exactas} discrepancias, {applicability} son cambios entre '
+               f'passed e inapplicable y {total - exactas - applicability} tienen otros resultados.']
+    if semis:
+        lineas.append(f'**Casos de reglas semiautomáticas: {semi_stats["answered"]} con respuesta '
+                      f'verificada del oráculo (earl:semiAuto), {semi_stats["asked"]} preguntados '
+                      f'sin respuesta (earl:cantTell), {semi_stats["no_question"]} sin pregunta '
+                      f'(earl:inapplicable)'
+                      + (f'; {rejected_count} registros rechazados por no verificar' if rejected_count else '')
+                      + '**')
+    lineas += [f'Generado el {time.strftime("%Y-%m-%d")} contra w3c/wcag-act-rules '
                f'{_commit_clon(a.repo)}.',
                '', 'Datos aportados por el proveedor; el W3C no los verifica',
                'ni respalda (alcance del listado oficial).', '']
-    with open(OUT_SUM, 'w', encoding='utf-8') as f:
+    with open(out_sum, 'w', encoding='utf-8') as f:
         f.write('\n'.join(lineas))
     # mapa procedimiento → regla ACT: lo que pide el W3C para inscribir una
-    # implementación (content/report/mapping.md)
-    with open(OUT_MAP, 'w', encoding='utf-8') as f:
+    # implementación (content/report/mapping.md). Las reglas semiautomáticas
+    # con casos respondidos se declaran semiAuto: la máquina pregunta, alguien
+    # responde, y el registro sellado es la evidencia
+    with open(out_map, 'w', encoding='utf-8') as f:
         json.dump({
             'name': 'a11y-toolkit', 'version': _version(),
-            'report': 'docs/act-implementation-report.json',
+            'report': f'docs/act-implementation-report{sufijo}.json',
             'actRuleMapping': [
                 {'ruleId': rid, 'ruleName': nombres.get(rid, ''),
                  'ruleState': estado(rid),
                  'procedureName': ', '.join(REGLA_SEÑALES[rid]),
-                 'mode': 'automatic',
+                 'mode': 'semiAuto' if rid in semi_con_respuesta else 'automatic',
                  'failedAccessibilityRequirements': declarado_por[rid],
                  'consistency': nivel[rid]}
                 for rid in sorted(nivel)],
         }, f, ensure_ascii=False, indent=1)
-    print(f'resumen: {OUT_SUM} · aprobadas: {frase(apr)}', flush=True)
+    print(f'resumen: {out_sum} · aprobadas: {frase(apr)}', flush=True)
     if errores:
         print(f'⚠ {len(errores)} casos con error (ver JSON/consola)', flush=True)
+        return 1
+    return 0
 
 
 if __name__ == '__main__':
-    main()
+    sys.exit(main())

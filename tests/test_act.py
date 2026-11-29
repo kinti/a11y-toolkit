@@ -15,7 +15,9 @@ from a11y_toolkit.a11ydom import _TD  # noqa: E402
 #    p. ej. afw4f7 incluye una 'w': los ids ACT no son hexadecimales) y toda
 #    señal existe en algún catálogo
 for signal, rules in ACT_MAP.items():
-    assert signal in _TS['es'] or signal in _TD['es'], f'señal huérfana: {signal}'
+    # las señales que solo preguntan llevan <señal>_nota, no _rem: no son hallazgos
+    assert signal in _TS['es'] or f'{signal}_nota' in _TS['es'] or signal in _TD['es'], \
+        f'señal huérfana: {signal}'
     for rid, name in rules:
         assert re.fullmatch(r'[0-9a-z]{6}', rid), f'id no canónico: {rid}'
         assert name and not name.endswith('.')

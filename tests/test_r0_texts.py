@@ -203,7 +203,8 @@ for _lg in ('en', 'es'):
 assert 'focus-indicator contrast computed' not in _EFFORT['1.4.11'][1]
 assert _EFFORT['1.4.11'][1].startswith('no automated signal') and _EFFORT['1.4.11'][0] == 'MED'
 # 1.4.5: solo la heuristica de alt largo; nada de imagenes dentro de encabezados
-assert criterion('1.4.5')['toolkit_signals'] == ['images_of_text']
+# image_no_text solo pregunta: su resultado lo da el oráculo; images_of_text sigue siendo el único hallazgo de 1.4.5
+assert criterion('1.4.5')['toolkit_signals'] == ['image_no_text', 'images_of_text']
 for _lg, _viejo in (('en', 'images inside headings'), ('es', 'imágenes dentro de encabezados')):
     _how = criterion('1.4.5', _lg)['how_to_check']
     assert '120' in _how and _viejo not in _how, _how

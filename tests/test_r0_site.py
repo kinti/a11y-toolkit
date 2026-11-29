@@ -205,3 +205,19 @@ print('idiomas: en sin español y es sin inglés en los tres hallazgos; ejemplos
 
 print('test_r0_site.py OK — 3.2.3 y 3.2.6 por mecanismo de navegación, ayuda por orden, '
       'enlace de búsqueda como vía, textos en el catálogo')
+
+# Del enlace a la búsqueda solo cuenta una ruta
+# RELATIVA A LA RAÍZ del propio sitio; un buscador externo no es vía de aquí.
+def _tiene_buscador(enlaces):
+    from a11y_toolkit.a11yaudit import _Auditor
+    p = _Auditor()
+    p.feed('<html><body><nav>' + ''.join(f'<a href="{h}">x</a>' for h in enlaces) + '</nav></body></html>')
+    p.close()
+    return p.has_search
+
+
+assert _tiene_buscador(['/buscar', '/precios']), 'un enlace interno a /buscar es vía de búsqueda'
+assert _tiene_buscador(['/es/buscar?q=a']), 'con ruta y consulta también'
+assert not _tiene_buscador(['https://www.boe.es/buscar/act.php']), 'un buscador EXTERNO no es vía del sitio'
+assert not _tiene_buscador(['//otro.es/buscar']), 'ni uno con protocolo relativo'
+print('29-nov: enlace a la búsqueda solo interno ✓')

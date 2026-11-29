@@ -47,7 +47,11 @@ Tools:
                                                   Working Draft outcomes (no score)
   - a11y_route(goal, lang?)                     the router: goal → ordered tools (start here)
   - a11y_scope(reports, standard?, …)           applicability scope: machine proposes,
-                                                 human confirms (EN 301 549 clauses)
+                                                  human confirms (EN 301 549 clauses)
+  - a11y_oracle(report, answers, lang?)        semi-automatic oracle: the engine asks
+                                                  (report.questions), someone answers with
+                                                  evidence → sealed a11y-oracle/1 record
+
 
 Prompts: audit-page, fix-contrast, pre-deploy-check, declaration-eaa,
          blindfold-task.
@@ -91,13 +95,14 @@ from .a11ydom import contrast_dom as contrast_dom_fn  # noqa: E402
 from .a11ywcag3 import preview as wcag3_preview_fn  # noqa: E402
 from .a11yroute import route as route_fn  # noqa: E402
 from .a11yscope import build_scope as scope_fn  # noqa: E402
+from .a11yoracle import oracle as oracle_fn  # noqa: E402
 
 try:
     from .arialive_js import ARIALIVE_JS  # installed as a module (pip)
 except ImportError:
     ARIALIVE_JS = None  # repo checkout: read the file
 
-VERSION = '5.37.0'
+VERSION = '5.38.0'
 
 # Params renombrados a inglés en 5.11.0; se aceptan los nombres previos.
 PARAM_ALIASES = {
@@ -130,7 +135,10 @@ INSTRUCTIONS = (
     'Automation covers about one third of WCAG: pair audits with the manual checklist '
     'in the audit-page prompt (keyboard, screen reader, zoom). '
     'The evidence pack (a11y_evidence) is vendor-neutral and locally verifiable '
-    '(hashes, criteria matrix, effort classes).'
+    '(hashes, criteria matrix, effort classes). '
+    'a11y_oracle records, with its evidence, the answers to the questions a static '
+    'report asks (what only a person or an agent with vision can judge); the record '
+    'never enters the score.'
 )
 
 TOOLS = [
@@ -832,6 +840,32 @@ TOOLS = [
             'lang': {'type': 'string', 'enum': ['es', 'en'], 'description': 'Output language (en default)'},
         }},
     },
+    {
+        'name': 'a11y_oracle',
+        'description': ('Semi-automatic oracle: the engine asks, someone answers with '
+                        'evidence. Takes an audit report with `questions` (the three '
+                        'approved ACT rules no automatic engine can decide because they '
+                        'require judging the content: qt1vmo image name is descriptive, '
+                        'c4a8a4 page title is descriptive, 0va7u6 images contain no '
+                        'text) plus `answers` [{question_id, answer yes|no, observation}] '
+                        'and returns the sealed a11y-oracle/1 record. A result is passed '
+                        'or failed ONLY when the answer cites a question_id of the report '
+                        'and brings an observation of its own (a repeat of the accessible '
+                        'name does not count); anything else is cantTell. An answer '
+                        'carrying an `expected` key is rejected (it would come from the '
+                        'official test-case file). The record is evidence under a seal: it '
+                        'never decides alone, never signs conformance and never enters the '
+                        'score. Verify it with a11yoracle.verify_record (Python). '
+                        'ACT import matches the current URL, HTML hash and rule questions. '
+                        'An omitted image question keeps the case inconclusive unless a '
+                        'reviewed image already fails.'),
+        'inputSchema': {'type': 'object', 'properties': {
+            'report': {'type': 'object', 'description': 'audit report object carrying a questions list (from a11y_audit_url on HTML: the static pass asks, the rendered pass does not)'},
+            'answers': {'type': 'array', 'items': {'type': 'object'}, 'description': 'one entry per question: {question_id (from the report), answer: yes|no, observation: what you saw that justifies it}; an answer carrying an expected key is rejected'},
+            'answered_by': {'type': 'string', 'description': 'who looked at the content and answered: human (default), agent (an agent with vision must say so) or a name'},
+            'lang': {'type': 'string', 'enum': ['en', 'es'], 'description': 'output language'},
+        }, 'required': ['report']},
+    },
 ]
 
 _PROMPTS = [
@@ -1143,6 +1177,7 @@ _ROUTING = {
  'a11y_criterion': 'Knowledge lookup; does not fetch or audit anything — includes the official Understanding WCAG 2.2 link for the criterion.',
  'a11y_evidence': 'The tier-3 handoff object; feed it every audit report you have.',
  'a11y_scope': 'The applicability layer before conformance: run after the audits, confirm the machine proposals via answers, then feed the scope here — a11y_evidence/vpat/openacr turn confirmed exclusions into not-applicable with their reason.',
+ 'a11y_oracle': 'Run after a static audit that came back with questions; answer only what you actually looked at (the image, the page). The record is sealed evidence of who answered and what they saw: verify it with a11yoracle.verify_record, feed it to scripts/act_report.py --answers, and never read it as a score or a conformance claim.',
  'a11y_aria_live_snippet': 'Diagnostics aid to inject in a browser; not an audit by itself.',
  'a11y_generate_declaration': 'Legal statement generator; drive inaccessible_content from audit findings and a11y_evidence.',
  'a11y_generate_vpat': 'The US/ADA counterpart of a11y_generate_declaration; feed it the a11y_evidence pack — levels stay Not Evaluated until a qualified human sets them.',
@@ -1197,6 +1232,7 @@ _ANN = {
     'a11y_wcag3_preview':    ('WCAG 3 draft preview (no score)', True, False),
     'a11y_route':            ('Tool router (goal or page to steps)', True, True),
     'a11y_scope':            ('Applicability scope (semi-automatic)', True, False),
+    'a11y_oracle':           ('Oracle record (engine asks, someone answers)', True, False),
     # (5ª pasada) el scroll declaraba readOnlyHint=true mientras clicaba por
     # subcadena; ahora pasivo por defecto y la prueba activa exige control
     # explícito — la anotación dice la verdad: PUEDE actuar cuando se le pide
@@ -1239,9 +1275,11 @@ _RETURNS = {
     'a11y_wcag3_preview': 'Returns JSON: {mode, draft, disclaimer, mapping_note, no_equivalent_note, no_score, conformance_model, outcomes [{outcome, draft_url, findings, severity, signals, criteria_22}], no_equivalent [{criterion_22, criterion_name, findings, severity, signals}], counts, unmapped} — never a score.',
     'a11y_route': 'Returns JSON: {route, steps [{step, tool, why}], alternates, prompts, cli, note} — the ordered tool sequence for the goal. Diagnosis mode (url/html passed): {mode: diagnose, vitals {score, summary, signals}, symptoms [{symptom, evidence}], steps [...], guarantee} — evidence orders the exams, severity breaks ties.',
     'a11y_scope': 'Returns JSON: {format: a11y-scope/1, standard, target, criteria [{criterion, level, status, clause?, evidence?, reason?}], counters, en301549_families?, sha256} — statuses in-scope|proposed-excluded|excluded; only human-confirmed exclusions count downstream.',
+    'a11y_oracle': 'Returns JSON: {format: a11y-oracle/1, mode: semiAuto, answered_by, subject, questions, questions_truncated? (omitted image questions), answers, results [{question_id, rule, criterion, signal, selector, result passed|failed|cantTell, reason, answer, observation, mode, answered_by, question}], summary {passed, failed, cantTell}, rejected_answers, unmatched_answers, note, sha256}.',
 }
 _USAGE = {
     'a11y_forms': 'Use on test/staging forms, or forms you own: invalid data is REALLY submitted. Do not run against production forms that trigger real emails, orders or leads.',
+    'a11y_oracle': 'A result is passed or failed only for an answer that cites a question_id of the report and brings its own observation; an answer carrying an expected key is rejected, and an unanswered question stays cantTell. Say agent in answered_by when an agent with vision looked at the content: the W3C has not said whether it accepts such answers.',
     'a11y_ledger': 'record after every audit run; gaps before planning the next pass. The ledger file accumulates across runs — give each project its own ledger_path.',
     'a11y_keyboard': 'Run on pages with modals, dialogs or embedded apps; a plain content page has nothing to trap.',
     'a11y_reflow': 'Run once per template, not per page: fixed-width layouts are a property of the template.',
@@ -1455,6 +1493,13 @@ def invoke(name, args):
                                      answers=args.get('answers'),
                                      targets=args.get('targets'),
                                      lang=args.get('lang', 'en')))
+        except Exception as e:  # noqa: BLE001
+            return {'content': [{'type': 'text', 'text': f'error: {e}'}], 'isError': True}
+    if name == 'a11y_oracle':
+        try:
+            return _content(oracle_fn(args['report'], args.get('answers') or [],
+                                      lang=args.get('lang', 'en'),
+                                      answered_by=args.get('answered_by', 'human')))
         except Exception as e:  # noqa: BLE001
             return {'content': [{'type': 'text', 'text': f'error: {e}'}], 'isError': True}
     if name == 'a11y_autofix':

@@ -48,6 +48,7 @@ ACT_MAP = {
     'role_unknown': [('674b10', 'Role attribute has valid value')],
     'aria_attr_unknown': [('5f99a7', 'ARIA attribute is defined in WAI-ARIA')],
     'role_required_attr': [('4e8ab6', 'Element with role attribute has required states and properties')],
+    'aria_attr_not_permitted': [('5c01ea', 'ARIA state or property is permitted')],
     'decorative_exposed': [('46ca7f', 'Element marked as decorative is not exposed')],
     'presentational_children_focusable': [('307n5z', 'Element with presentational children has no focusable content')],
     'orientation_lock': [('b33eff', 'Orientation of the page is not restricted using CSS transforms')],
@@ -55,6 +56,12 @@ ACT_MAP = {
     'lang_invalid': [('bf051a', 'HTML page lang attribute has valid language tag')],
     'element_lang_invalid': [('de46e4', 'Element with lang attribute has valid language tag')],
     'title_missing': [('2779a5', 'HTML page has non-empty title')],
+    # semiautomáticas: exigen juzgar el contenido. No son hallazgos: el motor
+    # pregunta (informe['questions']) y una persona o un agente responde con
+    # evidencia (a11yoracle); por eso su texto vive en <señal>_nota, sin _rem
+    'alt_descriptive': [('qt1vmo', 'Image accessible name is descriptive')],
+    'title_descriptive': [('c4a8a4', 'HTML page title is descriptive')],
+    'image_no_text': [('0va7u6', 'HTML images contain no text')],
     'meta_refresh': [('bc659a', 'Meta element has no refresh delay'),
                      ('bisz58', 'Meta element has no refresh delay (no exception)')],
     'meta_refresh_long': [('bisz58', 'Meta element has no refresh delay (no exception)')],
@@ -67,6 +74,7 @@ ACT_MAP = {
     'contrast_fail': [('afw4f7', 'Text has minimum contrast'), ('09o5cg', 'Text has enhanced contrast')],
     'contrast_image_fail': [('afw4f7', 'Text has minimum contrast'), ('09o5cg', 'Text has enhanced contrast')],
     'contrast_enhanced_fail': [('09o5cg', 'Text has enhanced contrast')],
+    'text_clipped_zoom': [('59br37', 'Zoomed text node is not clipped with CSS overflow')],
 }
 
 # Reglas con estado "proposed" (no aún publicadas por el AG WG) en el canónico
@@ -74,7 +82,7 @@ ACT_MAP = {
 # 4ce3d61b). Se citan con su estado, nunca como publicadas: la honestidad del
 # toolkit incluye la del ecosistema que cita. Las propuestas viven bajo
 # /proposed/; una retirada se cita como tal, nunca como propuesta vigente.
-ACT_PROPOSED = {'2ee8b8', '3e12e1', 'cae760', 'ffd0e9'}
+ACT_PROPOSED = {'2ee8b8', '3e12e1', 'cae760', 'ffd0e9', '59br37', '5c01ea'}
 ACT_RETIRED = {'3ea0c8'}
 
 _ACT_URL = 'https://www.w3.org/WAI/standards-guidelines/act/rules/{rid}/'
@@ -106,11 +114,20 @@ ACT_NOTES = {
     'autocomplete_invalid': ('the ACT rule validates the attribute value; the toolkit '
                              'implements the WHATWG modifier grammar and flags invalid values'),
     'no_bypass': 'toolkit signal is a bypass-mechanism heuristic (skip link/main); the ACT rule verifies the technique',
+    'aria_attr_not_permitted': ('narrower than ACT 5c01ea: only aria-sort and aria-orientation are checked, every '
+                                'other state or property is left unchecked; elements whose implicit role depends '
+                                'on the context (th, td, section, most input types) and an explicit '
+                                'role="none"/"presentation" are never flagged'),
     'img_no_alt': 'svg elements with an explicit graphics-document/graphics-symbol role share the signal (7d6734); an svg without role is not flagged',
     'headers_attr_bad': ('stricter than ACT a25f45: every headers token must point to a th or a cell with a '
                          'columnheader/rowheader role in the same table, not to any cell'),
     'meta_refresh_long': ('delays over 20 hours are exempt under bc659a (2.2.1) and flagged low only '
                           'because bisz58 has no such exception (2.2.4 / 3.2.5, AAA)'),
+    'text_clipped_zoom': ('stricter than ACT 59br37: only text lines PARTIALLY cut by an overflow '
+                          'hidden/clip box are reported (a line entirely outside the box is hidden '
+                          'content, e.g. an off-view carousel slide); the viewport (html/body overflow) '
+                          'is not a clipping box, and a vertical cut is clean when it falls on a line '
+                          'boundary (the rule only exempts boxes no taller than one line)'),
 }
 
 _EARL_CTX = {

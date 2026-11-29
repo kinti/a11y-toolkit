@@ -1026,6 +1026,72 @@ def _implicit_role(tag, attrs):
     return _IMPLICIT_ROLE.get(tag)
 
 
+# ── ACT 5c01ea: estado o propiedad ARIA permitido en el rol del elemento ──────
+# Regla PROPUESTA. Solo se miran los atributos de esta tabla: el resto de estados
+# y propiedades no globales queda sin comprobar (no se acusa). Los globales
+# (_ARIA_GLOBAL) los admite cualquier rol. aria-sort: WAI-ARIA 1.2 lo limita a
+# columnheader y rowheader. aria-orientation: los roles que lo listan 1.2
+# (scrollbar, select, separator, slider, tablist, tree) más los que añade 1.3 y
+# la tabla del motor de referencia (combobox, listbox, menu, menubar, radiogroup,
+# toolbar, treegrid) — se cita la UNIÓN para no acusar un uso que alguna de las
+# dos versiones permite. El valor del atributo no se mira: la regla no lo valora.
+_ARIA_ATTR_ROLES = {
+    'aria-sort': frozenset(('columnheader', 'rowheader')),
+    'aria-orientation': frozenset(('combobox', 'listbox', 'menu', 'menubar', 'radiogroup',
+                                   'scrollbar', 'select', 'separator', 'slider', 'tablist',
+                                   'toolbar', 'tree', 'treegrid')),
+}
+# Elementos SIN rol implícito (HTML-AAM 3.5): solo admiten estados y propiedades
+# globales. Quedan fuera, y nunca se acusan, los que dependen del contexto
+# (section, aside, header, footer, form, td, th, menu), los SVG, los custom
+# elements y cualquier etiqueta que no esté en una de las dos tablas.
+_HTML_NO_ROLE = frozenset('''div span p audio video canvas embed iframe object label figcaption
+    blockquote pre dl address small b i em strong u s mark abbr cite q code kbd samp var sub
+    sup br wbr time data hgroup center font big tt ins del bdi bdo nobr caption'''.split())
+# Rol implícito FIJO, fuera de _IMPLICIT_ROLE (la tabla de las reglas de roles)
+_IMPLICIT_ROLE_FIXED = {'article': 'article', 'nav': 'navigation', 'main': 'main',
+                        'ul': 'list', 'ol': 'list', 'li': 'listitem', 'table': 'table',
+                        'dialog': 'dialog', 'fieldset': 'group', 'details': 'group',
+                        'textarea': 'textbox', 'optgroup': 'group', 'output': 'status',
+                        'search': 'search', 'figure': 'figure'}
+
+
+def _attr_not_permitted(tag, attrs):
+    """Atributo de _ARIA_ATTR_ROLES que el rol semántico del elemento no admite
+    (ACT 5c01ea): (atributo, rol explícito o None). None si lo admite o si el rol no
+    se sabe con certeza: rol explícito none/presentation (resolución de conflictos
+    de roles) o de otro módulo, un role sin ningún token válido, o un rol implícito
+    que depende del contexto."""
+    hits = [attr for attr in _ARIA_ATTR_ROLES if attr in attrs]
+    if not hits:
+        return None
+    explicit = _explicit_role(attrs)
+    if explicit is not None:
+        if explicit not in _ROLES_ARIA or explicit in ('none', 'presentation'):
+            return None
+        role = explicit
+    elif (attrs.get('role') or '').strip():
+        return None        # role="foo": ningún token válido, no se sabe qué aplica el agente
+    elif tag == 'img' and 'alt' in attrs and not (attrs.get('alt') or '').strip():
+        return None        # decorativo: fuera del árbol de accesibilidad
+    elif tag in ('a', 'area'):
+        role = 'link' if (attrs.get('href') or '').strip() else None
+    elif tag in _IMPLICIT_ROLE_FIXED:
+        role = _IMPLICIT_ROLE_FIXED[tag]
+    elif tag in _HTML_NO_ROLE:
+        role = None
+    elif tag in _IMPLICIT_ROLE or tag in ('input', 'select'):
+        role = _implicit_role(tag, attrs)
+        if role is None:
+            return None    # input de un tipo sin rol en la tabla: no se sabe
+    else:
+        return None
+    for attr in hits:
+        if role not in _ARIA_ATTR_ROLES[attr]:
+            return attr, explicit
+    return None
+
+
 def _tabindex_value(attrs):
     """Valor de tabindex según las reglas de parseo de enteros del HTML; None si
     falta el atributo o no parsea."""
@@ -1592,6 +1658,13 @@ _IMPLICIT_PARENT = {'list': ('ul', 'ol'), 'menu': ('menu',)}
 _OWN_GROUP_ROLE = {'treeitem'}
 _IMPLICIT_CONTEXT = {tag: role for role, tags in _IMPLICIT_PARENT.items() for tag in tags}
 _HTML_UNSIGNED_INTEGER = re.compile(r'[\t\n\f\r ]*\+?([0-9]+)')
+# Roles con contexto requerido que un <script> mete en una RAÍZ SOMBRA: lo que
+# recibe `raiz.innerHTML = '…'` es hijo del anfitrión en el flat tree, y el
+# anfitrión solo se sabe si el script lo busca por su id. Con cualquier otra
+# forma de inyectar no se sabe a qué árbol llega: no se acusa (ACT ff89c9).
+_RE_SHADOW_ROOT = re.compile(r'\b(\w+)\s*=\s*(\w+)\.attachShadow\s*\(')
+_RE_RUNTIME_ROLE = re.compile(r'''\.setAttribute\s*\(\s*["']role["']|\.role\s*=[^=]''')
+_RE_ROLE_MARKUP = re.compile(r'''\brole\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+))''', re.I)
 
 
 def _implicit_context(tag, attrs):
@@ -1604,13 +1677,54 @@ def _implicit_context(tag, attrs):
     return _IMPLICIT_CONTEXT.get(tag)
 
 
+def _shadow_injected_roles(script):
+    """[(id del anfitrión, roles con contexto requerido)] que un <script> inyecta
+    en una raíz sombra, cuando el anfitrión se resuelve por su id estático."""
+    if 'attachShadow' not in script or 'innerHTML' not in script:
+        return []
+    if _RE_RUNTIME_ROLE.search(script):
+        return []     # un rol puesto en ejecución cambia el árbol: no se sabe
+    out = []
+    for root, host in _RE_SHADOW_ROOT.findall(script):
+        m = re.search(r'\b%s\s*=\s*document\s*\.\s*(?:querySelector|getElementById)'
+                      r'\s*\(\s*["\']#?([\w-]+)["\']' % re.escape(host), script)
+        if not m:
+            continue
+        roles = []
+        for literal in re.finditer(re.escape(root) + r'\s*\.\s*innerHTML\s*=\s*'
+                                   r'(["\'`])(.*?)\1', script, re.S):
+            for _q1, _q2, _q3 in _RE_ROLE_MARKUP.findall(literal.group(2)):
+                role = _explicit_role({'role': _q1 or _q2 or _q3 or ''})
+                if role in _ROLE_PARENTS and role not in roles:
+                    roles.append(role)
+        if roles:
+            out.append((m.group(1), roles))
+    return out
+
+
 class _RoleContext:
-    __slots__ = ('role', 'element_id', 'parent')
+    __slots__ = ('role', 'element_id', 'parent', 'opaque')
 
     def __init__(self, role, element_id, parent):
         self.role = role
         self.element_id = element_id
         self.parent = parent
+        # nodo con rol PROPIO en el árbol de accesibilidad (los hijos son hijos
+        # suyos, no del ancestro); False en los transparentes (ACT ff89c9)
+        self.opaque = bool(role) and role not in ('none', 'presentation')
+
+
+def _ctx_opaque(tag, a, role):
+    """¿El elemento es un nodo con rol propio en el árbol de accesibilidad? Lo es
+    quien tiene un rol explícito que no es none/presentation; quien se marca como
+    decorativo pero lleva un aria-* global o tabindex (la resolución de conflictos
+    de roles le devuelve el implícito); y el genérico que el agente expone porque
+    carga atributos (un div aria-live entre una lista y su listitem rompe la
+    relación). Un div desnudo no se expone: es transparente y no se acusa."""
+    if role:
+        if role not in ('none', 'presentation'):
+            return True
+    return any(k in _ARIA_GLOBAL for k in a) or _tabindex_value(a) is not None
 
 # encabezados cortos legítimos (acrónimos y términos técnicos): «FAQ», «API»…
 _SHORT_HEADINGS = {'FAQ', 'API', 'CSS', 'SVG', 'APP', 'MAP', 'EN', 'DE', 'ES', 'PT', 'FR',
@@ -2033,6 +2147,7 @@ class _Auditor(HTMLParser):
         self.inputs_image = []   # (attrs, hidden)
         self.iframes_all = []    # (attrs, hidden)
         self.controls_raw = []   # (kind, attrs, texto, [nombres imgs internas], hidden)
+        self.oracle_images = []  # oráculo: (tag, attrs, hidden, rendered, ancestro con nombre)
         self._details_with_summary = {}  # id(attrs del details) → attrs: ya tiene SU summary (ACT 2t702h)
         self.headings_raw = []   # (nivel, attrs, texto, hidden)
         self.fields_raw = []     # (tag, kind, attrs, dentro_de_label, hidden)
@@ -2071,6 +2186,8 @@ class _Auditor(HTMLParser):
         self.roles_without_state_elems = []
         self.unknown_aria_attrs = []    # aria-* que WAI-ARIA 1.2 no define (ACT 5f99a7)
         self.unknown_aria_elems = []
+        self.attr_not_permitted = []    # aria-* que el rol del elemento no admite (ACT 5c01ea)
+        self.attr_not_permitted_elems = []
         self.decorative_exposed = []    # decorativo que el árbol sigue exponiendo (ACT 46ca7f)
         self.decorative_exposed_elems = []
         self.presentational_focusable = []  # rol de hijos presentacionales con foco dentro (ACT 307n5z)
@@ -2105,6 +2222,7 @@ class _Auditor(HTMLParser):
         self._name_anchors = set()      # <a name="…">: destino de fragmento legítimo
         self._role_ctx_pending = []     # (attrs, rol, ancestros DOM) a resolver post-parse
         self._owned_by = {}             # id → contexto del dueño por aria-owns
+        self._ctx_of_id = {}            # id → contexto de sus hijos (raíz sombra en script)
         self.invoker_bad = []           # 4.1.2: commandfor sin destino o tipo erróneo
         self.aria_level_gt6 = []        # 1.3.1: aria-level>6 (los lectores lo degradan)
         self._invokers = []             # (idref, command) pendientes de validar
@@ -2427,8 +2545,17 @@ class _Auditor(HTMLParser):
             if role in _ROLE_PARENTS:
                 self._role_ctx_pending.append((a, role, parent_context))
             effective_role = role or _implicit_context(tag, a)
-            if effective_role or a.get('id') or a.get('aria-owns'):
+            # nodo del árbol de accesibilidad: lo tiene el elemento con rol, id u
+            # aria-owns, y también el genérico EXPUESTO (aria-* global, tabindex):
+            # sus hijos ya no son hijos del ancestro (ACT ff89c9)
+            if effective_role or a.get('id') or a.get('aria-owns') \
+                    or _ctx_opaque(tag, a, effective_role):
                 context = _RoleContext(effective_role, a.get('id'), parent_context)
+                context.opaque = _ctx_opaque(tag, a, effective_role)
+                if a.get('id'):
+                    # contexto de los HIJOS del elemento con ese id: decide a qué
+                    # árbol llega lo que un script inyecta en su raíz sombra
+                    self._ctx_of_id.setdefault(a['id'], (context, a))
                 for owned_id in (a.get('aria-owns') or '').split():
                     if owned_id != context.element_id:
                         self._owned_by.setdefault(owned_id, context)
@@ -2453,6 +2580,22 @@ class _Auditor(HTMLParser):
                 self._nav_ids.add(a['id'])
             if a.get('onclick'):
                 self._toggle_onclicks.append(a['onclick'])
+        image_input = tag == 'input' and (a.get('type') or '').strip().lower() == 'image'
+        style = a.get('style') or ''
+        if tag in ('img', 'canvas', 'svg') or image_input or 'background' in style.lower():
+            # oráculo semiautomático (ACT qt1vmo / 0va7u6): candidatos en crudo,
+            # la decisión de nombre es POST-parse (_oracle_questions). rendered =
+            # dibujado en pantalla (hidden, display:none, template fuera;
+            # aria-hidden NO cuenta: la imagen se ve aunque el árbol la ignore)
+            self.oracle_images.append(
+                (tag, a, _hidden,
+                 not (self._css_hidden_stack[-1] or self._in_template
+                      or 'hidden' in a or 'display:none' in _style
+                      or 'visibility:hidden' in _style or self._class_hides('hidden')
+                      or self._hidden_cls_set.intersection((a.get('class') or '').split())),
+                 any((_fr[1].get('aria-label') or '').strip()
+                     or (_fr[1].get('aria-labelledby') or '').strip()
+                     for _fr in (self._el_stack if tag in _VOID else self._el_stack[:-1]))))
         if tag == 'template':
             self._in_template += 1
         elif tag == 'svg':
@@ -2599,8 +2742,11 @@ class _Auditor(HTMLParser):
                     self.has_sitemap = True
                 # 2.4.5 (G161): un ENLACE a la página de búsqueda también es una
                 # vía — antes solo contaban <input type=search> y el landmark
-                # search, y el buscador enlazado desde el menú no existía
-                if href and re.search(
+                # search, y el buscador enlazado desde el menú no existía.
+                # Solo una ruta RELATIVA A LA RAÍZ del propio sitio: un enlace
+                # a un buscador externo (https://…/buscar/, //host/buscar) no
+                # es una vía del sitio que se audita.
+                if href and href.startswith('/') and not href.startswith('//') and re.search(
                         r'/(?:search|buscar|busqueda|b[uú]squeda|recherche)(?:[/?#]|$)',
                         href, re.I):
                     self.has_search = True
@@ -2998,6 +3144,14 @@ class _Auditor(HTMLParser):
                         (f'{tag}[role={_explicit}]' if _explicit else f'{tag}[alt=""]')
                         + ('[' + ', '.join(_marks) + ']' if _marks else ''))
                     self.decorative_exposed_elems.append(a)
+        # ACT 5c01ea: estado o propiedad ARIA que el rol del elemento no admite. Lo
+        # oculto no está en el árbol de accesibilidad: la regla no aplica.
+        _np = _attr_not_permitted(tag, a) if not self._in_template and not _hidden else None
+        if _np and not self._focus_hidden_class() and len(self.attr_not_permitted) < 12:
+            _attr, _exp = _np
+            self.attr_not_permitted.append(
+                f'{tag}[{_attr}]' if _exp is None else f'{tag}[role={_exp}][{_attr}]')
+            self.attr_not_permitted_elems.append(a)
         if tag in ('html', 'body') and tag not in self._root_attrs:
             self._root_attrs[tag] = a     # 1.3.4: giro por @media orientation (ACT b33eff)
         landmark_role = a.get('role', '').lower() if a.get('role') in (
@@ -3470,14 +3624,29 @@ class _Auditor(HTMLParser):
                     known[state] = True
                     state = previous[state]
                 return True
-            if node.role == 'group' and 'group' in need:
+            in_group = node.role == 'group' and 'group' in need
+            if in_group:
                 need = tuple(r for r in need if r != 'group') + (
                     (role,) if role in _OWN_GROUP_ROLE else ())
             owner = (self._owned_by.get(node.element_id)
                      if node.role not in ('none', 'presentation') else None)
-            for ancestor in (node.parent, owner):
-                successor = (ancestor, need)
-                if ancestor is not None and successor not in previous:
+            if in_group:
+                # se pregunta ahora por el contexto DEL group: su padre en el árbol
+                # es el ancestro EXPUESTO más cercano (el transparente no es padre)
+                ancestor = node.parent
+                while ancestor is not None and not ancestor.opaque:
+                    ancestor = ancestor.parent
+                nxts = (ancestor, owner)
+            elif node.opaque:
+                # nodo con rol propio: ES el padre en el árbol de accesibilidad y
+                # su rol no sirve — la relación se corta aquí (ACT ff89c9); solo
+                # un dueño por aria-owns lo cambia de árbol
+                nxts = (owner,)
+            else:
+                nxts = (node.parent, owner)
+            for nxt in nxts:
+                successor = (nxt, need)
+                if nxt is not None and successor not in previous:
                     previous[successor] = state
                     todo.append(successor)
         known.update(dict.fromkeys(previous, False))
@@ -3848,6 +4017,140 @@ def _not_measured(lang='en'):
         'criterion': f"{c} {_C[c][1]['en'][0]}",
         'reason': reason_txt,
     } for c in sorted(RENDERED_ONLY)]
+
+
+# ── oráculo semiautomático: lo que el motor no puede juzgar ─────────────────
+# Tres reglas ACT aprobadas exigen mirar el contenido (qué muestra la imagen,
+# de qué va la página) y por eso ningún motor automático las decide. El motor
+# PREGUNTA (informe['questions'], clave separada de findings) y una persona o
+# un agente responde con evidencia (a11yoracle.oracle). Nunca son hallazgos:
+# no pasan por add(), no entran en la nota ni en summary. El id de la regla
+# viaja en cada pregunta; a11yact.ACT_MAP las mapea por su señal.
+QUESTION_RULES = {
+    'alt_descriptive': ('1.1.1', 'qt1vmo'),    # Image accessible name is descriptive
+    'title_descriptive': ('2.4.2', 'c4a8a4'),  # HTML page title is descriptive
+    'image_no_text': ('1.4.5', '0va7u6'),      # HTML images contain no text
+}
+MAX_IMAGE_QUESTIONS = 50   # 0va7u6: una pregunta por imagen, con tope
+
+
+_IMAGE_CSS_URL = re.compile(r'''url\(\s*(?:"([^"]*)"|'([^']*)'|([^)]*))\s*\)''', re.I)
+_BACKGROUND_SHORTHAND = re.compile(r'(^|;)\s*background\s*:', re.I)
+
+
+def _background_images(style):
+    # Protect semicolons inside URLs before reading the inline declarations.
+    sources = {}
+
+    def placeholder(match):
+        src = next(part.strip() for part in match.groups() if part is not None)
+        key = str(len(sources))
+        sources[key] = src
+        return f'url({key})'
+
+    style = _IMAGE_CSS_URL.sub(placeholder, style or '')
+    # The shorthand also resets background-image.
+    style = _BACKGROUND_SHORTHAND.sub(r'\1background-image:', style)
+    value, _important = _css_declarations(style).get('background-image', ('', False))
+    return [sources[key] for key in re.findall(r'url\((\d+)\)', value) if sources.get(key)]
+
+
+def _oracle_questions(p, lang):
+    """Preguntas del oráculo del parseo `p`: (lista, omitidas por el tope).
+
+    Aplicabilidad, la de cada regla en lo que el HTML estático puede ver:
+      qt1vmo  img/canvas/svg visible con nombre accesible no vacío y sin un
+              ancestro con aria-label/aria-labelledby (named from author)
+      c4a8a4  el primer <title> del documento, si no está vacío
+      0va7u6  img, botón de imagen o fondo CSS inline que podría dibujarse
+    La excepción de qt1vmo para imágenes que no llegan a cargarse no se puede
+    saber sin descargarlas: por ellas también se pregunta. question_id es un
+    hash corto y estable de regla + selector + contenido, independiente del
+    idioma del informe (la respuesta vale igual en es y en)."""
+    import hashlib
+    omitted = 0
+
+    def _clean(value):
+        return ' '.join(str(value or '').split())
+
+    def _name(a, tag):
+        """(nombre accesible, de dónde sale) o ('', ''), con las fuentes que
+        nombra cada elemento según su naturaleza: aria-label y aria-labelledby
+        resuelto en los tres; el <title> hijo en el svg; alt y luego title en
+        el img (HTML-AAM). Un canvas NO se nombra por su texto de reserva ni
+        por title: eso es descripción, y sin nombre la regla no le aplica."""
+        labelled = _clean(' '.join((p._id_texts.get(_i, '') or '')
+                                   for _i in (a.get('aria-labelledby') or '').split()))
+        sources = [('aria-labelledby', labelled),
+                   ('aria-label', _clean(a.get('aria-label')))]
+        if tag == 'svg':
+            sources.append(('svg-title', _clean(p._svg_titles.get(id(a), ''))))
+        elif tag in ('img', 'input'):
+            sources += [('alt', _clean(a.get('alt'))), ('title', _clean(a.get('title')))]
+        for source, value in sources:
+            if value:
+                return value, source
+        return '', ''
+
+    def _ask(out, signal, selector, content, data, text=None):
+        criterion, rule = QUESTION_RULES[signal]
+        question = {
+            'question_id': hashlib.sha256(
+                f'{rule}\n{selector}\n{content}'.encode('utf-8', 'replace')).hexdigest()[:12],
+            'rule': rule,
+            'criterion': criterion,
+            'signal': signal,
+            'selector': selector,
+        }
+        question.update(data)
+        # `text` solo da forma a la frase; los datos medibles son `data`
+        question['question'] = _t(lang, signal + '_nota').format(**(text or data))
+        out.append(question)
+
+    out = []
+    for tag, a, hidden, _rendered, named_ancestor in p.oracle_images:
+        # qt1vmo: visible, con nombre y sin ancestro nombrado por el autor;
+        # presentation/none es decorativo declarado (sin nombre accesible)
+        if tag not in ('img', 'canvas', 'svg') or hidden or named_ancestor \
+                or (a.get('role') or '').strip().lower() in ('presentation', 'none'):
+            continue
+        src = _clean(a.get('src'))
+        if tag == 'img' and not src:
+            continue    # sin src no hay imagen que cargar (qt1vmo no aplica)
+        name, source = _name(a, tag)
+        if not name:
+            continue
+        data = {'tag': tag, 'src': src, 'accessible_name': name, 'name_source': source}
+        _ask(out, 'alt_descriptive', p.element_path(a) or tag, f'{tag}|{name}|{src}', data,
+             dict(data, src_label=f' ({src})' if src else ''))
+    title = _clean(p.title)
+    if title:
+        # primer h1 con texto como pista de tema (uno vacío no dice nada)
+        h1 = next((_clean(_text) for _lvl, _a, _text, _hidden in p.headings_raw
+                   if _lvl == 1 and _clean(_text)), '')
+        _ask(out, 'title_descriptive', path_segment('html', 1), f'{title}|{h1}',
+             {'title': title, 'h1': h1})
+    image_questions = 0
+    for tag, a, _hidden, rendered, _named in p.oracle_images:
+        # aria-hidden y role=presentation no cambian los píxeles visibles.
+        if not rendered:
+            continue
+        resources = []
+        if tag == 'img' or (tag == 'input' and (a.get('type') or '').strip().lower() == 'image'):
+            src = (a.get('src') or '').strip()
+            if src:
+                resources.append(('src', src))
+        resources.extend(('background', src) for src in _background_images(a.get('style')))
+        name, _source = _name(a, tag)
+        for origin, src in dict.fromkeys(resources):
+            if image_questions >= MAX_IMAGE_QUESTIONS:
+                omitted += 1
+                continue
+            content = src if origin == 'src' else 'background|' + src
+            _ask(out, 'image_no_text', p.element_path(a) or tag, content,
+                 {'src': src, 'accessible_name': name, 'resource_origin': origin})
+            image_questions += 1
+    return out, omitted
 
 
 def audit_html(html_text, url='(html)', lang='en', standard=None, target=None):
@@ -4367,6 +4670,20 @@ def audit_html(html_text, url='(html)', lang='en', standard=None, target=None):
         if len(p.role_orphans) < 5:
             p.role_orphans.append(f'role="{_rv}": {"/".join(_ROLE_PARENTS[_rv])}')
             p.role_orphan_elems.append(_a)
+    # roles que un <script> inyecta en una raíz sombra: en el flat tree son hijos
+    # del anfitrión, así que su contexto es el del elemento con ese id
+    for _host, _roles in _shadow_injected_roles(p._scripts_text):
+        _ctx, _host_attrs = p._ctx_of_id.get(_host, (None, None))
+        if _ctx is None:
+            continue     # anfitrión no estático (lo crea el script): no se sabe
+        for _rv in _roles:
+            known = role_contexts.setdefault(_rv, {})
+            if p._context_satisfied(_rv, _ctx, known):
+                continue
+            orphans += 1
+            if len(p.role_orphans) < 5:
+                p.role_orphans.append(f'role="{_rv}" in shadow DOM of #{_host}')
+                p.role_orphan_elems.append(_host_attrs)
     if orphans:
         add_ej('medium', '1.3.1', 'role_orphan', p.role_orphans,
                n=orphans, example=', '.join(p.role_orphans[:4]),
@@ -4455,6 +4772,10 @@ def audit_html(html_text, url='(html)', lang='en', standard=None, target=None):
         add_ej('medium', '4.1.2', 'aria_attr_unknown', _unknown,
                n=len(p.unknown_aria_attrs), example=', '.join(_unknown[:4]),
                paths=p._finding_paths(p.unknown_aria_elems))
+    if p.attr_not_permitted:
+        add_ej('medium', '4.1.2', 'aria_attr_not_permitted', p.attr_not_permitted,
+               n=len(p.attr_not_permitted), example=', '.join(p.attr_not_permitted[:4]),
+               paths=p._finding_paths(p.attr_not_permitted_elems))
     if p.decorative_exposed:
         add_ej('medium', '1.1.1', 'decorative_exposed', p.decorative_exposed,
                n=len(p.decorative_exposed), example=', '.join(p.decorative_exposed[:4]),
@@ -4619,6 +4940,9 @@ def audit_html(html_text, url='(html)', lang='en', standard=None, target=None):
                              page_lang if page_lang in ('es', 'en') else lang)
 
     import hashlib as _hl
+    # oráculo semiautomático: lo que exige juzgar el contenido sale como
+    # pregunta, aparte de los hallazgos (no entra en la nota ni en summary)
+    questions, questions_cut = _oracle_questions(p, lang)
     res = {
         'mode': 'static',
         'url': url,
@@ -4630,8 +4954,12 @@ def audit_html(html_text, url='(html)', lang='en', standard=None, target=None):
         'elements_scanned': p.elements,
         'summary': summary,
         'findings': findings,
+        'questions': questions,
         'limits': _t(lang, 'limits'),
     }
+    if questions_cut:
+        # tope de preguntas por imagen alcanzado: se dice, nunca se calla
+        res['questions_truncated'] = questions_cut
     # rasgos de aplicabilidad (evidencia positiva para a11yscope): cuentan
     # lo que el parser VIO, no lo que dejó de señalar. Va SIEMPRE (vacío es
     # evidencia: el parser corrió y no vio ninguno) — un informe sin bloque

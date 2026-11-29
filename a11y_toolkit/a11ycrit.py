@@ -143,8 +143,8 @@ _C = {
         # lo que el motor hace de verdad: SOLO la heurística de alt largo
         # (>120 caracteres, severidad baja). Una imagen dentro de un encabezado
         # se excluye a propósito (logotipos, gráficos de datos)
-        'es': ('Imágenes de texto', 'Salvo logotipos, el texto se presenta como texto real, no como imagen.', 'Encabezados o párrafos renderizados como PNG/JPG; texto de banner horneado en imágenes hero.', 'a11y_audit_url marca como revisión (severidad baja) las imágenes cuyo alt pasa de 120 caracteres: un alt tan largo suele ser texto renderizado en la imagen. No detecta imágenes de texto por sí solo; juzgas cada caso y las excepciones de logotipo y de presentación esencial.'),
-        'en': ('Images of Text', 'Except for logotypes, text is presented as real text, not images of text.', 'Headings or paragraphs rendered as PNG/JPG; banner text baked into hero images.', 'a11y_audit_url flags, as a low-severity review signal, images whose alt exceeds 120 characters: an alt that long usually means text rendered in the image. It does not detect images of text on its own; you judge each case plus the logotype and essential-presentation exceptions.'),
+        'es': ('Imágenes de texto', 'Salvo logotipos, el texto se presenta como texto real, no como imagen.', 'Encabezados o párrafos renderizados como PNG/JPG; texto de banner horneado en imágenes hero.', 'a11y_audit_url marca como revisión (severidad baja) las imágenes cuyo alt pasa de 120 caracteres: un alt tan largo suele ser texto renderizado en la imagen. No ve la imagen: cada imagen con src sale como pregunta (questions, regla ACT 0va7u6) y una persona o un agente con visión responde si muestra texto, con las excepciones de logotipo y de presentación esencial; a11y_oracle registra la respuesta con su evidencia.'),
+        'en': ('Images of Text', 'Except for logotypes, text is presented as real text, not images of text.', 'Headings or paragraphs rendered as PNG/JPG; banner text baked into hero images.', 'a11y_audit_url flags, as a low-severity review signal, images whose alt exceeds 120 characters: an alt that long usually means text rendered in the image. It does not see the image: every image with a src comes out as a question (questions, ACT rule 0va7u6) and a person or an agent with vision answers whether it shows text, with the logotype and essential-presentation exceptions; a11y_oracle records the answer with its evidence.'),
     }),
     '1.4.11': ('AA', {
         # lo que el motor hace de verdad: NINGUNA señal mide 1.4.11 (el
@@ -161,11 +161,11 @@ _C = {
         'es': ('Contenido no textual',
                'Toda imagen funcional o informativa tiene alternativa textual equivalente; las decorativas se ocultan (alt="").',
                '<img> sin alt, botones-imagen sin nombre, mapas sin texto alternativo, canvas/svg sin nombre accesible.',
-               'a11y_audit_url / a11y_audit_dom (faltantes); tú valoras si el texto describe el contenido.'),
+               'a11y_audit_url / a11y_audit_dom (faltantes). Si un nombre describe su imagen el motor no lo puede decidir: lo pregunta (questions, regla ACT qt1vmo) y la responde una persona o un agente con visión; a11y_oracle registra la respuesta con su evidencia.'),
         'en': ('Non-text Content',
                'Every functional or informative image has an equivalent text alternative; decorative ones are hidden (alt="").',
                '<img> without alt, image buttons with no name, maps without text alternative, canvas/svg with no accessible name.',
-               'a11y_audit_url / a11y_audit_dom (missing ones); you judge whether the text describes the content.'),
+               'a11y_audit_url / a11y_audit_dom (missing ones). Whether a name describes its image is something the engine cannot decide: it asks (questions, ACT rule qt1vmo) and a person or an agent with vision answers; a11y_oracle records the answer with its evidence.'),
     }),
     '1.2.2': ('A', {
         'es': ('Subtítulos (pregrabado)',
@@ -261,11 +261,11 @@ _C = {
         'es': ('Página con título',
                'Cada página tiene un <title> descriptivo y único.',
                'Title vacío o genérico ("Inicio" en todas las páginas).',
-               'a11y_audit_url / a11y_audit_dom (detección); tú valoras si describe la página.'),
+               'a11y_audit_url / a11y_audit_dom (detección). Si el título describe la página el motor no lo puede decidir: lo pregunta (questions, regla ACT c4a8a4) y la responde una persona o un agente que lee la página; a11y_oracle registra la respuesta con su evidencia.'),
         'en': ('Page Titled',
                'Every page has a descriptive, unique <title>.',
                'Empty or generic titles ("Home" everywhere).',
-               'a11y_audit_url / a11y_audit_dom (detection); you judge whether it describes the page.'),
+               'a11y_audit_url / a11y_audit_dom (detection). Whether the title describes the page is something the engine cannot decide: it asks (questions, ACT rule c4a8a4) and a person or an agent that reads the page answers; a11y_oracle records the answer with its evidence.'),
     }),
     '2.4.3': ('A', {
         'es': ('Orden del foco',
@@ -977,6 +977,7 @@ _SIGNAL_CRIT = {
     'aria_ref_missing': '4.1.2',
     'aria_value_invalid': '4.1.2',
     'aria_attr_unknown': '4.1.2',
+    'aria_attr_not_permitted': '4.1.2',
     'decorative_exposed': '1.1.1',
     'presentational_children_focusable': '4.1.2',
     'audio_desc_missing': '1.2.3',
@@ -1026,10 +1027,12 @@ _SIGNAL_CRIT = {
     'hover_not_dismissible': '1.4.13',
     'iframe_title': '4.1.2',
     'iframe_taborder_excluded': '2.1.1',
+    'image_no_text': '1.4.5',
     'images_of_text': '1.4.5',
     'img_no_alt': '1.1.1',
     'object_no_name': '1.1.1',
     'onfocus_blur': '2.1.1',
+    'alt_descriptive': '1.1.1',
     'alt_quality': '1.1.1',
     'input_img_alt': '1.1.1',
     'input_navigates': '3.2.2',
@@ -1128,10 +1131,12 @@ _SIGNAL_CRIT = {
     'tabindex_pos': '2.4.3',
     'table_no_th': '1.3.1',
     'text_spacing_clip': '1.4.12',
+    'title_descriptive': '2.4.2',
     'title_generic': '2.4.2',
     'title_missing': '2.4.2',
     'video_autoplay': '1.4.2',
     'video_captions': '1.2.2',
+    'text_clipped_zoom': '1.4.4',
     'zoom_max': '1.4.4',
     'zoom_no': '1.4.4'
 }

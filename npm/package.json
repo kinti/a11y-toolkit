@@ -1,8 +1,8 @@
 {
   "name": "@kinti/a11y-toolkit",
-  "version": "5.37.0",
+  "version": "5.38.0",
   "mcpName": "io.github.kinti/a11y-toolkit",
-  "description": "Zero-dependency WCAG 2.2 accessibility engine (37 MCP tools + CLI): audits, contrast fixing, SHA-256-sealed evidence packs, SARIF, EARL/ACT, CI ratchet. Self-contained: the pure-stdlib Python engine ships inside and runs via python3 \u2014 no downloads, no installs.",
+  "description": "Zero-dependency WCAG 2.2 accessibility engine (38 MCP tools + CLI): audits, contrast fixing, SHA-256-sealed evidence packs, SARIF, EARL/ACT, CI ratchet. Self-contained: the pure-stdlib Python engine ships inside and runs via python3 \u2014 no downloads, no installs.",
   "license": "MIT",
   "repository": {
     "type": "git",
@@ -16,7 +16,8 @@
   },
   "files": [
     "bin/",
-    "lib/",
+    "lib/_bootstrap.py",
+    "lib/runner.cjs",
     "a11y_toolkit/",
     "LICENSE",
     "README.md"

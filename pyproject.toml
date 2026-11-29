@@ -1,14 +1,15 @@
 [build-system]
-requires = ["setuptools>=68"]
+requires = ["setuptools>=77.0.3"]
 build-backend = "setuptools.build_meta"
 
 [project]
 name = "a11y-toolkit"
-version = "5.37.0"
+version = "5.38.0"
 description = "The accessibility layer for AI coding agents — MCP server + CLI for WCAG 2.2: express static audit, rendered audit (contrast, 2.5.8 target size, focus), contrast math (pairs, CSS names, hsl/rgba, text-over-image pixel sampling), EAA/RD 1112/2018 declarations, snapshot regression diffs, aria-live monitor. Zero dependencies at core; es/en."
 readme = "README.md"
 requires-python = ">=3.9"
-license = { text = "MIT" }
+license = "MIT"
+license-files = ["LICENSE"]
 authors = [{ name = "Jesús Quintana Fernández" }]
 keywords = [
   "mcp", "model-context-protocol", "mcp-server", "accessibility", "a11y", "wcag", "wcag22", "wcag-2-2", "contrast", "audit", "coding-agent", "ai-coding-agent",
