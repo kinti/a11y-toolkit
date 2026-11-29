@@ -28,35 +28,40 @@ RESUMEN_ACT = os.path.join(AQUI, 'docs', 'act-report-summary.md')
 
 
 def _cifras_act():
-    """La línea de ACT se DERIVA del resumen regenerado (docs/act-report-summary.md):
-    casos, fallos esperados detectados, reglas consistentes, fecha y commit del
-    clon. Lección 2026-11-29: la línea decía «100% consistente, regenerado en
-    cada versión» tecleado, y el informe llevaba 12 versiones sin regenerarse.
+    """La línea de ACT se DERIVA del resumen regenerado (docs/act-report-summary.md)
+    con el algoritmo del W3C: reglas aprobadas completas sobre el total oficial,
+    fallos esperados detectados, fecha y commit del clon. Lecciones: 2026-11-29
+    la línea decía «100% consistente, regenerado en cada versión» tecleado; y el
+    «20/20» contaba solo nuestras propias reglas, no las 37 aprobadas.
     Si el resumen no trae las cifras, la línea no se inventa."""
     try:
         texto = open(RESUMEN_ACT, encoding='utf-8').read()
     except OSError:
         return []
+    forma = r'\*\*%s: (\d+) completas, (\d+) parciales, (\d+) incoherentes, de (\d+)\*\*'
+    apr = re.search(forma % 'Reglas aprobadas del W3C', texto)
+    pro = re.search(forma % 'Reglas propuestas', texto)
     fallos = re.search(r'\*\*Fallos esperados detectados: (\d+)/(\d+)\*\*', texto)
-    reglas = re.search(r'\*\*Reglas consistentes: (\d+)/(\d+)\*\*', texto)
     casos = re.search(r'Casos corridos: (\d+)', texto)
     sello = re.search(r'Generado el (\d{4}-\d{2}-\d{2}) contra w3c/wcag-act-rules (\S+)\.',
                       texto)
-    if not (fallos and reglas and casos):
+    if not (apr and pro and fallos and casos):
         return []
+    comp, parc, inc, total = (int(x) for x in apr.groups())
+    pro_comp, pro_total = int(pro.group(1)), int(pro.group(4))
     det, esp = int(fallos.group(1)), int(fallos.group(2))
-    bien, total = int(reglas.group(1)), int(reglas.group(2))
-    if det == esp and bien == total:
-        cabecera = (f'Every expected failure is detected in the official W3C ACT '
-                    f'test cases for the {total} rules it maps: {det}/{esp} failures, '
-                    f'{bien}/{total} rules consistent')
+    if parc == 0 and inc == 0 and det == esp:
+        cabecera = (f'Implements {comp} of the {total} approved W3C ACT rules completely, '
+                    'by the W3C consistency algorithm: no conforming case flagged and no '
+                    'expected failure missed')
     else:
-        cabecera = (f'Official W3C ACT test cases for the {total} rules it maps: '
-                    f'{det}/{esp} expected failures detected, {bien}/{total} rules '
-                    f'consistent ({total - bien} still miss failures)')
+        cabecera = (f'Implements {comp} of the {total} approved W3C ACT rules completely, '
+                    f'{parc} partially and {inc} inconsistently (W3C algorithm); '
+                    f'{det} of {esp} expected failures detected')
     cuando = (f', report regenerated on {sello.group(1)} against w3c/wcag-act-rules '
               f'{sello.group(2)}') if sello else ''
-    return [f'- {cabecera}. {casos.group(1)} official test cases{cuando} '
+    return [f'- {cabecera}. {casos.group(1)} official test cases, {pro_comp} of '
+            f'{pro_total} proposed rules complete{cuando} '
             f'({REPO}/blob/main/docs/act-report-summary.md).']
 
 

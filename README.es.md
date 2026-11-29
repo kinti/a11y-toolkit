@@ -26,7 +26,7 @@ accesibilidad.
 [![Socket score](https://socket.dev/api/badge/pypi/package/a11y-toolkit)](https://socket.dev/pypi/package/a11y-toolkit/overview)
 [![OpenSSF Scorecard](https://api.securityscorecards.dev/projects/github.com/kinti/a11y-toolkit/badge)](https://scorecard.dev/viewer/?uri=github.com/kinti/a11y-toolkit)
 [![OpenSSF Best Practices](https://www.bestpractices.dev/projects/16107/badge)](https://www.bestpractices.dev/en/projects/16107)
-[![ACT Rules](https://img.shields.io/badge/ACT%20Rules-134%2F134%20fallos%20detectados-brightgreen)](https://github.com/kinti/a11y-toolkit/blob/main/docs/act-report-summary.md)
+[![ACT Rules](https://img.shields.io/badge/ACT%20Rules-34%20de%2037%20reglas%20aprobadas%20completas-brightgreen)](https://github.com/kinti/a11y-toolkit/blob/main/docs/act-report-summary.md)
 [![Releases](https://img.shields.io/badge/releases-OIDC%20provenance%20signed-blue)](.github/workflows/publish.yml)
 [![Dependencies](https://img.shields.io/badge/core%20dependencies-zero-blue)](pyproject.toml)
 [![Python Versions](https://img.shields.io/pypi/pyversions/a11y-toolkit)](https://pypi.org/project/a11y-toolkit/)
@@ -268,7 +268,7 @@ por criterio. [Lista de comprobación manual](skills/a11y-toolkit/references/wca
 
 | Evidencia | Qué mide |
 | --- | --- |
-| [Informe de implementación ACT](docs/act-report-summary.md) | Se detectaron los 134 fallos esperados en 355 casos de 20 reglas. Coincidieron exactamente 273 de los 355 resultados (77 %). El resto difirió entre `passed` e `inapplicable`. Regenerado el 2026-11-29 contra w3c/wcag-act-rules 4ce3d61. |
+| [Informe de implementación ACT](docs/act-report-summary.md) | De las 37 reglas ACT del W3C aprobadas a día de hoy, el motor implementa 34 de forma completa, según el algoritmo de consistencia del propio W3C: en 625 casos de prueba oficiales no acusa ningún caso conforme y no pierde ninguno de los 206 fallos esperados. Las 3 que faltan exigen juzgar el contenido (un título descriptivo, un nombre de imagen descriptivo, texto dentro de una imagen). 4 de las 42 reglas propuestas están completas. Regenerado el 2026-11-29 contra w3c/wcag-act-rules 4ce3d61. |
 | [Corpus congelado](corpus/README.md) | El toolkit detectó los 18 fallos introducidos y evaluó los tres controles sin alertas. Los casos proceden de su propio banco de mutaciones. Otros motores pueden enviar sus resultados al mismo evaluador. |
 | [Comparación con axe-core en páginas reales](bench/README.md) | Se comparan cuatro páginas públicas mediante una auditoría estática, una renderizada y una pasada de axe. Las diferencias señalan casos para revisión manual. Los resultados originales y el método de validación son públicos. |
 

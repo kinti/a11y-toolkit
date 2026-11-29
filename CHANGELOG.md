@@ -2,6 +2,72 @@
 
 ## main — pendiente
 
+- **ACT sprint: 34 of the 37 approved W3C rules implemented completely,
+  measured with the W3C's own algorithm.** This comes from studying how the
+  leading evaluators are built and audited: the W3C implementation registry is
+  the yardstick others are measured with, and precision comes before breadth.
+  - **The report is now in the official shape** (`docs/act-implementation-report.json`):
+    an `Assertor` node with the release version, and each assertion names the
+    procedure and declares the WCAG criteria it fails. Until now every
+    assertion carried that field empty, so the W3C tooling could not classify
+    the toolkit; the "20 of 20" of 5.36.0 only counted the toolkit's own
+    rules. `scripts/act_report.py` classifies every rule with the W3C
+    algorithm (complete, partial, inconsistent, untested; approved test cases
+    prevail over proposed ones), transcribed in `tests/test_act_algorithm.py`.
+    `docs/act-implementation-mapping.json` is the procedure-to-rule map the
+    registry asks for. Result on 625 official test cases: 34 approved rules
+    complete, none partial, none inconsistent, 206 of 206 expected failures
+    detected, no conforming case flagged; 4 of 42 proposed rules complete.
+  - **17 approved rules went from missing or partial to complete:**
+    m6b1q3, 24afc2, 9e45ec, 78fd32, 7d6734, 2t702h, a25f45, bisz58, 5f99a7,
+    4e8ab6, 46ca7f, 307n5z, b33eff, oj04fd, akn7bn, 0ssw9k and 09o5cg, plus
+    8fc3b6 (an `object` rendering non-text content needs a name).
+  - **New signals:** `object_no_name` (1.1.1, medium), `meta_refresh_long`
+    (2.2.1, low), `aria_attr_unknown` (4.1.2, medium), `decorative_exposed`
+    (1.1.1, medium), `presentational_children_focusable` (4.1.2, medium),
+    `iframe_taborder_excluded` (2.1.1, high: the controls inside cannot be
+    reached by keyboard), `scroll_region_unfocusable` (2.1.1, medium) and
+    `contrast_enhanced_fail` (1.4.6, AAA). The last one is reported in the new
+    `aaa` list of the rendered report, never in `findings` and never in the
+    score. The signal map has 169 signals.
+  - **Existing signals that changed:** `img_no_alt` covers `svg` with an
+    explicit image role and no longer counts an element twice; `ctrl_name`
+    flags any element with `role="menuitem"` and, in the rendered pass, takes
+    the name from the content of controls built with `div` or `span`; only the
+    first direct `<summary>` of a `<details>` needs a name; `headers_attr_bad`
+    ignores hidden tables and tables with another role;
+    `text_spacing_important` flags a spacing of `0 !important` and stays
+    silent when an inline fixed width proves the text cannot wrap;
+    `role_required_attr` follows the required properties of WAI-ARIA 1.2 for
+    every role (`spinbutton` is no longer flagged, `treeitem` requires
+    `aria-selected`); `orientation_lock` sees a page locked with a CSS
+    transform on `html` or `body`; `focus_invisible` is decided on rendered
+    pixels, so a focus style drawn by an external stylesheet counts;
+    `<a role="button" tabindex="0">` is no longer reported as a link without
+    `href`.
+  - **Test bench:** the official cases that need a browser are served from a
+    local server with the W3C's own paths, and every external resource is cut
+    (one official case embeds w3.org). Opened as local files, the focus
+    visible cases could not load their stylesheet and one failing case came
+    out as passed.
+  - **Rule statuses follow the official clone:** `3ea0c8` is retired (it was
+    cited as proposed) and proposed rules are linked under `/proposed/`.
+  - **False-positive battery:** the 76 official WAI-ARIA example pages were
+    run through the engine. Two false positives were found and fixed (the
+    `<a role="button">` case and the name of controls built with `div` or
+    `span`). What the engine still flags on those pages are real defects of
+    the W3C's own pages (iframes without a title, a link whose visible text is
+    not in its name, a tree without `aria-selected`, a duplicated id inside a
+    shadow root, a code area that cannot be scrolled by keyboard) or static
+    pass limits that the rendered pass resolves.
+  - The WCAG 3 preview maps 1.4.6 to the same outcome as 1.4.3.
+  What it does NOT do: the 3 remaining approved rules (a descriptive title, a
+  descriptive image name, text inside an image) need to judge the content, and
+  no automatic tool implements them; the toolkit is not listed in the W3C
+  registry yet; no new criterion is covered (48 of 55). Scores move: a page
+  with an iframe removed from the tab order or an unnamed object now scores
+  lower; a page whose only findings were the two false positives scores higher.
+
 ## 5.36.0 — 2026-11-29
 
 - **Criterion-by-criterion remap, round 0: dead signals, pass disagreements

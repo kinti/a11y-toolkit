@@ -18,6 +18,7 @@ CLI:
 
 import argparse
 import json
+import math
 import os
 import re
 import sys
@@ -51,6 +52,35 @@ _CONTROLS = ('a', 'button', 'summary')
 # elementos vacíos: sin endtag en HTML — no empujan pila de visibilidad ni profundidad
 _VOID = {'area', 'base', 'br', 'col', 'embed', 'hr', 'img', 'input', 'link',
          'meta', 'param', 'source', 'track', 'wbr'}
+
+# object_no_name (1.1.1, regla ACT 8fc3b6): un <object> que incrusta un
+# recurso de imagen, audio o vídeo necesita nombre accesible. En estático el
+# MIME del recurso no se conoce: se decide por el atributo type y, si no lo
+# hay, por la extensión del data (o el mediatipo de una URI data:). Sin type
+# y sin extensión reconocida NO se acusa (puede ser un HTML incrustado).
+_OBJECT_MEDIA_PREFIX = ('image/', 'audio/', 'video/')
+_OBJECT_MEDIA_EXT = frozenset((
+    'png', 'jpg', 'jpeg', 'jpe', 'jfif', 'gif', 'svg', 'webp', 'bmp', 'ico',
+    'tif', 'tiff', 'avif', 'apng', 'heic', 'heif',
+    'mp3', 'wav', 'ogg', 'oga', 'opus', 'm4a', 'aac', 'flac', 'weba',
+    'mp4', 'm4v', 'webm', 'ogv', 'mov',
+))
+
+
+def _object_renders_nontext(a):
+    """¿El <object> incrusta contenido NO textual (imagen/audio/vídeo)?"""
+    data = (a.get('data') or '').strip()
+    if not data:
+        return False   # sin recurso no hay nada incrustado: se ve la reserva
+    mime = (a.get('type') or '').split(';', 1)[0].strip().lower()
+    if mime:
+        return mime.startswith(_OBJECT_MEDIA_PREFIX)
+    if data[:5].lower() == 'data:':
+        return data[5:].split(',', 1)[0].split(';', 1)[0].strip().lower() \
+            .startswith(_OBJECT_MEDIA_PREFIX)
+    # sin urlsplit: un data hostil («http://[») levanta ValueError
+    path = data.split('#', 1)[0].split('?', 1)[0].replace('\\', '/').rsplit('/', 1)[-1]
+    return '.' in path and path.rsplit('.', 1)[1].lower() in _OBJECT_MEDIA_EXT
 
 # ── kernel de anotación por elemento (a11yannotate) ────────────────────────
 # Fuente única de la identidad de elemento: la comparten el auditor (que
@@ -150,9 +180,15 @@ class _ElementPaths:
 
 
 class _Table:
-    def __init__(self, attrs, counted):
+    def __init__(self, attrs, counted, hidden=False):
         self.attrs = attrs
         self.counted = counted
+        # ACT a25f45: los headers= solo se juzgan si la tabla es visible, está
+        # en el árbol de accesibilidad y su rol semántico (el primer rol válido
+        # del atributo, o table si no hay) es table, grid o treegrid
+        self.headers_apply = bool(counted and not hidden) and next(
+            (_role for _role in (attrs.get('role') or '').lower().split()
+             if _role in _ROLES_ARIA), 'table') in ('table', 'grid', 'treegrid')
         border = (attrs.get('border') or '0').strip()
         bordered = counted and border.isdecimal() and any(int(digit) for digit in border)
         self.suspect_layout = not bordered and bool(
@@ -884,6 +920,494 @@ _ARIA_IDREFS = {'aria-labelledby', 'aria-describedby', 'aria-controls', 'aria-er
 # atributos cuyo tipo tristate aún incluye 'undefined' en ARIA (casos 6a7281)
 _ARIA_BOOL_UNDEFINED = {'aria-expanded', 'aria-selected', 'aria-grabbed'}
 
+# ── Tablas de la especificación para las reglas ACT de roles y atributos ──────
+# Estados y propiedades definidos en WAI-ARIA 1.2 (§6: 48 atributos). Los otros
+# dos documentos que la regla 5f99a7 agrupa como «WAI-ARIA specifications»
+# (Graphics ARIA 1.0 y DPUB ARIA 1.0) solo definen roles, ningún aria-*.
+_ARIA_ATTRS = frozenset('''aria-activedescendant aria-atomic aria-autocomplete aria-busy
+    aria-checked aria-colcount aria-colindex aria-colspan aria-controls aria-current
+    aria-describedby aria-details aria-disabled aria-dropeffect aria-errormessage
+    aria-expanded aria-flowto aria-grabbed aria-haspopup aria-hidden aria-invalid
+    aria-keyshortcuts aria-label aria-labelledby aria-level aria-live aria-modal
+    aria-multiline aria-multiselectable aria-orientation aria-owns aria-placeholder
+    aria-posinset aria-pressed aria-readonly aria-relevant aria-required
+    aria-roledescription aria-rowcount aria-rowindex aria-rowspan aria-selected
+    aria-setsize aria-sort aria-valuemax aria-valuemin aria-valuenow aria-valuetext'''.split()) | frozenset((
+    # …más los cinco que añade el borrador WAI-ARIA 1.3 (Working Draft, 4-jun-2026).
+    # La regla fija 1.2, pero no son erratas: son atributos reales del W3C (sus
+    # propias reglas ACT más recientes los usan) y acusarlos sería un falso positivo.
+    'aria-braillelabel', 'aria-brailleroledescription', 'aria-colindextext',
+    'aria-description', 'aria-rowindextext'))
+# Estados y propiedades globales (WAI-ARIA 1.2 §6.5; la lista es la misma en
+# 1.1 §6.4): sobre un elemento marcado como decorativo obligan al agente a
+# exponerlo con su rol implícito (resolución de conflictos de roles
+# presentacionales, ACT 46ca7f).
+_ARIA_GLOBAL = frozenset('''aria-atomic aria-busy aria-controls aria-current aria-describedby aria-details
+    aria-disabled aria-dropeffect aria-errormessage aria-flowto aria-grabbed aria-haspopup
+    aria-hidden aria-invalid aria-keyshortcuts aria-label aria-labelledby aria-live
+    aria-owns aria-relevant aria-roledescription'''.split())
+# Estados y propiedades REQUERIDOS por rol: WAI-ARIA 1.2, tabla de
+# características de cada rol (fila «Required States and Properties» más los
+# heredados marcados «(required)»: menuitemradio hereda aria-checked y treeitem
+# aria-selected). Queda fuera option → aria-selected porque tiene valor
+# implícito (false): la regla 4e8ab6 lo exime.
+_ROLE_REQUIRED = {
+    'checkbox': ('aria-checked',), 'combobox': ('aria-controls', 'aria-expanded'),
+    'heading': ('aria-level',), 'menuitemcheckbox': ('aria-checked',),
+    'menuitemradio': ('aria-checked',), 'meter': ('aria-valuenow',),
+    'radio': ('aria-checked',), 'scrollbar': ('aria-controls', 'aria-valuenow'),
+    'separator': ('aria-valuenow',), 'slider': ('aria-valuenow',),
+    'switch': ('aria-checked',), 'treeitem': ('aria-selected',),
+}
+# El atributo nativo que provee el estado ARIA cumple el requisito (WAI-ARIA 1.2
+# §5.2.2; mapeos de HTML-AAM 3.6): checked → aria-checked en input checkbox y
+# radio; value → aria-valuenow en los input de texto, fecha, número y rango y
+# en meter/progress; list → aria-controls; selected → aria-selected en option;
+# open → aria-expanded en details.
+_HOST_PROVIDES = {
+    'aria-checked': lambda tag, a: tag == 'input' and (a.get('type') or 'text').lower() in ('checkbox', 'radio'),
+    'aria-valuenow': lambda tag, a: bool((a.get('value') or '').strip()) and (
+        (tag == 'input' and (a.get('type') or 'text').lower() not in (
+            'button', 'checkbox', 'hidden', 'image', 'radio', 'reset', 'submit'))
+        or tag in ('meter', 'progress')),
+    'aria-selected': lambda tag, a: tag == 'option',
+    'aria-controls': lambda tag, a: tag == 'input' and bool((a.get('list') or '').strip()),
+    'aria-expanded': lambda tag, a: tag == 'details',
+}
+
+
+def _no_host_attr(tag, attrs):
+    """Estado ARIA sin atributo nativo que lo provea."""
+    return False
+
+
+# Roles cuyos hijos se presentan como decorativos: WAI-ARIA 1.2 «Children
+# Presentational: True», la misma lista del fondo de la regla ACT 307n5z.
+_PRESENTATIONAL_CHILDREN = frozenset('''button checkbox img menuitemcheckbox menuitemradio meter
+    option progressbar radio scrollbar separator slider switch tab'''.split())
+# Roles del módulo Graphics ARIA 1.0: válidos según el glosario ACT.
+_GRAPHICS_ROLES = frozenset(('graphics-document', 'graphics-object', 'graphics-symbol'))
+# Rol implícito de los elementos que importan a las reglas de roles ACT (HTML-AAM
+# 3.5): los que tienen estados requeridos o hijos presentacionales.
+_IMPLICIT_ROLE = {'button': 'button', 'hr': 'separator', 'meter': 'meter', 'img': 'img',
+                  'option': 'option', 'progress': 'progressbar', 'h1': 'heading',
+                  'h2': 'heading', 'h3': 'heading', 'h4': 'heading', 'h5': 'heading',
+                  'h6': 'heading'}
+_INPUT_ROLE = {'button': 'button', 'submit': 'button', 'reset': 'button', 'image': 'button',
+               'checkbox': 'checkbox', 'radio': 'radio', 'range': 'slider',
+               'number': 'spinbutton'}
+_INPUT_TEXTUAL = frozenset(('text', 'search', 'tel', 'url', 'email'))
+_HTML_TABINDEX_RX = re.compile(r'[\t\n\f\r ]*([+-]?[0-9]+)')
+
+
+def _role_known(role):
+    return role in _ROLES_ARIA or role.startswith('doc-') or role in _GRAPHICS_ROLES
+
+
+def _explicit_role(attrs):
+    """Rol semántico explícito: el primer token VÁLIDO del atributo role (glosario
+    ACT); None si no hay atributo o ningún token es válido."""
+    for token in (attrs.get('role') or '').strip().lower().split():
+        if _role_known(token):
+            return token
+    return None
+
+
+def _implicit_role(tag, attrs):
+    """Rol implícito (HTML-AAM 3.5) de los elementos de la tabla de arriba; None si
+    el elemento no tiene ninguno de esos roles."""
+    if tag == 'input':
+        kind = (attrs.get('type') or 'text').strip().lower()
+        if kind in _INPUT_TEXTUAL and attrs.get('list'):
+            return 'combobox'        # con origen de sugerencias es un combobox
+        return _INPUT_ROLE.get(kind)
+    if tag == 'select':
+        return _implicit_context(tag, attrs) or 'combobox'
+    return _IMPLICIT_ROLE.get(tag)
+
+
+def _tabindex_value(attrs):
+    """Valor de tabindex según las reglas de parseo de enteros del HTML; None si
+    falta el atributo o no parsea."""
+    match = _HTML_TABINDEX_RX.match(attrs.get('tabindex') or '')
+    return int(match.group(1)) if match else None
+
+
+def _is_native_focusable(tag, attrs):
+    """Control nativo que recibe foco (no deshabilitado, sin type=hidden)."""
+    kind = (attrs.get('type') or 'text').lower()
+    return (tag in ('button', 'select', 'textarea', 'summary', 'iframe')
+            or (tag in ('a', 'area') and bool((attrs.get('href') or '').strip()))
+            or (tag == 'input' and kind != 'hidden')
+            or (tag in ('video', 'audio') and 'controls' in attrs))
+
+
+def _is_focusable(tag, attrs):
+    """¿Puede recibir el foco (glosario ACT)? Está en la navegación secuencial o
+    tiene un tabindex de valor no nulo —el negativo también cuenta: se le puede
+    dar foco por script o con el puntero—."""
+    return 'disabled' not in attrs and (
+        _tabindex_value(attrs) is not None or _is_native_focusable(tag, attrs))
+
+
+def _in_tab_order(tag, attrs):
+    """¿Está en la navegación secuencial por tab? Control nativo no deshabilitado
+    o tabindex ≥ 0. El tabindex negativo NO cuenta: es el foco programático de
+    los componentes (role="presentation" tabindex="-1" de React Aria) y no
+    cambia nada para quien usa el lector."""
+    return 'disabled' not in attrs and (
+        _is_native_focusable(tag, attrs)
+        or (_tabindex_value(attrs) is not None and _tabindex_value(attrs) >= 0))
+
+
+# ── 1.3.4: bloqueo de orientación por CSS (ACT b33eff) ───────────────────────
+# La página no debe quedar girada 90° en una orientación respecto a la otra:
+# html o body con la propiedad `rotate`, o `transform` con una función de giro
+# (rotate, rotateZ, rotate3d, matrix, matrix3d), DENTRO de un @media que prueba
+# la característica orientation. La rotación relativa es la diferencia entre lo
+# que gira en portrait y en landscape (lo incondicional y el estilo en línea
+# cuentan en las dos). Lo que solo se decide renderizando NO se acusa: hojas
+# externas, tamaños, var()/calc(), y cualquier elemento que no sea html o body
+# (un icono que gira al cambiar la orientación no es un bloqueo).
+_ORIENTATION_MEDIA_RX = re.compile(r'\(\s*orientation\s*:\s*[\'"]?(portrait|landscape)\b', re.I)
+_CSS_STRING_RX = re.compile(r'"(?:\\.|[^"\\])*"|\'(?:\\.|[^\'\\])*\'', re.S)
+_CSS_COMPOUND_RX = re.compile(r'\*|[a-zA-Z][\w-]*|[.#][\w-]+|:root\b')
+_CSS_ANGLE_RX = re.compile(r'([+-]?(?:\d+\.?\d*|\.\d+)(?:e[-+]?\d+)?)(deg|grad|rad|turn)?', re.I)
+_CSS_ANGLE_UNITS = {'deg': 1.0, 'grad': 0.9, 'rad': 180.0 / math.pi, 'turn': 360.0}
+_CSS_FUNC_RX = re.compile(r'([-\w]+)\s*\(\s*([^()]*)\s*\)', re.S)
+_CSS_UNKNOWN_FN = ('var(', 'calc(', 'env(', 'attr(', 'min(', 'max(', 'clamp(')
+_ORIENTATION_TOLERANCE_DEG = 0.5     # 1.5708rad son 89,9998°
+_ORIENTATION_TRACKED = ('transform', 'rotate', 'display', 'visibility')
+
+
+def _css_angle_deg(text):
+    """Ángulo CSS → grados; None si no se puede saber sin renderizar."""
+    match = _CSS_ANGLE_RX.fullmatch((text or '').strip().lower())
+    if not match:
+        return None
+    number, unit = float(match.group(1)), match.group(2)
+    if not math.isfinite(number):       # 1e999: desborda; no es un ángulo utilizable
+        return None
+    if unit:
+        return number * _CSS_ANGLE_UNITS[unit]
+    return 0.0 if number == 0 else number     # sin unidad solo vale 0; se toma como grados
+
+
+def _css_matrix_deg(a, b, c, d):
+    """Giro alrededor de Z de una matriz 2D de CSS matrix(a, b, c, d, …): None si
+    no es rotación × escala uniforme (reflexión, giro fuera del plano, matriz
+    degenerada)."""
+    if not all(math.isfinite(v) for v in (a, b, c, d)):
+        return None
+    first, second = math.hypot(a, b), math.hypot(c, d)
+    if not first or not second or abs(first - second) > 1e-6 * max(first, second) \
+            or abs(a * c + b * d) > 1e-6 * first * second or a * d - b * c <= 0:
+        return None
+    return math.degrees(math.atan2(b, a))
+
+
+def _css_axis_deg(x, y, z, angle_deg):
+    """Giro rotate3d(x, y, z, ángulo) proyectado al plano de la pantalla."""
+    norm = math.sqrt(x * x + y * y + z * z)
+    if not norm:
+        return 0.0
+    ux, uy, uz = x / norm, y / norm, z / norm
+    rad = math.radians(angle_deg)
+    # coseno y seno (sen x = cos(x − π/2): el identificador `sin` es español y
+    # test_naming lo rechaza)
+    cosine, sine, rest = math.cos(rad), math.cos(rad - math.pi / 2), 1.0 - math.cos(rad)
+    return _css_matrix_deg(rest * ux * ux + cosine, rest * ux * uy + sine * uz,
+                           rest * ux * uy - sine * uz, rest * uy * uy + cosine)
+
+
+def _css_transform_deg(value):
+    """Giro alrededor de Z de un valor de `transform` (suma de sus funciones de
+    giro); None si no se puede saber."""
+    value = (value or '').strip().lower()
+    if value in ('none', 'initial', ''):
+        return 0.0
+    if any(token in value for token in _CSS_UNKNOWN_FN):
+        return None
+    total, rest = 0.0, value
+    for match in _CSS_FUNC_RX.finditer(value):
+        name = match.group(1)
+        args = [x for x in re.split(r'[,\s]+', match.group(2).strip()) if x]
+        rest = rest.replace(match.group(0), '', 1)
+        if name in ('rotate', 'rotatez', 'rotatex', 'rotatey'):
+            turn = _css_angle_deg(args[0]) if len(args) == 1 else None
+            if turn is not None and name != 'rotate' and name != 'rotatez' \
+                    and abs(turn) % 360.0 > _ORIENTATION_TOLERANCE_DEG:
+                turn = None          # gira fuera del plano de la pantalla
+        elif name == 'rotate3d':
+            turn = None
+            if len(args) == 4 and _css_angle_deg(args[3]) is not None:
+                try:
+                    turn = _css_axis_deg(float(args[0]), float(args[1]), float(args[2]),
+                                         _css_angle_deg(args[3]))
+                except ValueError:
+                    turn = None
+        elif name in ('matrix', 'matrix3d'):
+            size = 6 if name == 'matrix' else 16
+            turn = None
+            if len(args) == size:
+                try:
+                    numbers = [float(v) for v in args]
+                    turn = _css_matrix_deg(*numbers[:4]) if size == 6 else \
+                        _css_matrix_deg(numbers[0], numbers[1], numbers[4], numbers[5])
+                except ValueError:
+                    turn = None
+        elif name.startswith(('translate', 'scale', 'skew', 'perspective')):
+            turn = 0.0              # no gira en el plano
+        else:
+            return None             # función desconocida: no se sabe lo que hace
+        if turn is None:
+            return None
+        total += turn
+    return total if not rest.strip() else None
+
+
+def _css_rotate_prop_deg(value):
+    """Giro alrededor de Z de la propiedad `rotate` (none | <ángulo> | eje y
+    <ángulo>); None si no se puede saber."""
+    tokens = (value or '').lower().replace(',', ' ').split()
+    if not tokens or tokens[0] in ('none', 'initial'):
+        return 0.0
+    if len(tokens) == 1:
+        return _css_angle_deg(tokens[0])
+    angle = _css_angle_deg(tokens[-1])
+    if angle is None:
+        return None
+    if len(tokens) == 2 and tokens[0] in ('x', 'y', 'z'):
+        axis = {'x': (1.0, 0.0, 0.0), 'y': (0.0, 1.0, 0.0), 'z': (0.0, 0.0, 1.0)}[tokens[0]]
+    elif len(tokens) == 4:
+        try:
+            axis = tuple(float(v) for v in tokens[:3])
+        except ValueError:
+            return None
+    else:
+        return None
+    return _css_axis_deg(axis[0], axis[1], axis[2], angle)
+
+
+def _css_compound(text):
+    """Selector compuesto → (etiqueta, clases, ids, pseudos); None si usa sintaxis
+    que el motor estático no sabe atribuir (pseudo-clases salvo :root,
+    atributos, pseudo-elementos…)."""
+    text = (text or '').strip()
+    tag, classes, ids, pseudos, pos = '', set(), set(), set(), 0
+    for match in _CSS_COMPOUND_RX.finditer(text):
+        if match.start() != pos:
+            return None
+        token = match.group(0)
+        if token.startswith('.'):
+            classes.add(token[1:].lower())
+        elif token.startswith('#'):
+            ids.add(token[1:].lower())
+        elif token == ':root':
+            pseudos.add('root')
+        elif token != '*':
+            tag = token.lower()
+        pos = match.end()
+    return (tag, frozenset(classes), frozenset(ids), frozenset(pseudos)) \
+        if pos == len(text) and pos else None
+
+
+def _css_selector(text):
+    """Selector → (especificidad, [(combinador, compuesto)]) con combinadores
+    descendiente (' ') e hijo ('>'); None si no se puede evaluar estáticamente."""
+    text = (text or '').strip()
+    out, combinator, pos = [], '', 0
+    while pos < len(text):
+        char = text[pos]
+        if char in ' \t\n\r\f':
+            combinator = combinator or ' '
+        elif char == '>':
+            if not out:
+                return None
+            combinator = '>'
+        elif char in '+~,[]()':
+            return None
+        else:
+            match = re.match(r'[^ \t\n\r\f>+~]+', text[pos:])
+            compound = _css_compound(match.group(0))
+            if compound is None or (out and not combinator):
+                return None
+            out.append((combinator if out else '', compound))
+            combinator = ''
+            pos += len(match.group(0))
+            continue
+        pos += 1
+    if combinator == '>' or not out:
+        return None
+    return (sum(len(c[2]) for _, c in out), sum(len(c[1]) + len(c[3]) for _, c in out),
+            sum(1 for _, c in out if c[0])), out
+
+
+def _css_matches(chain, selector):
+    """¿El selector casa con el ÚLTIMO elemento de la cadena (raíz → elemento)?
+    `:root` solo casa con html."""
+    def hit(compound, element):
+        tag, classes, ids, pseudos = compound
+        if pseudos and element[0] != 'html':
+            return False
+        return (not tag or tag == element[0]) and classes <= element[1] and ids <= element[2]
+
+    def walk(index, depth):
+        combinator, compound = selector[1][index]
+        if not hit(compound, chain[depth]):
+            return False
+        if not index:
+            return True
+        if combinator == '>':
+            return depth > 0 and walk(index - 1, depth - 1)
+        return any(walk(index - 1, k) for k in range(depth - 1, -1, -1))
+
+    return len(selector[1]) <= len(chain) and walk(len(selector[1]) - 1, len(chain) - 1)
+
+
+def _css_rules(css):
+    """(selector, declaración, orientación, posición) de una hoja: la orientación
+    es None (incondicional) o 'portrait'/'landscape' cuando la declaración vive
+    dentro de un @media que prueba la característica orientation; la posición es
+    el desplazamiento en la hoja (el orden de fuente decide los empates de la
+    cascada). Acepta reglas anidadas y bloques @media/@supports a cualquier
+    profundidad —sin recursión: una hoja hostil con miles de llaves no rompe
+    nada—; los @keyframes y las sentencias sin bloque se saltan."""
+    css = _CSS_STRING_RX.sub('""', _CSS_COMMENT_RX.sub(' ', css or ''))
+    css = css.replace('<!--', ' ').replace('-->', ' ')     # hojas dentro de comentarios HTML
+    out = []
+
+    def nest(parent, prelude):
+        """Selector de una regla anidada respecto a la de su padre ('&')."""
+        if not parent:
+            return prelude
+        if ',' in parent:
+            return None
+        return prelude.replace('&', parent) if '&' in prelude else parent + ' ' + prelude
+
+    pending = [(css, 0, None, '')]        # (texto, desplazamiento en la hoja, orientación, ámbito)
+    while pending:
+        text, base, orientation, scope = pending.pop()
+        pos, size = 0, len(text)
+        while pos < size:
+            brace = text.find('{', pos)
+            semi = text.find(';', pos)
+            if brace < 0 or 0 <= semi < brace:
+                # declaración suelta: solo cuenta dentro de una regla (ámbito)
+                end = semi + 1 if semi >= 0 else size
+                if scope and ':' in text[pos:end]:
+                    out.append((scope, text[pos:end], orientation, base + pos))
+                pos = end
+                continue
+            prelude = text[pos:brace].strip()
+            end, level = brace + 1, 1
+            while end < size and level:
+                level += (text[end] == '{') - (text[end] == '}')
+                end += 1
+            if level:
+                # hoja truncada: el bloque llega al final sin cerrarse
+                end = size + 1
+            body, pos = text[brace + 1:end - 1], min(end, size)
+            inner = base + brace + 1
+            if not prelude:
+                continue        # bloque sin selector: CSS lo descarta ({{ … }})
+            elif prelude.startswith('@'):
+                prelude = prelude.lower()
+                if 'keyframes' in prelude:
+                    continue
+                found = _ORIENTATION_MEDIA_RX.search(prelude) \
+                    if prelude.startswith('@media') else None
+                pending.append((body, inner, found.group(1).lower() if found else orientation, scope))
+            else:
+                scoped = nest(scope, prelude)
+                if scoped is not None:
+                    pending.append((body, inner, orientation, scoped))
+    return out
+
+
+def _orientation_css_locks(css, root_attrs):
+    """Bloqueos de orientación por CSS (ACT b33eff) en html y body →
+    [(etiqueta, ejemplo)]. `root_attrs`: html y body → sus atributos."""
+    if any('hidden' in a for a in root_attrs.values()):
+        return []            # html o body con hidden: no hay nada visible que girar
+    roots = {tag: (frozenset((a.get('class') or '').lower().split()),
+                   frozenset(x for x in [(a.get('id') or '').strip().lower()] if x))
+             for tag, a in root_attrs.items()}
+    inline = {tag: a.get('style') or '' for tag, a in root_attrs.items()}
+    order = ('html', 'body')
+    chains = {tag: [(t, *roots[t]) for t in order[:order.index(tag) + 1] if t in roots]
+              for tag in roots}
+    candidates = {tag: [] for tag in roots}
+    for tag, style in inline.items():
+        if tag in candidates:
+            # el estilo en línea gana a cualquier selector del autor
+            candidates[tag].extend(
+                (bool(important), (1 << 20, 0, 0), -1, None, prop, value)
+                for prop, (value, important) in _css_declarations(style).items()
+                if prop in _ORIENTATION_TRACKED)
+    parsed_cache = {}
+    for selector, chunk, orientation, position in _css_rules(css):
+        low = chunk.lower()
+        if not any(prop in low for prop in _ORIENTATION_TRACKED):
+            continue
+        declarations = [(prop, value, important) for prop, (value, important)
+                        in _css_declarations(chunk).items() if prop in _ORIENTATION_TRACKED]
+        for part in selector.split(','):
+            if part not in parsed_cache:
+                parsed_cache[part] = _css_selector(part)
+            parsed = parsed_cache[part]
+            if parsed is None:
+                continue
+            for tag, chain in chains.items():
+                if _css_matches(chain, parsed):
+                    candidates[tag].extend(
+                        (bool(important), parsed[0], position, orientation, prop, value)
+                        for prop, value, important in declarations)
+
+    def winning(tag, prop, orientation):
+        """Declaración que manda en esa orientación: !important, luego
+        especificidad, luego posición en la fuente."""
+        best = None
+        for item in candidates[tag]:
+            if item[4] == prop and item[3] in (None, orientation) \
+                    and (best is None or item[:3] > best[:3]):
+                best = item
+        return best
+
+    locks = []
+    for tag in roots:
+        if not any(item[3] and item[4] in ('transform', 'rotate')
+                   for item in candidates[tag]):
+            continue        # ningún giro condicionado a la orientación: no aplica
+        angles, shown, visible = {}, [], True
+        for orientation in ('portrait', 'landscape'):
+            display, visibility = winning(tag, 'display', orientation), winning(tag, 'visibility', orientation)
+            if (display and display[5].strip().lower() == 'none') \
+                    or (visibility and visibility[5].strip().lower() in ('hidden', 'collapse')):
+                visible = False
+            total = 0.0
+            for prop in ('rotate', 'transform'):
+                item = winning(tag, prop, orientation)
+                if item is None:
+                    continue
+                turn = _css_rotate_prop_deg(item[5]) if prop == 'rotate' \
+                    else _css_transform_deg(item[5])
+                if turn is None:
+                    total = None
+                    break
+                total += turn
+                if item[3] == orientation:
+                    shown.append('%s {%s: %s} @media (orientation: %s)'
+                                 % (tag, prop, item[5].strip()[:60], orientation))
+            angles[orientation] = total
+        if not visible or angles['portrait'] is None or angles['landscape'] is None:
+            continue        # oculto o giro indescifrable: no se acusa
+        delta = abs(angles['portrait'] - angles['landscape']) % 360.0
+        if min(abs(delta - 90.0), abs(delta - 270.0)) <= _ORIENTATION_TOLERANCE_DEG:
+            locks.append((tag, shown[0] if shown else tag))
+    return locks
+
+
 CRIT = {
     'es': {
         '1.1.1': '1.1.1 Contenido no textual',
@@ -1139,6 +1663,58 @@ _CSS_FAR_RX = re.compile(r'(?:^|;)\s*(?:top|left)\s*:\s*-\d{3,}', re.I)
 _CSS_INVISIBLE_RX = re.compile(r'(?:^|;)\s*opacity\s*:\s*0(?:\.0+)?\s*(?:;|$)', re.I)
 # prechequeo barato por nodo de texto: el estilo en línea nombra un spacing
 _SPACING_QUICK_RX = re.compile(r'letter-spacing|word-spacing|line-height', re.I)
+# ACT 78fd32 solo aplica si el texto tiene un soft wrap break. Dentro de un
+# ancho FIJO (longitud absoluta en línea, el propio o el de un ancestro de
+# bloque) un texto que cabe no salta de línea aunque cambie el viewport. Cota
+# inferior del ancho medio de un carácter en fuentes proporcionales (por debajo
+# de las habituales: Times ≈ 0,46em, Arial ≈ 0,55em): si NI ASÍ cabe, hay
+# salto seguro; si cabe, no se acusa. Etiquetas en línea por defecto: su
+# width no aplica salvo display explícito.
+_TEXT_MIN_EM = 0.4
+_CSS_INLINE_TAGS = frozenset((
+    'a', 'abbr', 'b', 'bdi', 'bdo', 'big', 'br', 'cite', 'code', 'data', 'del',
+    'dfn', 'em', 'font', 'i', 'img', 'ins', 'kbd', 'label', 'mark', 'nobr',
+    'output', 'q', 's', 'samp', 'small', 'span', 'strong', 'sub', 'sup',
+    'time', 'tt', 'u', 'var', 'wbr'))
+_CSS_ABS_UNIT_RX = re.compile(r'(px|pt|pc|in|cm|mm|q)$')
+
+
+def _fixed_width_px(frames):
+    """Ancho máximo (px) que el texto no supera sea cual sea el viewport: el
+    MENOR width/max-width de longitud absoluta declarado en línea por el propio
+    elemento o un ancestro de bloque (ACT 78fd32: sin soft wrap break). None si
+    no se puede saber: nada fijo, unidades relativas (%, em, vw…), hoja de
+    estilos, o un posicionado absolute/fixed cuyo contenedor es otro."""
+    limit = None
+    for _fr in frames:
+        declarations = _css_declarations(_fr[1].get('style') or '')
+        display = (declarations.get('display') or ('', False))[0].strip().lower()
+        if _CSS_OFFSCREEN_RX.search('position:' + (declarations.get('position') or ('',))[0]):
+            return None
+        if display in ('inline', 'contents') \
+                or (not display and _fr[0] in _CSS_INLINE_TAGS):
+            continue
+        for prop in ('width', 'max-width'):
+            value = (declarations.get(prop) or ('', False))[0].strip().lower()
+            match = _CSS_LENGTH_RX.fullmatch(value) if _CSS_ABS_UNIT_RX.search(value) else None
+            if not match:
+                continue
+            px = float(match.group(1)) * _CSS_UNIT_PX[match.group(2).lower()]
+            if limit is None or px < limit:
+                limit = px
+    return limit
+
+
+# ACT 7d6734: los roles explícitos que convierten un elemento SVG en contenido
+# no textual con nombre exigido. Un <title> hijo nombra al ancestro más cercano
+# con uno de estos roles (o al <svg>); lo que cuelga de un contenedor que no se
+# renderiza (defs, symbol, pattern…) no entra en el árbol de accesibilidad.
+_SVG_NAMED_ROLES = frozenset(('img', 'graphics-document', 'graphics-symbol'))
+_SVG_UNRENDERED = frozenset((
+    'defs', 'symbol', 'pattern', 'mask', 'marker', 'clipPath', 'filter',
+    'linearGradient', 'radialGradient', 'view', 'cursor', 'font', 'metadata',
+    'style', 'script', 'title', 'desc', 'animate', 'set', 'animateMotion',
+    'animateTransform'))
 
 
 def _own_important_spacing(frames):
@@ -1333,10 +1909,11 @@ def _spacing_ratio(prop, value, font):
     if not match:
         return None
     number, unit = float(match.group(1)), match.group(2)
-    if prop == 'line-height' and unit is None:
-        return number              # sin unidad: multiplicador del tamaño de letra
     if unit is None:
-        return None                # letter/word-spacing exigen una longitud
+        # sin unidad: el line-height es un multiplicador del tamaño de letra;
+        # en letter/word-spacing solo es válido el cero (CSS: «0» = 0px, la
+        # separación más estrecha posible — 24afc2/9e45ec), lo demás no se sabe
+        return number if prop == 'line-height' else (0.0 if number == 0 else None)
     if unit in ('em', '%'):
         return number / 100 if unit == '%' else number
     px = _css_px(value, font_px, root_px)
@@ -1364,6 +1941,8 @@ class _Auditor(HTMLParser):
         self.imgs_no_alt_elems = []
         self.canvas_no_layer = []        # canvas sin capa accesible (1.1.1)
         self.canvas_no_layer_elems = []
+        self.objects_no_name = []        # <object> de imagen/audio/vídeo sin nombre (1.1.1)
+        self.objects_no_name_elems = []
         self.iframes_no_title_elems = []
         self.placeholder_only_elems = []
         self.autocomplete_elems = []
@@ -1454,6 +2033,7 @@ class _Auditor(HTMLParser):
         self.inputs_image = []   # (attrs, hidden)
         self.iframes_all = []    # (attrs, hidden)
         self.controls_raw = []   # (kind, attrs, texto, [nombres imgs internas], hidden)
+        self._details_with_summary = {}  # id(attrs del details) → attrs: ya tiene SU summary (ACT 2t702h)
         self.headings_raw = []   # (nivel, attrs, texto, hidden)
         self.fields_raw = []     # (tag, kind, attrs, dentro_de_label, hidden)
         self._fields_in_label = []   # campos que el <label> ABIERTO envuelve
@@ -1480,11 +2060,23 @@ class _Auditor(HTMLParser):
         self.input_img_no_alt = 0
         self.canvases = []        # [(attrs, texto_interno, hidden)] — capa accesible del canvas
         self.canvas_hidden = {}   # id(attrs) → hidden, del starttag al endtag
+        self.objects = []         # [(attrs, texto_de_reserva, hidden)] — <object> con recurso (1.1.1)
+        self.object_hidden = {}   # id(attrs) → hidden, del starttag al endtag
+        self._object_depth = 0    # <object> abiertos (solo entonces se hereda el texto)
         # v3.1: validez ARIA, autocomplete, enlaces, landmarks, accesskey, autoplay
         self.aria_refs = []       # (attr, id) referenciados por aria-labelledby/describedby
         self.aria_values = []    # valores aria-* inválidos
         self.unknown_roles = []
-        self.roles_without_state = []   # widgets con role que exige aria-valuenow
+        self.roles_without_state = []   # elementos con role que exige atributos ARIA (ACT 4e8ab6)
+        self.roles_without_state_elems = []
+        self.unknown_aria_attrs = []    # aria-* que WAI-ARIA 1.2 no define (ACT 5f99a7)
+        self.unknown_aria_elems = []
+        self.decorative_exposed = []    # decorativo que el árbol sigue exponiendo (ACT 46ca7f)
+        self.decorative_exposed_elems = []
+        self.presentational_focusable = []  # rol de hijos presentacionales con foco dentro (ACT 307n5z)
+        self.presentational_focusable_elems = []
+        self._pc_open = []           # (profundidad, etiqueta, attrs) de roles con hijos presentacionales abiertos
+        self._root_attrs = {}        # html y body → attrs (1.3.4: giro condicionado a la orientación)
         self.landmarks = {}       # tipo → [con_etiqueta, total]
         self.accesskeys = {}         # accesskey → tag
         self.missing_autocomplete = []
@@ -1493,6 +2085,7 @@ class _Auditor(HTMLParser):
         self.heading_role_removed = []   # h1-h6 con rol que sustituye al de heading
         self.text_spacing_important = []  # 1.4.12: spacing !important inline (ACT 24afc2/78fd32/9e45ec)
         self._spacing_pending = []     # (tag, prop, valor, cadena) con texto visible: decide post-parse
+        self._spacing_fixed_open = []  # [caracteres, ancho px, attrs]: candidatos con ancho fijo aún abiertos (78fd32)
         self.a_no_href = []              # 2.1.1: <a> sin href usado como control
         self.nested_main = []            # 1.3.1: main anidado en seccionante
         self.fake_lists = []             # 1.3.1: lista falsa con viñetas y <br>
@@ -1571,9 +2164,29 @@ class _Auditor(HTMLParser):
         self.focus_blur_elems = []
         self.features = {}            # tag → n (rasgos de aplicabilidad)
         self.motions = []           # deviceorientation/devicemotion (2.5.4)
-        self.orientation_locks = [] # screen.orientation.lock / orientation MQ (1.3.4)
+        self.orientation_locks = [] # screen.orientation.lock / orientation MQ / CSS (1.3.4)
+        self.orientation_lock_elems = [] # html o body girado por @media orientation (ACT b33eff)
         self.videos_descriptions = 0   # videos WITH descriptions track
         self.sensory = []           # sensory-only instruction patterns (1.3.3)
+
+    def _summary_is_details_summary(self, a):
+        """¿Es este <summary> un control al que exigir nombre (ACT 2t702h)?
+        Sin rol explícito eficaz lo es SOLO el primer summary hijo directo de
+        un details: el navegador usa ese como botón; los demás, o uno suelto
+        fuera de un details, no son interactivos. none/presentation cuentan
+        como «sin rol» (summary es enfocable: el navegador los ignora). Con
+        otro rol válido distinto manda el rol y se exige nombre donde esté."""
+        role = ''
+        for token in (a.get('role') or '').lower().split():
+            if token in _ROLES_ARIA:
+                role = token
+                break
+        parent = self._el_stack[-2] if len(self._el_stack) > 1 else None
+        first = False
+        if parent is not None and parent[0] == 'details':
+            first = id(parent[1]) not in self._details_with_summary
+            self._details_with_summary.setdefault(id(parent[1]), parent[1])
+        return first if role in ('', 'none', 'presentation') else True
 
     def _close_control(self, tag):
         if not self._ctrl:
@@ -1606,8 +2219,9 @@ class _Auditor(HTMLParser):
             text = ''.join(c.get('text', [])).strip()
         # decisión de nombre POST-parse: los ids de un aria-labelledby pueden
         # declararse después del control; se registra todo en crudo
-        self.controls_raw.append((c.get('kind') or tag, a, text, c.get('img_attrs', []),
-                                  c.get('hidden', False)))
+        if not c.get('unnamed_ok'):
+            self.controls_raw.append((c.get('kind') or tag, a, text, c.get('img_attrs', []),
+                                      c.get('hidden', False)))
         # 2.5.3 label in name — el VEREDICTO se decide POST-parse (los ids de
         # aria-labelledby pueden declararse después del control). Aquí solo se
         # registra lo crudo; el algoritmo vive abajo, sobre el nombre EFECTIVO
@@ -1700,9 +2314,36 @@ class _Auditor(HTMLParser):
             chain.append((_fr[0], (_fr[1].get('id') or '').strip(),
                           frozenset((_fr[1].get('class') or '').split()), _size))
         nowrap = any(_CSS_NOWRAP_RX.search(s) for s in styles)
+        # ACT 78fd32 exige un soft wrap break: dentro de un ancho fijo, el
+        # texto que cabe no salta de línea. Se cuenta el texto VISIBLE del
+        # subárbol (handle_data) y se decide post-parse, con el tamaño de
+        # letra ya resuelto: [caracteres, ancho px, attrs]
+        fixed = _fixed_width_px(frames) if 'line-height' in state and not nowrap else None
         for prop, value in state.items():
             if prop != 'line-height' or not nowrap:
-                self._spacing_pending.append((frames[-1][0], prop, value, tuple(chain)))
+                record = None
+                if prop == 'line-height' and fixed is not None:
+                    record = [0, fixed, frames[-1][1]]
+                    self._spacing_fixed_open.append(record)
+                self._spacing_pending.append(
+                    (frames[-1][0], prop, value, tuple(chain), record))
+
+    def _count_spacing_text(self, data):
+        """Texto VISIBLE que entra en un candidato de line-height con ancho
+        fijo aún abierto (ACT 78fd32): caracteres no blancos, para saber si el
+        texto cabe sin saltar de línea. Lo oculto por clase o estilo no se
+        renderiza y no cuenta."""
+        if self._css_hidden_stack[-1] or self._hidden_class_style():
+            return
+        count = len(''.join(data.split()))
+        for record in self._spacing_fixed_open:
+            record[0] += count
+
+    def _prune_spacing_fixed(self):
+        """Al cerrar elementos: salen los candidatos de ancho fijo cuyo elemento
+        ya no está abierto (identidad del dict, no id(): la dirección se reusa)."""
+        self._spacing_fixed_open = [record for record in self._spacing_fixed_open if any(
+            _fr[1] is record[2] for _fr in self._el_stack)]
 
     def _wrap_labels(self, a):
         """¿Un <label> ABIERTO etiqueta ESTE campo? El label envolvente solo
@@ -1825,15 +2466,14 @@ class _Auditor(HTMLParser):
                     and (a.get('aria-label') or a.get('aria-labelledby')) \
                     and (a.get('aria-hidden') or '').strip().lower() != 'true':
                 self._ctrl[-1]['img_attrs'].append(a)
-            # y los ROLES sobre el propio svg se procesan igual que en un tag
-            # cualquiera: svg[role=img] sin nombre ES un 1.1.1 (ACT 23a2a8),
-            # svg[role=button] exige nombre+tabindex — el elif de arriba se
-            # comía el svg antes de llegar a la maquinaria de roles
+            # y los ROLES sobre el propio svg: svg[role=img] sin nombre ES un
+            # 1.1.1 (ACT 23a2a8); svg[role=button] exige nombre+tabindex.
+            # svg[role=img] entra en imgs_all UNA vez, por la rama genérica
+            # `_role_v == 'img'` (la segunda cadena de elifs sí llega al svg):
+            # NO añadirlo también aquí — se contaba dos veces en img_no_alt
             _svg_role = (a.get('role') or '').strip().lower()
             if not self._in_template:
-                if _svg_role == 'img':
-                    self.imgs_all.append((a, _hidden))
-                elif _svg_role in ('button', 'link'):
+                if _svg_role in ('button', 'link'):
                     self._ctrl.append({'tag': tag, 'attrs': a, 'text': [],
                                        'text_visible': [], 'inner_img': False,
                                        'img_attrs': [], 'hidden': _hidden,
@@ -1917,6 +2557,11 @@ class _Auditor(HTMLParser):
                 # solo el DATO (longitud del alt): el texto lo redacta la
                 # emisión con el catálogo, en el idioma del informe
                 self.images_of_text.append(len(alt))
+        elif tag == 'object':
+            # attrs ahora; el texto de reserva y la decisión de nombre (ACT
+            # 8fc3b6) en el endtag y post-parse, como el canvas
+            self.object_hidden[id(a)] = _hidden
+            self._object_depth += 1
         elif tag == 'iframe':
             self.iframes_all.append((a, _hidden))
         elif tag == 'nav':
@@ -1924,11 +2569,20 @@ class _Auditor(HTMLParser):
         elif tag in _CONTROLS:
             # Enlace no interactivo (ancla pura sin href): no se audita.
             if tag == 'a' and not (a.get('href') or '').strip():
-                pass
+                if (a.get('role') or '').strip().lower() == 'menuitem':
+                    # …salvo que declare role=menuitem: es un control por rol y
+                    # exige nombre accesible (ACT m6b1q3), como cualquier elemento
+                    self._ctrl.append({'tag': tag, 'attrs': a, 'text': [], 'text_visible': [],
+                                       'inner_img': False, 'img_attrs': [], 'hidden': _hidden,
+                                       'depth': self._depth, 'kind': 'role:menuitem'})
             else:
                 self._ctrl.append({'tag': tag, 'attrs': a, 'text': [], 'text_visible': [],
                                    'inner_img': False,
-                                   'img_attrs': [], 'hidden': _hidden})
+                                   'img_attrs': [], 'hidden': _hidden,
+                                   # <summary> que no es el botón de un details:
+                                   # no es control, no se le exige nombre (ACT 2t702h)
+                                   'unnamed_ok': tag == 'summary'
+                                   and not self._summary_is_details_summary(a)})
                 href = (a.get('href') or '').strip()
                 if self._in_nav and href and not href.startswith('#'):
                     _nv = href.split('#')[0].rstrip('/')
@@ -2087,7 +2741,7 @@ class _Auditor(HTMLParser):
         if tag == 'table':
             counted = not self._in_template and (
                 (a.get('role') or '').strip().lower() not in ('presentation', 'none'))
-            self._table_stack.append(_Table(a, counted))
+            self._table_stack.append(_Table(a, counted, _hidden))
             self.tables += int(counted)
         elif tag in ('th', 'td', 'caption') and self._table_stack and not self._in_template:
             table = self._table_stack[-1]
@@ -2125,9 +2779,9 @@ class _Auditor(HTMLParser):
                 # textarea…), un div con role no lo es (e086e5)
                 self._field_note()
                 self.fields_raw.append((tag, 'role:' + _role_v, a, False, _hidden))
-            elif _role_v in ('button', 'link'):
-                # controles por rol: también necesitan nombre (97a4e1) — entran
-                # en la pila de controles para recoger su texto interno
+            elif _role_v in ('button', 'link', 'menuitem'):
+                # controles por rol: también necesitan nombre (97a4e1, m6b1q3) —
+                # entran en la pila de controles para recoger su texto interno
                 self._ctrl.append({'tag': tag, 'attrs': a, 'text': [], 'text_visible': [],
                                    'inner_img': False,
                                    'img_attrs': [], 'hidden': _hidden, 'depth': self._depth,
@@ -2136,11 +2790,19 @@ class _Auditor(HTMLParser):
                 # exige tabindex — sin él el control es inalcanzable por
                 # teclado (el JS podría añadirlo en runtime: señal de revisión,
                 # el pase rendered confirma). Los <template> son inertes.
-                if 'tabindex' not in a and not _hidden:
+                if _role_v != 'menuitem' and 'tabindex' not in a and not _hidden:
                     self.role_no_tabindex.append(f'{tag}[role={_role_v}]')
                     self.role_no_tabindex_elems.append(a)
             elif _role_v == 'img' and tag != 'img':
                 # div[role=img] con imagen de fondo: también necesita nombre (23a2a8)
+                self.imgs_all.append((a, _hidden))
+            elif _role_v in _SVG_NAMED_ROLES - {'img'} and self._svg_depth and tag != 'use' \
+                    and not any(_fr[0] in _SVG_UNRENDERED for _fr in self._el_stack):
+                # elemento SVG con rol explícito graphics-document/graphics-symbol:
+                # mismo nombre exigido que svg[role=img] (ACT 7d6734). Lo que
+                # cuelga de defs/symbol/pattern… no se renderiza y queda fuera;
+                # <use> puede heredar el <title> del símbolo referenciado: no se
+                # sabe sin resolver el href, no se acusa
                 self.imgs_all.append((a, _hidden))
             if a.get('onclick') and _role_v not in ('button', 'link') \
                     and 'tabindex' not in a and not self._in_template:
@@ -2263,6 +2925,11 @@ class _Auditor(HTMLParser):
         for _ar, _val in a.items() if not self._in_template else ():
             if not _ar.startswith('aria-'):
                 continue
+            if _ar not in _ARIA_ATTRS and len(self.unknown_aria_attrs) < 12:
+                # ACT 5f99a7: WAI-ARIA 1.2 no define el atributo (errata,
+                # atributo de otro framework…): el navegador lo ignora
+                self.unknown_aria_attrs.append(f'{_ar}="{(_val or "")[:24]}"')
+                self.unknown_aria_elems.append(a)
             _val = (_val or '').strip().lower()
             if not _val:
                 continue    # atributo sin valor: nada que validar (6a7281)
@@ -2297,9 +2964,42 @@ class _Auditor(HTMLParser):
             for role in a['role'].strip().lower().split():
                 if role not in _ROLES_ARIA and not role.startswith('doc-'):
                     self.unknown_roles.append(role)
-            if any(r in ('slider', 'spinbutton') for r in a['role'].strip().lower().split()) \
-                    and 'aria-valuenow' not in a:
-                self.roles_without_state.append(f'{tag}[role={a["role"].split()[0]}]')
+        # ── reglas ACT de roles (glosario: el rol explícito es el 1er token válido) ──
+        # Lo oculto (hidden, display:none, aria-hidden, <template>) no está en el
+        # árbol de accesibilidad: las reglas de roles no lo miran.
+        _explicit = _explicit_role(a)
+        _decorative = _explicit in ('none', 'presentation') or (
+            tag == 'img' and _explicit is None and 'alt' in a and not (a.get('alt') or ''))
+        if (_explicit or _decorative) and not self._in_template and not _hidden \
+                and not self._focus_hidden_class():
+            if _explicit in _ROLE_REQUIRED:
+                # ACT 4e8ab6: el rol explícito exige sus estados y propiedades
+                # (WAI-ARIA 1.2), salvo que el elemento ya tenga ese mismo rol
+                # implícito: entonces mandan sus atributos nativos (un
+                # input[type=range][role=slider] no necesita aria-valuenow) y la
+                # regla no aplica. El separador solo exige valor si es enfocable.
+                _applies = _implicit_role(tag, a) != _explicit \
+                    and (_explicit != 'separator' or _is_focusable(tag, a))
+                _missing = [prop for prop in _ROLE_REQUIRED[_explicit] if _applies
+                            and not (a.get(prop) or '').strip()
+                            and not _HOST_PROVIDES.get(prop, _no_host_attr)(tag, a)]
+                if _missing and len(self.roles_without_state) < 12:
+                    self.roles_without_state.append(f'{tag}[role={_explicit}] ({", ".join(_missing)})')
+                    self.roles_without_state_elems.append(a)
+            if _decorative:
+                # ACT 46ca7f: marcado como decorativo pero ENFOCABLE o con un aria-*
+                # global → el navegador lo expone con su rol implícito (resolución
+                # de conflictos de roles presentacionales).
+                _globals = sorted(k for k in a if k in _ARIA_GLOBAL and (a[k] or '').strip())
+                if (_globals or _in_tab_order(tag, a)) and len(self.decorative_exposed) < 12:
+                    _tab = _tabindex_value(a)
+                    _marks = _globals + (['tabindex'] if _tab is not None and _tab >= 0 else [])
+                    self.decorative_exposed.append(
+                        (f'{tag}[role={_explicit}]' if _explicit else f'{tag}[alt=""]')
+                        + ('[' + ', '.join(_marks) + ']' if _marks else ''))
+                    self.decorative_exposed_elems.append(a)
+        if tag in ('html', 'body') and tag not in self._root_attrs:
+            self._root_attrs[tag] = a     # 1.3.4: giro por @media orientation (ACT b33eff)
         landmark_role = a.get('role', '').lower() if a.get('role') in (
             'banner', 'contentinfo', 'navigation', 'complementary', 'main', 'form', 'search', 'region') else None
         lm = tag if tag in ('header', 'footer', 'nav', 'aside', 'main', 'search') else landmark_role
@@ -2360,6 +3060,26 @@ class _Auditor(HTMLParser):
             else:
                 self.aria_hidden_focusable.append(tag)
                 self.aria_hidden_focusable_elems.append(a)
+        # 4.1.2/ACT 307n5z: un rol con hijos presentacionales (button, checkbox,
+        # img…) que CONTIENE algo de la navegación secuencial: el foco cae en un
+        # nodo que no está en el árbol de accesibilidad, sin nombre ni rol. Los
+        # ancestros abiertos se guardan por profundidad; lo que ya cerró se
+        # descarta aquí (un </div> suelto cierra varios a la vez).
+        self._pc_open = [_open for _open in self._pc_open
+                         if _open[0] <= self._depth - (0 if tag in _VOID else 1)]
+        if self._pc_open and _enfocable and not self._in_template \
+                and not (tag == 'button' and any(_fr[0] == 'button' for _fr in self._el_stack[:-1])):
+            # el botón anidado en otro botón el navegador lo cierra: son hermanos
+            if len(self.presentational_focusable) < 8:
+                self.presentational_focusable.append(f'{self._pc_open[-1][1]} > {tag}')
+                self.presentational_focusable_elems.append(self._pc_open[-1][2])
+        # solo importan los contenedores reales: el <button> nativo y cualquier
+        # elemento con rol explícito de la lista (img, input y hr son vacíos; el
+        # contenido de reserva de meter/progress no se renderiza)
+        if tag not in _VOID and not self._in_template and (
+                _explicit in _PRESENTATIONAL_CHILDREN or (tag == 'button' and not _explicit)):
+            self._pc_open.append(
+                (self._depth, f'{tag}[role={_explicit}]' if _explicit else tag, a))
         if tag == 'area' and (a.get('href') or '').strip():
             # <area> es void: sin pila de control — se registra directo (el
             # nombre le llega del alt)
@@ -2487,9 +3207,17 @@ class _Auditor(HTMLParser):
             # (ancla con nombre de toda la vida).
             if tag == 'a' and not (a.get('href') or '').strip():
                 _anchor_role = (a.get('role') or '').strip().lower()
+                _tab = (a.get('tabindex') or '').strip()
                 _viva = ((a.get('onclick') or '')
                          or _anchor_role in ('button', 'link', 'tab', 'menuitem')
-                         or (a.get('tabindex') or '').strip() not in ('', '-1'))
+                         or _tab not in ('', '-1'))
+                # Con un rol de control explícito (distinto de link) y en el
+                # orden de tabulación, el elemento SÍ se anuncia como ese
+                # control: es el botón con <a> del ejemplo oficial de ARIA
+                # (batería del 29-nov). La activación por teclado la pone el
+                # script; desde el HTML no se puede saber.
+                if _anchor_role not in ('', 'link') and _tab not in ('', '-1'):
+                    _viva = False
                 if _viva and len(self.a_no_href) < 12:
                     _tx = ' '.join(self._ctrl[-1]['text']).strip()[:20] if self._ctrl else ''
                     self.a_no_href.append('<a>' + (f' "{_tx}"' if _tx else ''))
@@ -2538,6 +3266,18 @@ class _Auditor(HTMLParser):
                 if _etag == 'canvas':
                     self.canvases.append((_eattrs, ' '.join(_ebuf).strip(),
                                           self.canvas_hidden.pop(id(_eattrs), False)))
+                if _etag == 'object':
+                    self._object_depth = max(0, self._object_depth - 1)
+                    self.objects.append((_eattrs, ' '.join(_ebuf).strip(),
+                                         self.object_hidden.pop(id(_eattrs), False)))
+                elif _ebuf and self._object_depth and not self._hidden_stack[-1][0]:
+                    # el texto de los descendientes VISIBLES es también texto de
+                    # reserva del <object> abierto más cercano; el alt de una
+                    # <img> interna no (es atributo, no texto: ACT 8fc3b6)
+                    for _ofr in reversed(self._el_stack):
+                        if _ofr[0] == 'object':
+                            _ofr[2].append(' '.join(_ebuf))
+                            break
                 if _eattrs.get('id') and _eattrs['id'] in self._role_field_ids:
                     self._field_buffers[_eattrs['id']] = _ebuf
                 elif (_eattrs.get('role') or '').strip().lower() in _ROLE_FIELDS:
@@ -2562,6 +3302,8 @@ class _Auditor(HTMLParser):
                     self._inert_depth = max(0, self._inert_depth - 1)
             self._depth = max(0, self._depth - _nframes)
             self._open_ids = [(i, d) for (i, d) in self._open_ids if d <= self._depth]
+            if self._spacing_fixed_open:
+                self._prune_spacing_fixed()
         # controles cierran con SU etiqueta Y a SU profundidad — un <div>
         # anidado dentro de un div[role=button] no cierra el control (React)
         if self._ctrl and self._ctrl[-1]['tag'] == tag \
@@ -2587,7 +3329,11 @@ class _Auditor(HTMLParser):
                         self._ctrl[-1]['text'].append(_svgtxt)
                         self._ctrl[-1].setdefault('text_alt', []).append(_svgtxt)
                     for _fr in reversed(self._el_stack):
-                        if _fr[0] == 'svg':
+                        # nombra al ancestro con rol explícito de gráfico más
+                        # cercano (ACT 7d6734: <circle role=graphics-symbol><title>)
+                        # y, si no lo hay, al <svg>
+                        if _fr[0] == 'svg' or (_fr[1].get('role') or '').strip().lower() \
+                                in _SVG_NAMED_ROLES:
                             self._svg_titles[id(_fr[1])] = _svgtxt
                             if _fr[1].get('id'):
                                 self._id_text_parts.setdefault(_fr[1]['id'], []).append(_svgtxt)
@@ -2682,7 +3428,7 @@ class _Auditor(HTMLParser):
             self.tables_no_th_elems.append(table.attrs)
         else:
             self.tables -= 1
-        for cell in table.references:
+        for cell in table.references if table.headers_apply else ():
             for token in re.split(r'[ \t\n\f\r]+', cell['headers'].strip(' \t\n\f\r')):
                 if token not in table.header_ids or token == cell.get('id'):
                     self.headers_bad.append((token, cell))
@@ -2885,6 +3631,8 @@ class _Auditor(HTMLParser):
                 _top_style = self._el_stack[-1][1].get('style') or ''
                 if '!' in _top_style and _SPACING_QUICK_RX.search(_top_style):
                     self._note_spacing_text()
+                if self._spacing_fixed_open:
+                    self._count_spacing_text(data)
             if self._heading_level is not None and not _hidden_ah:
                 self._heading_text.append(data)
             # las CITAS son menciones legítimas (un checklist que cita el
@@ -3180,7 +3928,8 @@ def audit_html(html_text, url='(html)', lang='en', standard=None, target=None):
         # — la vía recomendada por el W3C para gráficos accesibles
         _svgt = p._svg_titles.get(id(a), '')
         if not (al or lb or ti or _svgt):
-            p.imgs_no_alt.append((a.get('src') or a.get('aria-label') or '(role=img)')[:100])
+            p.imgs_no_alt.append((a.get('src') or a.get('aria-label')
+                                  or '(role=%s)' % ((a.get('role') or 'img').strip().lower() or 'img'))[:100])
             p.imgs_no_alt_elems.append(a)
 
     # 1.1.1: alt PRESENTE pero basura — filenames, palabras genéricas o
@@ -3241,6 +3990,20 @@ def audit_html(html_text, url='(html)', lang='en', standard=None, target=None):
             continue
         p.canvas_no_layer.append(a)
         p.canvas_no_layer_elems.append(a)
+    for a, fallback, hidden in p.objects:
+        # ACT 8fc3b6: el <object> que incrusta imagen/audio/vídeo necesita
+        # nombre. Fuera: oculto, con rol explícito (role=img lo juzga
+        # img_no_alt; presentation/none es decorativo; otros roles, otras
+        # reglas) y sin recurso no textual. Nombre: aria-label,
+        # aria-labelledby resuelto, title o texto de reserva — el alt del
+        # object NO nombra (caso fallido oficial), ni el alt de una img interna
+        if hidden or (a.get('role') or '').strip() or not _object_renders_nontext(a):
+            continue
+        lb, al, ti = _name_sources(a)
+        if al or lb or ti or fallback:
+            continue
+        p.objects_no_name.append(f'object[data="{(a.get("data") or "")[:60]}"]')
+        p.objects_no_name_elems.append(a)
     for a, hidden in p.iframes_all:
         # tabindex=-1 saca el iframe del orden de tab: la regla lo excluye;
         # role=none/presentation le quita la semántica de iframe (ACT cae760)
@@ -3375,6 +4138,10 @@ def audit_html(html_text, url='(html)', lang='en', standard=None, target=None):
         _p_canvas = p._finding_paths(p.canvas_no_layer_elems)
         add_ej('medium', '1.1.1', 'canvas_no_accessible_layer', p.canvas_no_layer,
                n=len(p.canvas_no_layer), paths=_p_canvas)
+    if p.objects_no_name:
+        add_ej('medium', '1.1.1', 'object_no_name', p.objects_no_name,
+               n=len(p.objects_no_name),
+               paths=p._finding_paths(p.objects_no_name_elems))
     for tag, controls in p.controls_by_kind.items():
         add('high', '4.1.2', 'ctrl_name', n=len(controls), tag=tag,
             paths=p._finding_paths(controls))
@@ -3472,6 +4239,11 @@ def audit_html(html_text, url='(html)', lang='en', standard=None, target=None):
             break
     if _mr is not None and 0 < _mr <= 72000:
         add('medium', '2.2.1', 'meta_refresh', v=_mr,
+            paths=p._finding_paths([_mr_elem]))
+    elif _mr is not None and _mr > 72000:
+        # más de 20 horas: exento de 2.2.1 (bc659a) pero la página sigue
+        # recargándose sola — ACT bisz58 no tiene esa excepción (2.2.4/3.2.5 AAA)
+        add('low', '2.2.1', 'meta_refresh_long', v=_mr,
             paths=p._finding_paths([_mr_elem]))
     if p.positive_tabindices:
         add_ej('medium', '2.4.3', 'tabindex_pos',
@@ -3632,9 +4404,12 @@ def audit_html(html_text, url='(html)', lang='en', standard=None, target=None):
             _font_rules, _font_unknown = [], False
         if p._icon_links:      # hoja externa: su font-size es inaccesible
             _font_unknown = True
-        for _tag, _prop, _value, _chain in p._spacing_pending:
-            _ratio = _spacing_ratio(
-                _prop, _value, _font_size_px(_chain, _font_rules, _font_unknown))
+        for _tag, _prop, _value, _chain, _fixed in p._spacing_pending:
+            _font = _font_size_px(_chain, _font_rules, _font_unknown)
+            if _fixed is not None and _font[0] \
+                    and _fixed[0] * _TEXT_MIN_EM * _font[0] <= _fixed[1]:
+                continue    # cabe en el ancho fijo: sin soft wrap break (ACT 78fd32)
+            _ratio = _spacing_ratio(_prop, _value, _font)
             if _ratio is not None and _ratio + 1e-9 < _SPACING_MIN[_prop] \
                     and len(p.text_spacing_important) < 12:
                 p.text_spacing_important.append(
@@ -3673,7 +4448,21 @@ def audit_html(html_text, url='(html)', lang='en', standard=None, target=None):
                example=', '.join(f'"{r}"' for r in sorted(set(p.unknown_roles))[:4]))
     if p.roles_without_state:
         add_ej('medium', '4.1.2', 'role_required_attr', p.roles_without_state,
-               n=len(p.roles_without_state), example=', '.join(p.roles_without_state[:4]))
+               n=len(p.roles_without_state), example=', '.join(p.roles_without_state[:4]),
+               paths=p._finding_paths(p.roles_without_state_elems))
+    if p.unknown_aria_attrs:
+        _unknown = list(dict.fromkeys(x.split('=')[0] for x in p.unknown_aria_attrs))
+        add_ej('medium', '4.1.2', 'aria_attr_unknown', _unknown,
+               n=len(p.unknown_aria_attrs), example=', '.join(_unknown[:4]),
+               paths=p._finding_paths(p.unknown_aria_elems))
+    if p.decorative_exposed:
+        add_ej('medium', '1.1.1', 'decorative_exposed', p.decorative_exposed,
+               n=len(p.decorative_exposed), example=', '.join(p.decorative_exposed[:4]),
+               paths=p._finding_paths(p.decorative_exposed_elems))
+    if p.presentational_focusable:
+        add_ej('medium', '4.1.2', 'presentational_children_focusable', p.presentational_focusable,
+               n=len(p.presentational_focusable), example=', '.join(p.presentational_focusable[:4]),
+               paths=p._finding_paths(p.presentational_focusable_elems))
     if p.missing_autocomplete:
         add_ej('medium', '1.3.5', 'autocomplete', p.missing_autocomplete,
                n=len(p.missing_autocomplete), example=', '.join(p.missing_autocomplete[:4]),
@@ -3781,9 +4570,21 @@ def audit_html(html_text, url='(html)', lang='en', standard=None, target=None):
     if p.motions:
         add_ej('low', '2.5.4', 'motion_actuation', p.motions,
                n=len(p.motions), example=', '.join(p.motions[:3]))
+    # 1.3.4 (ACT b33eff): html o body girado 90° en una orientación respecto a
+    # la otra por un @media que prueba orientation — se decide con la hoja
+    # completa (el <style> puede venir después del cuerpo)
+    if p._root_attrs and re.search(r'orientation\s*:', p._styles_text, re.I):
+        try:
+            _locks = _orientation_css_locks(p._styles_text, p._root_attrs)
+        except Exception:  # noqa: BLE001 — una hoja hostil jamás tira la auditoría
+            _locks = []
+        for _tag, _example in _locks:
+            p.orientation_locks.append(_example)
+            p.orientation_lock_elems.append(p._root_attrs[_tag])
     if p.orientation_locks:
         add_ej('low', '1.3.4', 'orientation_lock', p.orientation_locks,
-               n=len(p.orientation_locks), example=', '.join(p.orientation_locks[:2]))
+               n=len(p.orientation_locks), example=', '.join(p.orientation_locks[:2]),
+               paths=p._finding_paths(p.orientation_lock_elems))
     if p.videos and p.videos_no_desc_elems:
         add('low', '1.2.3', 'audio_desc_missing', n=len(p.videos_no_desc_elems),
             paths=p._finding_paths(p.videos_no_desc_elems))

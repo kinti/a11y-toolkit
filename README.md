@@ -25,7 +25,7 @@ monitoring.
 [![Socket score](https://socket.dev/api/badge/pypi/package/a11y-toolkit)](https://socket.dev/pypi/package/a11y-toolkit/overview)
 [![OpenSSF Scorecard](https://api.securityscorecards.dev/projects/github.com/kinti/a11y-toolkit/badge)](https://scorecard.dev/viewer/?uri=github.com/kinti/a11y-toolkit)
 [![OpenSSF Best Practices](https://www.bestpractices.dev/projects/16107/badge)](https://www.bestpractices.dev/en/projects/16107)
-[![ACT Rules](https://img.shields.io/badge/ACT%20Rules-134%2F134%20failures%20detected-brightgreen)](https://github.com/kinti/a11y-toolkit/blob/main/docs/act-report-summary.md)
+[![ACT Rules](https://img.shields.io/badge/ACT%20Rules-34%20of%2037%20approved%20rules%20complete-brightgreen)](https://github.com/kinti/a11y-toolkit/blob/main/docs/act-report-summary.md)
 [![Releases](https://img.shields.io/badge/releases-OIDC%20provenance%20signed-blue)](.github/workflows/publish.yml)
 [![Dependencies](https://img.shields.io/badge/core%20dependencies-zero-blue)](pyproject.toml)
 [![Python Versions](https://img.shields.io/pypi/pyversions/a11y-toolkit)](https://pypi.org/project/a11y-toolkit/)
@@ -255,7 +255,7 @@ shows those distinctions criterion by criterion. [Manual review checklist](skill
 
 | Evidence | What it measures |
 | --- | --- |
-| [ACT implementation report](docs/act-report-summary.md) | 134 of 134 expected failures were detected across 355 cases and 20 rules. Exact outcome agreement was 273 of 355 (77%). The other outcomes differed between `passed` and `inapplicable`. Regenerated on 2026-11-29 against w3c/wcag-act-rules 4ce3d61. |
+| [ACT implementation report](docs/act-report-summary.md) | 34 of the 37 W3C ACT rules approved today are implemented completely, by the W3C consistency algorithm: across 625 official test cases, no conforming case is flagged and none of the 206 expected failures is missed. The 3 not implemented need to judge the content (a descriptive title, a descriptive image name, text inside an image). 4 of 42 proposed rules are complete. Regenerated on 2026-11-29 against w3c/wcag-act-rules 4ce3d61. |
 | [Frozen corpus](corpus/README.md) | The toolkit detected all 18 injected faults and flagged none of the three controls. These cases come from the toolkit's own mutation bank. Other engines can submit results to the same scorer. |
 | [Live axe-core benchmark](bench/README.md) | Four public pages compared across static, rendered and axe passes. Differences identify cases for manual review. Raw results and the validation procedure are public. |
 

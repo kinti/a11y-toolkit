@@ -92,7 +92,9 @@ assert not _sin, f'señales ACT sin criterio: {_sin}'
 for _senal in ACT_MAP:
     for _r in act_rules_for(_senal):
         assert _r['url'].startswith('https://www.w3.org/WAI/standards-guidelines/act/rules/') and _r['url'].endswith('/')
-        assert _r['status'] in ('published', 'proposed')
+        assert _r['status'] in ('published', 'proposed', 'retired')
+        if _r['status'] != 'published':
+            assert _r['url'].endswith('/proposed/'), 'las no publicadas se citan bajo /proposed/'
 
 # 5.13: MODES_BY_CRITERION re-derivada de los puntos de emisión — la tabla de
 # cobertura por modo que el pack de evidencia usa para not-run/not-flagged

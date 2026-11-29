@@ -43,7 +43,8 @@ report = {
 }
 res = earl(report)
 assert isinstance(res['@graph'], list)
-assert len(res['@graph']) == 2, res['@graph']  # img_no_alt failed + meta_refresh cantTell
+# 4 = una aserción por regla mapeada: img_no_alt → 23a2a8 + 7d6734 (failed) y meta_refresh → bc659a + bisz58 (cantTell)
+assert len(res['@graph']) == 4, res['@graph']  # generic_link no mapea; el hallazgo «rejected» se omite
 outcomes = {a['earl:result']['outcome'] for a in res['@graph']}
 assert outcomes == {'earl:failed', 'earl:cantTell'}, outcomes
 a0 = res['@graph'][0]
@@ -58,7 +59,8 @@ crawl = {'url': 'https://example.com/', 'mode': 'site', 'findings': [], 'reports
         {'criterion': '1.1.1', 'severity': 'high', 'signal': 'img_no_alt',
          'issue': 'x'}]}]}
 res_c = earl(crawl)
-assert len(res_c['@graph']) == 1
+# 2 = el único hallazgo (img_no_alt) produce una aserción por regla mapeada: 23a2a8 y 7d6734
+assert len(res_c['@graph']) == 2
 assert res_c['@graph'][0]['earl:subject']['url'] == 'https://example.com/gallery', \
     res_c['@graph'][0]['earl:subject']
 vacio = earl({'url': 'https://example.com', 'findings': []})

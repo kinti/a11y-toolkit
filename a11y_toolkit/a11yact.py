@@ -25,57 +25,92 @@ from datetime import datetime, timezone
 # señal del toolkit → [(id ACT, nombre de la regla)] — curado, solo reglas
 # publicadas en act-rules.github.io/rules/<id>/ que corresponden directamente.
 ACT_MAP = {
-    'img_no_alt': [('23a2a8', 'Image has non-empty accessible name')],
+    'img_no_alt': [('23a2a8', 'Image has non-empty accessible name'),
+                   ('7d6734', 'SVG element with explicit role has non-empty accessible name')],
+    'object_no_name': [('8fc3b6', 'Object element rendering non-text content has non-empty accessible name')],
     'input_img_alt': [('59796f', 'Image button has non-empty accessible name')],
     'ctrl_name': [('97a4e1', 'Button has non-empty accessible name'),
-                  ('c487ae', 'Link has non-empty accessible name')],
+                  ('c487ae', 'Link has non-empty accessible name'),
+                  ('m6b1q3', 'Menuitem has non-empty accessible name'),
+                  ('2t702h', 'Summary element has non-empty accessible name')],
     'field_label': [('e086e5', 'Form field has non-empty accessible name')],
+    'text_spacing_important': [('24afc2', 'Important letter spacing in style attributes is wide enough'),
+                               ('9e45ec', 'Important word spacing in style attributes is wide enough'),
+                               ('78fd32', 'Important line height in style attributes is wide enough')],
+    'headers_attr_bad': [('a25f45', 'Headers attribute specified on a cell refers to cells in the same table element')],
     'label_in_name': [('2ee8b8', 'Visible label is part of accessible name')],
     'empty_heading': [('ffd0e9', 'Heading has non-empty accessible name')],
     'iframe_title': [('cae760', 'Iframe element has non-empty accessible name')],
+    'iframe_taborder_excluded': [('akn7bn', 'Iframe with interactive elements is not excluded from tab-order')],
+    'focus_invisible': [('oj04fd', 'Element in sequential focus order has visible focus')],
     'aria_hidden_focusable': [('6cfa84', 'Element with aria-hidden has no content in sequential focus navigation')],
     'aria_value_invalid': [('6a7281', 'ARIA state or property has valid value')],
     'role_unknown': [('674b10', 'Role attribute has valid value')],
+    'aria_attr_unknown': [('5f99a7', 'ARIA attribute is defined in WAI-ARIA')],
+    'role_required_attr': [('4e8ab6', 'Element with role attribute has required states and properties')],
+    'decorative_exposed': [('46ca7f', 'Element marked as decorative is not exposed')],
+    'presentational_children_focusable': [('307n5z', 'Element with presentational children has no focusable content')],
+    'orientation_lock': [('b33eff', 'Orientation of the page is not restricted using CSS transforms')],
     'lang_missing': [('b5c3f8', 'HTML page has lang attribute')],
     'lang_invalid': [('bf051a', 'HTML page lang attribute has valid language tag')],
     'element_lang_invalid': [('de46e4', 'Element with lang attribute has valid language tag')],
     'title_missing': [('2779a5', 'HTML page has non-empty title')],
-    'meta_refresh': [('bc659a', 'Meta element has no refresh delay')],
+    'meta_refresh': [('bc659a', 'Meta element has no refresh delay'),
+                     ('bisz58', 'Meta element has no refresh delay (no exception)')],
+    'meta_refresh_long': [('bisz58', 'Meta element has no refresh delay (no exception)')],
     'zoom_max': [('b4f0c3', 'Meta viewport allows for zoom')],
     'zoom_no': [('b4f0c3', 'Meta viewport allows for zoom')],
     'no_bypass': [('3e12e1', 'Block of repeated content is collapsible')],
+    'scroll_region_unfocusable': [('0ssw9k', 'Scrollable content can be reached with sequential focus navigation')],
     'dup_ids': [('3ea0c8', 'Id attribute value is unique')],
     'autocomplete_invalid': [('73f2c2', 'Autocomplete attribute has valid value')],
-    'contrast_fail': [('afw4f7', 'Text has minimum contrast')],
-    'contrast_image_fail': [('afw4f7', 'Text has minimum contrast')],
+    'contrast_fail': [('afw4f7', 'Text has minimum contrast'), ('09o5cg', 'Text has enhanced contrast')],
+    'contrast_image_fail': [('afw4f7', 'Text has minimum contrast'), ('09o5cg', 'Text has enhanced contrast')],
+    'contrast_enhanced_fail': [('09o5cg', 'Text has enhanced contrast')],
 }
 
 # Reglas con estado "proposed" (no aún publicadas por el AG WG) en el canónico
-# w3c/wcag-act-rules — verificado 23/10/2026. Se citan con su estado, nunca como
-# publicadas: la honestidad del toolkit incluye la del ecosistema que cita.
-ACT_PROPOSED = {'2ee8b8', '3e12e1', '3ea0c8', 'cae760', 'ffd0e9'}
+# w3c/wcag-act-rules — verificado 29/11/2026 contra wcag-mapping.json (commit
+# 4ce3d61b). Se citan con su estado, nunca como publicadas: la honestidad del
+# toolkit incluye la del ecosistema que cita. Las propuestas viven bajo
+# /proposed/; una retirada se cita como tal, nunca como propuesta vigente.
+ACT_PROPOSED = {'2ee8b8', '3e12e1', 'cae760', 'ffd0e9'}
+ACT_RETIRED = {'3ea0c8'}
 
 _ACT_URL = 'https://www.w3.org/WAI/standards-guidelines/act/rules/{rid}/'
+
+
+def _state_and_url(rid):
+    if rid in ACT_RETIRED:
+        return 'retired', _ACT_URL.format(rid=rid) + 'proposed/'
+    if rid in ACT_PROPOSED:
+        return 'proposed', _ACT_URL.format(rid=rid) + 'proposed/'
+    return 'published', _ACT_URL.format(rid=rid)
 
 
 def act_rules_for(signal):
     """Señal → reglas ACT con id, título canónico, estado y URL oficial."""
     signal = normalize_signal(signal)
-    return [{'id': rid, 'name': name,
-             'status': 'proposed' if rid in ACT_PROPOSED else 'published',
-             'url': _ACT_URL.format(rid=rid)}
+    return [{'id': rid, 'name': name, 'status': _state_and_url(rid)[0],
+             'url': _state_and_url(rid)[1]}
             for rid, name in ACT_MAP.get(signal, [])]
 
 
 # Notas de honestidad por señal (solapes aproximados declarados)
 ACT_NOTES = {
-    'ctrl_name': 'toolkit signal covers a/button/summary; the two ACT rules map by element role',
+    'ctrl_name': ('toolkit signal covers button/a/summary (only the first summary child of a details, '
+                  '2t702h) plus elements with role button/link/menuitem; the ACT rules map by element role'),
     'dup_ids': 'ACT rule references WCAG 2.0/2.1 4.1.1 (removed in WCAG 2.2); kept as a parsing-quality signal',
     'contrast_fail': ('ACT rule assumes solid backgrounds; the toolkit measurement '
                       'composes effective backgrounds with alpha — approximate overlap'),
     'autocomplete_invalid': ('the ACT rule validates the attribute value; the toolkit '
                              'implements the WHATWG modifier grammar and flags invalid values'),
     'no_bypass': 'toolkit signal is a bypass-mechanism heuristic (skip link/main); the ACT rule verifies the technique',
+    'img_no_alt': 'svg elements with an explicit graphics-document/graphics-symbol role share the signal (7d6734); an svg without role is not flagged',
+    'headers_attr_bad': ('stricter than ACT a25f45: every headers token must point to a th or a cell with a '
+                         'columnheader/rowheader role in the same table, not to any cell'),
+    'meta_refresh_long': ('delays over 20 hours are exempt under bc659a (2.2.1) and flagged low only '
+                          'because bisz58 has no such exception (2.2.4 / 3.2.5, AAA)'),
 }
 
 _EARL_CTX = {

@@ -1,0 +1,419 @@
+{
+ "name": "a11y-toolkit",
+ "version": "5.36.0",
+ "report": "docs/act-implementation-report.json",
+ "actRuleMapping": [
+  {
+   "ruleId": "09o5cg",
+   "ruleName": "Text has enhanced contrast",
+   "ruleState": "aprobada",
+   "procedureName": "contrast_fail, contrast_image_fail, contrast_enhanced_fail",
+   "mode": "automatic",
+   "failedAccessibilityRequirements": [
+    "WCAG2:contrast-enhanced"
+   ],
+   "consistency": "complete"
+  },
+  {
+   "ruleId": "0ssw9k",
+   "ruleName": "Scrollable content can be reached with sequential focus navigation",
+   "ruleState": "aprobada",
+   "procedureName": "scroll_region_unfocusable",
+   "mode": "automatic",
+   "failedAccessibilityRequirements": [
+    "WCAG2:keyboard",
+    "WCAG2:keyboard-no-exception"
+   ],
+   "consistency": "complete"
+  },
+  {
+   "ruleId": "23a2a8",
+   "ruleName": "Image has non-empty accessible name",
+   "ruleState": "aprobada",
+   "procedureName": "img_no_alt",
+   "mode": "automatic",
+   "failedAccessibilityRequirements": [
+    "WCAG2:non-text-content"
+   ],
+   "consistency": "complete"
+  },
+  {
+   "ruleId": "24afc2",
+   "ruleName": "Important letter spacing in style attributes is wide enough",
+   "ruleState": "aprobada",
+   "procedureName": "text_spacing_important",
+   "mode": "automatic",
+   "failedAccessibilityRequirements": [
+    "WCAG2:text-spacing"
+   ],
+   "consistency": "complete"
+  },
+  {
+   "ruleId": "2779a5",
+   "ruleName": "HTML page has non-empty title",
+   "ruleState": "aprobada",
+   "procedureName": "title_missing",
+   "mode": "automatic",
+   "failedAccessibilityRequirements": [
+    "WCAG2:page-titled"
+   ],
+   "consistency": "complete"
+  },
+  {
+   "ruleId": "2ee8b8",
+   "ruleName": "Visible label is part of accessible name",
+   "ruleState": "propuesta",
+   "procedureName": "label_in_name",
+   "mode": "automatic",
+   "failedAccessibilityRequirements": [
+    "WCAG2:label-in-name"
+   ],
+   "consistency": "complete"
+  },
+  {
+   "ruleId": "2t702h",
+   "ruleName": "Summary element has non-empty accessible name",
+   "ruleState": "aprobada",
+   "procedureName": "ctrl_name",
+   "mode": "automatic",
+   "failedAccessibilityRequirements": [
+    "WCAG2:name-role-value"
+   ],
+   "consistency": "complete"
+  },
+  {
+   "ruleId": "307n5z",
+   "ruleName": "Element with presentational children has no focusable content",
+   "ruleState": "aprobada",
+   "procedureName": "presentational_children_focusable",
+   "mode": "automatic",
+   "failedAccessibilityRequirements": [
+    "WCAG2:name-role-value"
+   ],
+   "consistency": "complete"
+  },
+  {
+   "ruleId": "3e12e1",
+   "ruleName": "Block of repeated content is collapsible",
+   "ruleState": "propuesta",
+   "procedureName": "no_bypass",
+   "mode": "automatic",
+   "failedAccessibilityRequirements": [],
+   "consistency": "complete"
+  },
+  {
+   "ruleId": "46ca7f",
+   "ruleName": "Element marked as decorative is not exposed",
+   "ruleState": "aprobada",
+   "procedureName": "decorative_exposed",
+   "mode": "automatic",
+   "failedAccessibilityRequirements": [],
+   "consistency": "complete"
+  },
+  {
+   "ruleId": "4e8ab6",
+   "ruleName": "Element with role attribute has required states and properties",
+   "ruleState": "aprobada",
+   "procedureName": "role_required_attr",
+   "mode": "automatic",
+   "failedAccessibilityRequirements": [],
+   "consistency": "complete"
+  },
+  {
+   "ruleId": "59796f",
+   "ruleName": "Image button has non-empty accessible name",
+   "ruleState": "aprobada",
+   "procedureName": "input_img_alt",
+   "mode": "automatic",
+   "failedAccessibilityRequirements": [
+    "WCAG2:non-text-content",
+    "WCAG2:name-role-value"
+   ],
+   "consistency": "complete"
+  },
+  {
+   "ruleId": "5f99a7",
+   "ruleName": "ARIA attribute is defined in WAI-ARIA",
+   "ruleState": "aprobada",
+   "procedureName": "aria_attr_unknown",
+   "mode": "automatic",
+   "failedAccessibilityRequirements": [],
+   "consistency": "complete"
+  },
+  {
+   "ruleId": "674b10",
+   "ruleName": "Role attribute has valid value",
+   "ruleState": "aprobada",
+   "procedureName": "role_unknown",
+   "mode": "automatic",
+   "failedAccessibilityRequirements": [],
+   "consistency": "complete"
+  },
+  {
+   "ruleId": "6a7281",
+   "ruleName": "ARIA state or property has valid value",
+   "ruleState": "aprobada",
+   "procedureName": "aria_value_invalid",
+   "mode": "automatic",
+   "failedAccessibilityRequirements": [],
+   "consistency": "complete"
+  },
+  {
+   "ruleId": "6cfa84",
+   "ruleName": "Element with aria-hidden has no content in sequential focus navigation",
+   "ruleState": "aprobada",
+   "procedureName": "aria_hidden_focusable",
+   "mode": "automatic",
+   "failedAccessibilityRequirements": [
+    "WCAG2:name-role-value"
+   ],
+   "consistency": "complete"
+  },
+  {
+   "ruleId": "73f2c2",
+   "ruleName": "Autocomplete attribute has valid value",
+   "ruleState": "aprobada",
+   "procedureName": "autocomplete_invalid",
+   "mode": "automatic",
+   "failedAccessibilityRequirements": [
+    "WCAG2:identify-input-purpose"
+   ],
+   "consistency": "complete"
+  },
+  {
+   "ruleId": "78fd32",
+   "ruleName": "Important line height in style attributes is wide enough",
+   "ruleState": "aprobada",
+   "procedureName": "text_spacing_important",
+   "mode": "automatic",
+   "failedAccessibilityRequirements": [
+    "WCAG2:text-spacing"
+   ],
+   "consistency": "complete"
+  },
+  {
+   "ruleId": "7d6734",
+   "ruleName": "SVG element with explicit role has non-empty accessible name",
+   "ruleState": "aprobada",
+   "procedureName": "img_no_alt",
+   "mode": "automatic",
+   "failedAccessibilityRequirements": [
+    "WCAG2:non-text-content"
+   ],
+   "consistency": "complete"
+  },
+  {
+   "ruleId": "8fc3b6",
+   "ruleName": "Object element rendering non-text content has non-empty accessible name",
+   "ruleState": "aprobada",
+   "procedureName": "object_no_name",
+   "mode": "automatic",
+   "failedAccessibilityRequirements": [
+    "WCAG2:non-text-content"
+   ],
+   "consistency": "complete"
+  },
+  {
+   "ruleId": "97a4e1",
+   "ruleName": "Button has non-empty accessible name",
+   "ruleState": "aprobada",
+   "procedureName": "ctrl_name",
+   "mode": "automatic",
+   "failedAccessibilityRequirements": [
+    "WCAG2:name-role-value"
+   ],
+   "consistency": "complete"
+  },
+  {
+   "ruleId": "9e45ec",
+   "ruleName": "Important word spacing in style attributes is wide enough",
+   "ruleState": "aprobada",
+   "procedureName": "text_spacing_important",
+   "mode": "automatic",
+   "failedAccessibilityRequirements": [
+    "WCAG2:text-spacing"
+   ],
+   "consistency": "complete"
+  },
+  {
+   "ruleId": "a25f45",
+   "ruleName": "Headers attribute specified on a cell refers to cells in the same table element",
+   "ruleState": "aprobada",
+   "procedureName": "headers_attr_bad",
+   "mode": "automatic",
+   "failedAccessibilityRequirements": [
+    "WCAG2:info-and-relationships"
+   ],
+   "consistency": "complete"
+  },
+  {
+   "ruleId": "afw4f7",
+   "ruleName": "Text has minimum contrast",
+   "ruleState": "aprobada",
+   "procedureName": "contrast_fail, contrast_image_fail",
+   "mode": "automatic",
+   "failedAccessibilityRequirements": [
+    "WCAG2:contrast-minimum"
+   ],
+   "consistency": "complete"
+  },
+  {
+   "ruleId": "akn7bn",
+   "ruleName": "Iframe with interactive elements is not excluded from tab-order",
+   "ruleState": "aprobada",
+   "procedureName": "iframe_taborder_excluded",
+   "mode": "automatic",
+   "failedAccessibilityRequirements": [
+    "WCAG2:keyboard",
+    "WCAG2:keyboard-no-exception"
+   ],
+   "consistency": "complete"
+  },
+  {
+   "ruleId": "b33eff",
+   "ruleName": "Orientation of the page is not restricted using CSS transforms",
+   "ruleState": "aprobada",
+   "procedureName": "orientation_lock",
+   "mode": "automatic",
+   "failedAccessibilityRequirements": [
+    "WCAG2:orientation"
+   ],
+   "consistency": "complete"
+  },
+  {
+   "ruleId": "b4f0c3",
+   "ruleName": "Meta viewport allows for zoom",
+   "ruleState": "aprobada",
+   "procedureName": "zoom_max, zoom_no",
+   "mode": "automatic",
+   "failedAccessibilityRequirements": [
+    "WCAG2:resize-text"
+   ],
+   "consistency": "complete"
+  },
+  {
+   "ruleId": "b5c3f8",
+   "ruleName": "HTML page has lang attribute",
+   "ruleState": "aprobada",
+   "procedureName": "lang_missing",
+   "mode": "automatic",
+   "failedAccessibilityRequirements": [
+    "WCAG2:language-of-page"
+   ],
+   "consistency": "complete"
+  },
+  {
+   "ruleId": "bc659a",
+   "ruleName": "Meta element has no refresh delay",
+   "ruleState": "aprobada",
+   "procedureName": "meta_refresh",
+   "mode": "automatic",
+   "failedAccessibilityRequirements": [
+    "WCAG2:timing-adjustable",
+    "WCAG2:interruptions",
+    "WCAG2:change-on-request"
+   ],
+   "consistency": "complete"
+  },
+  {
+   "ruleId": "bf051a",
+   "ruleName": "HTML page `lang` attribute has valid language tag",
+   "ruleState": "aprobada",
+   "procedureName": "lang_invalid",
+   "mode": "automatic",
+   "failedAccessibilityRequirements": [
+    "WCAG2:language-of-page"
+   ],
+   "consistency": "complete"
+  },
+  {
+   "ruleId": "bisz58",
+   "ruleName": "Meta element has no refresh delay (no exception)",
+   "ruleState": "aprobada",
+   "procedureName": "meta_refresh, meta_refresh_long",
+   "mode": "automatic",
+   "failedAccessibilityRequirements": [
+    "WCAG2:interruptions",
+    "WCAG2:change-on-request"
+   ],
+   "consistency": "complete"
+  },
+  {
+   "ruleId": "c487ae",
+   "ruleName": "Link has non-empty accessible name",
+   "ruleState": "aprobada",
+   "procedureName": "ctrl_name",
+   "mode": "automatic",
+   "failedAccessibilityRequirements": [
+    "WCAG2:name-role-value",
+    "WCAG2:link-purpose-in-context",
+    "WCAG2:link-purpose-link-only"
+   ],
+   "consistency": "complete"
+  },
+  {
+   "ruleId": "cae760",
+   "ruleName": "Iframe element has non-empty accessible name",
+   "ruleState": "propuesta",
+   "procedureName": "iframe_title",
+   "mode": "automatic",
+   "failedAccessibilityRequirements": [
+    "WCAG2:name-role-value"
+   ],
+   "consistency": "complete"
+  },
+  {
+   "ruleId": "de46e4",
+   "ruleName": "Element with lang attribute has valid language tag",
+   "ruleState": "aprobada",
+   "procedureName": "element_lang_invalid",
+   "mode": "automatic",
+   "failedAccessibilityRequirements": [
+    "WCAG2:language-of-parts"
+   ],
+   "consistency": "complete"
+  },
+  {
+   "ruleId": "e086e5",
+   "ruleName": "Form field has non-empty accessible name",
+   "ruleState": "aprobada",
+   "procedureName": "field_label",
+   "mode": "automatic",
+   "failedAccessibilityRequirements": [
+    "WCAG2:name-role-value"
+   ],
+   "consistency": "complete"
+  },
+  {
+   "ruleId": "ffd0e9",
+   "ruleName": "Heading has non-empty accessible name",
+   "ruleState": "propuesta",
+   "procedureName": "empty_heading",
+   "mode": "automatic",
+   "failedAccessibilityRequirements": [],
+   "consistency": "complete"
+  },
+  {
+   "ruleId": "m6b1q3",
+   "ruleName": "Menuitem has non-empty accessible name",
+   "ruleState": "aprobada",
+   "procedureName": "ctrl_name",
+   "mode": "automatic",
+   "failedAccessibilityRequirements": [
+    "WCAG2:name-role-value"
+   ],
+   "consistency": "complete"
+  },
+  {
+   "ruleId": "oj04fd",
+   "ruleName": "Element in sequential focus order has visible focus",
+   "ruleState": "aprobada",
+   "procedureName": "focus_invisible",
+   "mode": "automatic",
+   "failedAccessibilityRequirements": [
+    "WCAG2:focus-visible"
+   ],
+   "consistency": "complete"
+  }
+ ]
+}

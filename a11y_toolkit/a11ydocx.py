@@ -41,6 +41,10 @@ _RELATIONSHIP_IDS = (
     '{http://purl.oclc.org/ooxml/officeDocument/relationships}id',
 )
 _RELATIONSHIP = '{http://schemas.openxmlformats.org/package/2006/relationships}Relationship'
+# casilla «decorativa» de Word: dentro del wp:docPr, la extensión de dibujo
+# {C183D7F6-B498-43B3-948B-1728B52AA6E4} lleva <adec:decorative val="1"/>.
+# Se casa por el namespace (el prefijo adec es convención, no identidad)
+_DECORATIVE = '{http://schemas.microsoft.com/office/drawing/2017/decorative}decorative'
 _HEADING_NAME = re.compile(r'^(?:heading|encabezado|t[ií]tulo|überschrift|titre)\s*([1-9])$', re.I)
 
 _CRIT = {
@@ -138,7 +142,16 @@ def _screen_zip(z, lang, path):
         return ''.join(text.text or '' for text in element.iter(word + 't')).strip()
 
     docprs = [node for node in body.iter() if node.tag in _DRAWING_PROPERTIES]
-    no_alt = sum(not node.get('descr', '').strip() for node in docprs)
+
+    def decorative(node):
+        """Imagen marcada como decorativa: es la alternativa legítima que la
+        propia remediación recomienda — no se cuenta como «sin alt» (antes el
+        arreglo no apagaba el hallazgo)."""
+        return any((child.get('val') or '').strip().lower() in ('1', 'true', 'on')
+                   for child in node.iter(_DECORATIVE))
+
+    no_alt = sum(not node.get('descr', '').strip() and not decorative(node)
+                 for node in docprs)
     if no_alt:
         add('docx_no_alt', n=no_alt)
 

@@ -3,9 +3,11 @@
 
 a11y_audit_dom loads the URL in Chromium and evaluates the computed DOM:
 text contrast against effective backgrounds with alpha compositing, 24×24
-target size (WCAG 2.2's 2.5.8), focus indicator heuristic, :focus/:hover state
-contrast, open shadow DOM, same-origin iframes — plus the static signals on
-the live DOM.
+target size (WCAG 2.2's 2.5.8), focus indicator (computed style, confirmed
+with viewport screenshots: one changed pixel anywhere is a visible indicator),
+:focus/:hover state contrast, open shadow DOM, same-origin iframes, scrollable
+regions nothing can focus (2.1.1) and iframes taken out of the tab order with
+focusable content inside (2.1.1) — plus the static signals on the live DOM.
 
 Requires local Playwright: pip install playwright && playwright install chromium.
 Honest heuristics — a filter, not a verdict.
@@ -414,7 +416,11 @@ _JS_NAMEOF = r'''
     // 4. content: input value/image alt, element text, descendant img alt
     if (!n && el.tagName === 'INPUT' && ['submit', 'button', 'reset'].includes(el.type)) n = el.value || '';
     if (!n && el.tagName === 'INPUT' && el.type === 'image') n = el.alt || '';
-    if (!n && ['A', 'BUTTON', 'SUMMARY'].includes(el.tagName)) {
+    // name-from-content vale también para un control HECHO con otra etiqueta
+    // (<div role="button">Guardar</div>): batería ARIA del 29-nov, salía
+    // como «sin nombre» con severidad alta
+    if (!n && (['A', 'BUTTON', 'SUMMARY'].includes(el.tagName)
+               || el.matches('[role="button" i], [role="link" i]'))) {
       n = textOf(el);
       // accname: a descendant image's alt contributes to the link's name
       // (bajo aria-hidden no: mismo name-from-content que el texto)
@@ -430,9 +436,134 @@ _JS_NAMEOF = r'''
   };
 '''
 
+# Orden de foco secuencial, caja visible, alcance y "tinta" — UNA definición
+# empalmada en tres guiones (_JS, desde el bloque de foco hasta el sondeo de
+# zonas desplazables; _JS_FRAME_SEQ y _JS_FRAME_OWNER, ACT akn7bn), marca
+# /*__SEQHELPERS__*/. Identificadores en inglés; sin datos de página.
+_JS_SEQ_HELPERS = r'''
+  const hostOf = n => (n && n.getRootNode && n.getRootNode().host) || null;
+  const chain = function* (el) {
+    for (let n = el; n && n.nodeType === 1; n = n.parentElement || hostOf(n)) yield n;
+  };
+  const where = el => {
+    if (el.id) return '#' + el.id;
+    let p = el.tagName.toLowerCase(), n = el, depth = 0;
+    while (n.parentElement && depth < 3) {
+      n = n.parentElement;
+      p = n.tagName.toLowerCase() + (n.id ? '#' + n.id : '') + ' > ' + p;
+      depth++;
+    }
+    return p;
+  };
+  const alphaOf = c => { const m = /rgba?\(([^)]+)\)/.exec(String(c || ''));
+    if (!m) return 1; const p = m[1].split(','); return p.length > 3 ? parseFloat(p[3]) : 1; };
+  // caja visible: renderizado (display, visibility, opacidad propia y de los
+  // ancestros) y recortada por cada ancestro con overflow hidden/clip; sin caja
+  // → null. Lo desplazable (auto/scroll) NO recorta: se trae al viewport
+  // desplazando («visible» según ACT)
+  const visibleBox = el => {
+    const s = getComputedStyle(el);
+    if (s.display === 'none' || s.visibility === 'hidden' || s.visibility === 'collapse'
+        || parseFloat(s.opacity || '1') <= 0.05) return null;
+    const r = el.getBoundingClientRect();
+    let L = r.left, T = r.top, R = r.right, B = r.bottom;
+    let first = true;
+    for (const n of chain(el)) {
+      if (first) { first = false; continue; }
+      const cs = getComputedStyle(n);
+      if (cs.display === 'none' || parseFloat(cs.opacity || '1') <= 0.05) return null;
+      if (cs.overflowX === 'hidden' || cs.overflowY === 'hidden'
+          || cs.overflowX === 'clip' || cs.overflowY === 'clip') {
+        const nr = n.getBoundingClientRect();
+        L = Math.max(L, nr.left + (parseFloat(cs.borderLeftWidth) || 0));
+        T = Math.max(T, nr.top + (parseFloat(cs.borderTopWidth) || 0));
+        R = Math.min(R, nr.right - (parseFloat(cs.borderRightWidth) || 0));
+        B = Math.min(B, nr.bottom - (parseFloat(cs.borderBottomWidth) || 0));
+      }
+    }
+    return (R - L >= 1 && B - T >= 1) ? { w: R - L, h: B - T } : null;
+  };
+  // ¿se puede traer al viewport desplazando? En coordenadas de documento, todo
+  // lo que cae dentro del área desplazable llega (esté o no a la vista ahora);
+  // lo que queda fuera (left:-9999px) nunca llega. Lo fijo (propio o heredado)
+  // no se desplaza: solo cuenta si corta el viewport
+  const reachable = el => {
+    const r = el.getBoundingClientRect();
+    const de = document.documentElement;
+    let fixed = false;
+    for (const n of chain(el)) {
+      if (getComputedStyle(n).position === 'fixed') { fixed = true; break; }
+    }
+    const sx = fixed ? 0 : (window.scrollX || 0), sy = fixed ? 0 : (window.scrollY || 0);
+    const x1 = fixed ? (window.innerWidth || 0) : Math.max(de ? de.scrollWidth : 0, window.innerWidth || 0);
+    const y1 = fixed ? (window.innerHeight || 0) : Math.max(de ? de.scrollHeight : 0, window.innerHeight || 0);
+    return r.right + sx > 0 && r.left + sx < x1 && r.bottom + sy > 0 && r.top + sy < y1;
+  };
+  const inInert = el => { for (const n of chain(el)) if (n.hasAttribute && n.hasAttribute('inert')) return true; return false; };
+  const openModal = () => { try { return document.querySelector('dialog:modal'); } catch (e) { return null; } };
+  const SEQ_SEL = 'a[href],area[href],button,input,select,textarea,iframe,frame,summary,audio[controls],video[controls],[tabindex],[contenteditable]';
+  // ¿está en el orden de foco secuencial? Por la regla del estándar (tabindex
+  // ≥ 0, no disabled, no inert, no bloqueado por un diálogo modal, renderizado)
+  // y no por el foco real: Chromium ≥ 130 hace enfocable con teclado cualquier
+  // contenedor desplazable y eso NO lo mete en el orden de tab
+  const inSeqFocus = (el, modal) => {
+    if (el.tabIndex < 0 || !el.matches) return false;
+    if (el.tagName === 'INPUT' && el.type === 'hidden') return false;
+    try { if (el.matches(':disabled')) return false; } catch (e) { /* selector no soportado */ }
+    if (inInert(el) || (modal && !modal.contains(el))) return false;
+    for (let n = el; n.parentElement; n = n.parentElement) {
+      const p = n.parentElement;
+      if (p.tagName === 'DETAILS' && !p.open && n.tagName !== 'SUMMARY') return false;
+    }
+    return visibleBox(el) !== null;
+  };
+  // hijos en el flat tree: de un <slot>, sus nodos asignados (o su contenido
+  // de respaldo si no hay); de un host, los nodos de su shadow root; del resto,
+  // sus hijos DOM
+  const flatKids = el => {
+    if (el.tagName === 'SLOT' && el.assignedNodes) {
+      const assigned = el.assignedNodes({ flatten: true });
+      return assigned.length ? assigned : el.childNodes;
+    }
+    return el.shadowRoot ? el.shadowRoot.childNodes : el.childNodes;
+  };
+  const INK_TAGS = new Set(['IMG', 'SVG', 'PICTURE', 'VIDEO', 'CANVAS', 'IFRAME', 'OBJECT', 'EMBED',
+                            'INPUT', 'BUTTON', 'SELECT', 'TEXTAREA', 'HR', 'METER', 'PROGRESS']);
+  // ¿dibuja algo este nodo o su subárbol? Texto no blanco, fondo, borde, sombra,
+  // contorno o contenido reemplazado. Un <div> vacío y transparente de 1000×1
+  // px tiene caja pero no pinta nada
+  const hasInk = (node, depth) => {
+    if (depth > 30) return true;
+    if (node.nodeType === 3) {
+      if (!/\S/.test(node.nodeValue || '')) return false;
+      const p = node.parentElement;
+      if (!p) return false;
+      const s = getComputedStyle(p);
+      if (!(parseFloat(s.fontSize) > 0) || alphaOf(s.color) <= 0.02) return false;
+      return !(parseFloat(s.textIndent) < -100 && /hidden|clip/.test(s.overflow + s.overflowX + s.overflowY));
+    }
+    if (node.nodeType !== 1) return false;
+    const el = node;
+    if (['TEMPLATE', 'NOSCRIPT', 'SCRIPT', 'STYLE', 'DATALIST'].includes(el.tagName)) return false;
+    const s = getComputedStyle(el);
+    if (s.display === 'none' || s.visibility === 'hidden' || s.visibility === 'collapse'
+        || parseFloat(s.opacity || '1') <= 0.05) return false;
+    if (INK_TAGS.has(el.tagName)) return true;
+    if (s.backgroundImage && s.backgroundImage !== 'none') return true;
+    if (alphaOf(s.backgroundColor) > 0.02) return true;
+    if (s.boxShadow && s.boxShadow !== 'none') return true;
+    for (const k of ['Top', 'Right', 'Bottom', 'Left'])
+      if (s['border' + k + 'Style'] !== 'none' && parseFloat(s['border' + k + 'Width']) > 0
+          && alphaOf(s['border' + k + 'Color']) > 0.02) return true;
+    if (s.outlineStyle !== 'none' && parseFloat(s.outlineWidth) > 0 && alphaOf(s.outlineColor) > 0.02) return true;
+    for (const kid of flatKids(el)) if (hasInk(kid, depth + 1)) return true;
+    return false;
+  };
+'''
+
 _JS = r'''(maxEj) => {
   const INTER = 'a[href], button, input, select, textarea, summary, [role="button"], [role="link"], [tabindex]';
-  const out = { contrast: {}, contrastReview: 0, contrastZones: [], targets: [], unnamed: [], fields: [],
+  const out = { contrast: {}, contrastEnhanced: [], contrastReview: 0, contrastZones: [], targets: [], unnamed: [], fields: [],
                 placeholderContrast: [],
                 imgs: [], canvasNoName: [], chartsNoEquiv: [], iframes: [], headings: [], tabindex: [], ariaHidden: [],
                 blank: 0, videos: 0, videoSubs: 0, tables: 0, tableTh: 0,
@@ -440,7 +571,8 @@ _JS = r'''(maxEj) => {
                 colorUnparsed: 0,
                 ids: {}, lang: null, title: '', viewport: null, refresh: null,
                 main: false, skip: false, elements: 0, shadow_roots: 0,
-                colorOnly: [], orderInversions: 0, loopingAnims: 0 };
+                colorOnly: [], orderInversions: 0, loopingAnims: 0,
+                focusProbe: [], scrollUnfocusable: [] };
   const fixed_els = [...document.querySelectorAll('*')].filter(el => {
     const s = getComputedStyle(el);
     return (s.position === 'fixed' || s.position === 'sticky') && s.display !== 'none'
@@ -604,6 +736,8 @@ _JS = r'''(maxEj) => {
 
   // ---- contraste de text_ en TODAS las raíces ----
   const fails = new Map();
+  // 1.4.6 (AAA): lo que cumple 1.4.3 y no llega a 7:1 (4,5:1 el grande)
+  const enhanced = new Map();
   const scanTexts = root => {
     const walker = document.createTreeWalker(root.body || root, NodeFilter.SHOW_TEXT);
     let node;
@@ -711,6 +845,9 @@ _JS = r'''(maxEj) => {
       // (worstBg), no el de la página.
       let worstBg = bg;
       let r = ratioOf(over_(fgE, bg), bg);
+      // para 1.4.6: text_ contra el fondo real sin sombras, la peor sombra y su fondo
+      const plain = r;
+      let shadowRatio = null, shadowBg = null;
       if (shCols.length) {
         const rBg = r;
         const glyph = over_(fgE, bg);
@@ -724,6 +861,7 @@ _JS = r'''(maxEj) => {
             const rs = ratioOf(over_(fgE, sb), sb);
             if (rs < rShadow) { rShadow = rs; worstBg = sb; }
           }
+          shadowRatio = rShadow; shadowBg = worstBg;
           if (rBg < threshold && rShadow >= threshold) {
             out.contrastReview++;
             continue;
@@ -732,7 +870,25 @@ _JS = r'''(maxEj) => {
           if (rBg < rShadow) worstBg = bg;
         }
       }
-      if (r >= threshold) continue;
+      if (r >= threshold) {
+        // 1.4.6 (AAA, ACT 09o5cg): el MISMO cálculo con 7:1 (texto normal) y
+        // 4,5:1 (grande), solo para lo que ya cumple 1.4.3 — lo que no cumple
+        // sigue en contrast_fail y no se duplica. Misma tabla de sombras: manda
+        // la peor; la letra que solo se lee gracias a la sombra ya se fue por
+        // el «continue» de arriba
+        const need = isLarge ? 4.5 : 7.0;
+        const worst = shadowRatio === null ? plain : shadowRatio;
+        if (worst < need) {
+          const wb = (shadowRatio !== null && shadowRatio < plain) ? shadowBg : bg;
+          const kf = `rgb(${fg.r},${fg.g},${fg.b})`;
+          const kb = `rgb(${wb.r},${wb.g},${wb.b})`;
+          const k2 = kf + '|' + kb + '|' + (isLarge ? 'L' : 'N');
+          if (!enhanced.has(k2)) enhanced.set(k2, { fg: kf, bg: kb, large: isLarge,
+                                                   ratio: Math.round(worst * 100) / 100, n: 0, example: path(el) });
+          enhanced.get(k2).n++;
+        }
+        continue;
+      }
       const fk = `rgb(${fg.r},${fg.g},${fg.b})`;
       const bk = `rgb(${worstBg.r},${worstBg.g},${worstBg.b})`;
       const key = fk + '|' + bk + '|' + (isLarge ? 'L' : 'N');
@@ -744,6 +900,7 @@ _JS = r'''(maxEj) => {
   };
   for (const r of roots) scanTexts(r);
   out.contrast = [...fails.values()].slice(0, 40);
+  out.contrastEnhanced = [...enhanced.values()].slice(0, 40);
 
   // ---- 1.4.1 use of color: inline links distinguishable ONLY by color ----
   for (const el of deepQ('a[href]')) {
@@ -890,7 +1047,11 @@ _JS = r'''(maxEj) => {
   // decorativa) y nombre por aria-label / aria-labelledby / title (nameOf).
   // Antes se exigía el atributo alt y los dos pases se contradecían en la
   // misma imagen.
-  for (const el of deepQ('img')) {
+  // svg[role=img] entra con las MISMAS reglas (ACT 23a2a8: el svg con rol
+  // explícito de imagen es una imagen semántica; el <svg> sin role es
+  // graphics-document y no se le exige nombre — iconos decorativos). Su
+  // <title> hijo ES su nombre (accname), como en el estático (_svg_titles).
+  for (const el of deepQ('img, svg[role="img" i]')) {
     if (hiddenStatic(el) || notRendered(el)) continue;
     const _ti = (el.getAttribute('tabindex') || '').trim();
     const _role = (el.getAttribute('role') || '').trim().toLowerCase();
@@ -898,7 +1059,14 @@ _JS = r'''(maxEj) => {
         && !(/^\d+$/.test(_ti) && parseInt(_ti, 10) >= 0)) continue;
     if (el.hasAttribute('alt')
         && (el.getAttribute('alt').trim() || el.getAttribute('alt') === '')) continue;
-    if (!nameOf(el) && out.imgs.length < 30) out.imgs.push(el.getAttribute('src') || '');
+    let _nom = nameOf(el);
+    const _svg = el.tagName.toLowerCase() === 'svg';
+    if (!_nom && _svg) {
+      const _st = el.querySelector('title');
+      _nom = _st ? _st.textContent.trim() : '';
+    }
+    if (!_nom && out.imgs.length < 30)
+      out.imgs.push(el.getAttribute('src') || (_svg ? '(role=img)' : ''));
   }
   // canvas: el pase rendered es el JUEZ del nombre computado (el estático es
   // filtro — la capa suele inyectarse por JS al renderizar el gráfico)
@@ -1030,9 +1198,20 @@ _JS = r'''(maxEj) => {
     }
     return false;
   };
+  // paradas del orden de foco SECUENCIAL (ACT oj04fd): tabindex ≥ 0 ya
+  // parseado (tabindex="-2" tampoco está en el orden). Los role=button/link SIN
+  // tabindex siguen entrando para que focus_not_focusable los vea. Fuera: lo
+  // inert o bloqueado por un diálogo modal (no es un defecto: ahora no puede
+  // recibir foco) y los iframes, cuyo anillo del navegador solo sale con el
+  // teclado — el foco por script no lo muestra y aquí no se puede medir
+  /*__SEQHELPERS__*/
+  const modalNow = openModal();
   const stops = deepQ(INTER)
-    .filter(el => vis(el) && !hiddenContent(el) && !el.disabled
-                  && el.getAttribute('tabindex') !== '-1' && !hiddenEl(el)).slice(0, 40);
+    .filter(el => vis(el) && !hiddenContent(el) && !el.disabled && !hiddenEl(el)
+                  && el.tagName !== 'IFRAME' && el.tagName !== 'FRAME'
+                  && !inInert(el) && !(modalNow && !modalNow.contains(el))
+                  && (el.tabIndex >= 0 || (!el.hasAttribute('tabindex')
+                                           && el.matches('[role="button"],[role="link"]')))).slice(0, 40);
   const activeEl = () => { let a = document.activeElement;
     while (a && a.shadowRoot && a.shadowRoot.activeElement) a = a.shadowRoot.activeElement;
     return a; };
@@ -1047,6 +1226,24 @@ _JS = r'''(maxEj) => {
               k => s['border' + k + 'Width'] + s['border' + k + 'Style'] + s['border' + k + 'Color']).join(';')].join('|');
   };
   const prevFocus = document.activeElement;
+  // la firma de reposo se toma SIN foco: un elemento que ya estaba enfocado al
+  // llegar aquí (autofocus, diálogo modal) tenía su indicador puesto ya en
+  // «before» y su anillo real salía como decoración permanente
+  if (prevFocus && prevFocus !== document.body && prevFocus !== document.documentElement
+      && prevFocus.blur) { try { prevFocus.blur(); } catch (e) { /* sin blur */ } }
+  // candidatos al sondeo de PÍXELES (ACT oj04fd: basta UN píxel del viewport
+  // que cambie al enfocar, sea donde sea). El estilo computado solo mira el
+  // outline/sombra/borde del propio elemento: un cambio de fondo
+  // (a:focus{outline:none;background:#ffd700}) o un indicador puesto por un
+  // manejador en otro nodo salían como focus_invisible sin serlo. Se marcan con
+  // data-a11yfp=<i> y Python decide con capturas del viewport en reposo,
+  // enfocado y en reposo otra vez (_probe_focus_pixels)
+  const probe = (el, kind) => {
+    if (out.focusProbe.length >= 16) return;
+    const i = out.focusProbe.length;
+    try { el.setAttribute('data-a11yfp', String(i)); } catch (e) { return; }
+    out.focusProbe.push({ i, kind, example: path(el) });
+  };
   for (const el of stops) {
     const before = sigOf(el);
     try { el.focus(); } catch (e) { /* no enfocable */ }
@@ -1061,9 +1258,11 @@ _JS = r'''(maxEj) => {
     const edgePx = ['Top', 'Right', 'Bottom', 'Left'].some(
       k => parseFloat(s['border' + k + 'Width'] || '0') >= 2
            && s['border' + k + 'Style'] !== 'none');
-    if (!outline && !shadow && !edgePx) out.focus.push(path(el));
-    else if (!changed && out.focusReview.length < 20)
+    if (!outline && !shadow && !edgePx) { out.focus.push(path(el)); probe(el, 'none'); }
+    else if (!changed && out.focusReview.length < 20) {
       out.focusReview.push({ example: path(el), why: 'static-appearance' });
+      probe(el, 'static');
+    }
     const fgf = parseCol(s.color);
     const bgf = bgOf(el);
     if (fgf && !bgf.image) {
@@ -1091,9 +1290,55 @@ _JS = r'''(maxEj) => {
   }
   if (prevFocus && prevFocus.blur) { try { prevFocus.focus(); } catch (e) {} }
 
+  // ---- zona desplazable a la que el teclado no llega (ACT 0ssw9k, 2.1.1) ----
+  // Aplica a un elemento con hijos visibles cuyo recorrido de desplazamiento
+  // (scrollWidth − clientWidth con overflow auto/scroll) supera su padding, y
+  // que ni él ni ningún descendiente está en el orden de foco secuencial. Un
+  // <div> vacío y transparente no es contenido visible; el desplazamiento de la
+  // raíz (html/body) siempre responde al teclado; un iframe no desplaza su
+  // contenido, lo desplaza el documento que embebe. Los helpers (visibleBox,
+  // inSeqFocus, hasInk…) ya están empalmados más arriba, antes del bloque de foco
+  {
+    const modal = openModal();
+    const NESTED = new Set(['IFRAME', 'FRAME', 'OBJECT', 'EMBED', 'PORTAL', 'FENCEDFRAME']);
+    const seqDescendant = (scope, depth) => {
+      for (const d of scope.querySelectorAll('*')) {
+        if (inSeqFocus(d, modal)) return true;
+        if (depth < 4 && d.shadowRoot && seqDescendant(d.shadowRoot, depth + 1)) return true;
+      }
+      return false;
+    };
+    let seen = 0;
+    for (const root of roots) {
+      for (const el of root.querySelectorAll('*')) {
+        if (++seen > 8000) break;
+        if (out.scrollUnfocusable.length >= 20) break;
+        if (NESTED.has(el.tagName) || el.tagName === 'HTML' || el.tagName === 'BODY') continue;
+        if (hiddenContent(el) || inInert(el) || (modal && !modal.contains(el))) continue;
+        const s = getComputedStyle(el);
+        const sx = s.overflowX === 'auto' || s.overflowX === 'scroll';
+        const sy = s.overflowY === 'auto' || s.overflowY === 'scroll';
+        if (!sx && !sy) continue;
+        if (!visibleBox(el) || !reachable(el)) continue;
+        const dx = sx ? el.scrollWidth - el.clientWidth : 0;
+        const dy = sy ? el.scrollHeight - el.clientHeight : 0;
+        if (dx <= Math.max(parseFloat(s.paddingLeft) || 0, parseFloat(s.paddingRight) || 0)
+            && dy <= Math.max(parseFloat(s.paddingTop) || 0, parseFloat(s.paddingBottom) || 0)) continue;
+        let ink = false;
+        for (const kid of flatKids(el)) if (hasInk(kid, 0)) { ink = true; break; }
+        if (!ink) continue;
+        // descendientes en el flat tree: el DOM ligero y el shadow root abierto del propio elemento
+        if (inSeqFocus(el, modal) || seqDescendant(el, 0)
+            || (el.shadowRoot && seqDescendant(el.shadowRoot, 1))) continue;
+        out.scrollUnfocusable.push(where(el) + ' (' + Math.max(dx, dy) + 'px)');
+      }
+    }
+  }
+
   return out;
 }'''  # /*__NAMEOF__*/ is spliced in below — keep nameOf in _JS_NAMEOF only
 _JS = _JS.replace('/*__NAMEOF__*/', _JS_NAMEOF.strip('\n'))
+_JS = _JS.replace('/*__SEQHELPERS__*/', _JS_SEQ_HELPERS.strip('\n'))
 
 
 def _add(findings, lang, severity, code, key, examples=None, **fmt):
@@ -1117,8 +1362,12 @@ def _stop_label(lang, i):
 
 
 def audit_dom(data, url='(rendered)', lang='en', color_scheme='light'):
-    """Agrega los datos JS del DOM en un informe con la misma forma que audit_html."""
+    """Agrega los datos JS del DOM en un informe con la misma forma que audit_html.
+
+    `aaa` es una lista aparte (misma forma que un hallazgo, severidad 'info'):
+    nivel AAA, informa sin penalizar — findings, summary y score no la miran."""
     findings = []
+    aaa = []
 
     # 1. Contraste real
     failures = data.get('contrast') or []
@@ -1148,6 +1397,34 @@ def audit_dom(data, url='(rendered)', lang='en', color_scheme='light'):
     remaining = max(0, data.get('contrastReview', 0) - len(measured))
     if remaining:
         _add(findings, lang, 'low', '1.4.3', 'contrast_review', n=remaining)
+
+    # 1a. Contraste mejorado (1.4.6, nivel AAA — ACT 09o5cg): INFORMA, no
+    # penaliza. Va en 'aaa', nunca en findings: findings, summary y score no
+    # cambian. Solo lo que YA cumple 1.4.3 — el mismo cálculo con 7:1 (texto
+    # normal) y 4,5:1 (texto grande); lo que suspende 1.4.3 ya está arriba, en
+    # contrast_fail / contrast_image_fail, y no se duplica
+    enhanced = data.get('contrastEnhanced') or []
+    over_zones = [m for m in measured
+                  if (3.0 if m.get('large') else 4.5) <= m['measured']['worst_ratio']
+                  < (4.5 if m.get('large') else 7.0)]
+    if enhanced or over_zones:
+        _over, _eg = ('sobre', 'p. ej.') if lang == 'es' else ('over', 'e.g.')
+        examples = [f"{f['fg']} {_over} {f['bg']} → {f['ratio']}:1 ({_eg} {f['example']})" for f in enhanced]
+        examples += [_t(lang, 'contrast_image_ej_nota').format(
+            example=m['example'], worst=m['measured']['worst_ratio']) for m in over_zones]
+        det = '; '.join([f"{f['fg']} vs {f['bg']} = {f['ratio']}:1" for f in enhanced[:3]]
+                        + [_t(lang, 'contrast_image_ej_nota').format(
+                            example=m['example'], worst=m['measured']['worst_ratio'])
+                           for m in over_zones[:2]])
+        _add(aaa, lang, 'info', '1.4.6', 'contrast_enhanced_fail',
+             examples=examples, n=len(enhanced) + len(over_zones), det=det)
+        # misma forma que un hallazgo del estático: rutas de los elementos
+        aaa[-1]['paths'] = ([f['example'] for f in enhanced]
+                            + [m['example'] for m in over_zones])[:5]
+        # «1.4.6 Contraste (mejorado)» como en el resto de hallazgos (CRIT solo
+        # nombra los criterios A/AA)
+        from .a11ycrit import _C
+        aaa[-1]['criterion'] = '1.4.6 ' + _C['1.4.6'][1][lang][0]
 
     # 1b. Contraste del placeholder (::placeholder): el gris típico sobre
     # blanco falla 1.4.3 y el AT lo lee como texto real. Severidad de
@@ -1224,6 +1501,18 @@ def audit_dom(data, url='(rendered)', lang='en', color_scheme='light'):
         _add(findings, lang, 'low', '2.4.7', 'focus_static_indicator',
                 examples=[f['example'] for f in data['focusReview']],
                 n=len(data['focusReview']), det=', '.join(f['example'] for f in data['focusReview'][:4]))
+    # 3c. 2.1.1 por reglas ACT renderizadas: un iframe sacado del orden de tab
+    # cuyos controles visibles quedan fuera del alcance del teclado (akn7bn), y
+    # una zona desplazable en la que ni ella ni un descendiente recibe foco
+    # (0ssw9k)
+    if data.get('iframeTabExcluded'):
+        _add(findings, lang, 'high', '2.1.1', 'iframe_taborder_excluded',
+             examples=data['iframeTabExcluded'], n=len(data['iframeTabExcluded']),
+             det=', '.join(data['iframeTabExcluded'][:2]))
+    if data.get('scrollUnfocusable'):
+        _add(findings, lang, 'medium', '2.1.1', 'scroll_region_unfocusable',
+             examples=data['scrollUnfocusable'], n=len(data['scrollUnfocusable']),
+             det=', '.join(data['scrollUnfocusable'][:3]))
 
     # 4. Resto de señales (renderizadas)
     if data.get('unnamed'):
@@ -1328,6 +1617,8 @@ def audit_dom(data, url='(rendered)', lang='en', color_scheme='light'):
         'interactive_elements': data.get('elements', 0),
         'summary': summary,
         'findings': findings,
+        # nivel AAA (1.4.6): informa, no penaliza — siempre una lista
+        'aaa': aaa,
         'limits': _t(lang, 'limits'),
     }
 
@@ -1783,9 +2074,274 @@ _JS_HOVER = r'''(i) => {
            ratio: Math.round(((l1 + 0.05) / (l2 + 0.05)) * 100) / 100 };
 }'''
 
+# ------------------------------------------------------------------ ACT -----
+# akn7bn (2.1.1): un <iframe tabindex="-1"> cuyo documento contiene elementos
+# visibles en el orden de foco secuencial deja esos controles fuera del alcance
+# del teclado — el orden de cada documento se suma al de la página SOLO si el
+# iframe está en el orden del padre. Aplicabilidad: el iframe no es inert (ni
+# por atributo propio/heredado ni bloqueado por un diálogo modal) y su
+# contenido se ve (marco renderizado y con más de 1 px: un marco de 1 px no
+# muestra nada). El documento del marco se lee desde el propio marco
+# (Playwright entra en cualquier marco, mismo origen o no); el iframe, desde su
+# documento dueño. Los helpers se empalman desde _JS_SEQ_HELPERS
+_JS_FRAME_OWNER = r'''(f) => {
+  /*__SEQHELPERS__*/
+  const modal = openModal();
+  const box = visibleBox(f);
+  const src = f.hasAttribute('srcdoc') ? 'srcdoc' : 'src=' + (f.getAttribute('src') || '').slice(0, 60);
+  return { ti: f.tabIndex, inert: inInert(f) || !!(modal && !modal.contains(f)),
+           shown: !!(box && box.w >= 2 && box.h >= 2 && reachable(f)),
+           label: where(f) + ' [' + src + ']' };
+}'''
+
+_JS_FRAME_SEQ = r'''() => {
+  /*__SEQHELPERS__*/
+  const de = document.documentElement;
+  const vw = de ? de.clientWidth : 0, vh = de ? de.clientHeight : 0;
+  // un marco de 1 px (píxel de seguimiento) no muestra contenido
+  if (vw < 2 || vh < 2) return { n: 0, examples: [] };
+  const modal = openModal();
+  const roots = [document];
+  const collect = (base, prof) => {
+    if (prof > 4 || roots.length >= 20) return;
+    for (const el of base.querySelectorAll('*'))
+      if (el.shadowRoot) { roots.push(el.shadowRoot); collect(el.shadowRoot, prof + 1); }
+  };
+  try { collect(document, 0); } catch (e) { /* sin raíces */ }
+  let n = 0;
+  const examples = [];
+  for (const root of roots)
+    for (const el of root.querySelectorAll(SEQ_SEL)) {
+      if (!inSeqFocus(el, modal) || !reachable(el)) continue;
+      n++;
+      if (examples.length < 3) examples.push(where(el));
+    }
+  return { n, examples };
+}'''
+_JS_FRAME_OWNER = _JS_FRAME_OWNER.replace('/*__SEQHELPERS__*/', _JS_SEQ_HELPERS.strip('\n'))
+_JS_FRAME_SEQ = _JS_FRAME_SEQ.replace('/*__SEQHELPERS__*/', _JS_SEQ_HELPERS.strip('\n'))
+
+
+def _iframes_excluded_from_tab(page, data):
+    """akn7bn: iframes con tabindex negativo cuyo documento trae controles
+    visibles en su orden de foco (el teclado nunca llega a ellos)."""
+    excluded = []
+    try:
+        frames = page.frames[1:21]
+    except Exception:  # noqa: BLE001 — sin lista de marcos: nada que afirmar
+        return
+    for frame in frames:
+        try:
+            owner = frame.frame_element().evaluate(_JS_FRAME_OWNER)
+            if not owner or owner.get('ti', 0) >= 0 or owner.get('inert') or not owner.get('shown'):
+                continue
+            inner = frame.evaluate(_JS_FRAME_SEQ)
+            if inner and inner.get('n'):
+                label = owner.get('label') or 'iframe'
+                if inner.get('examples'):
+                    label += ' → ' + ', '.join(inner['examples'][:2])
+                excluded.append(label)
+        except Exception:  # noqa: BLE001 — marco desmontado o no legible: se salta
+            continue
+    if excluded:
+        data['iframeTabExcluded'] = excluded[:10]
+
+
+# oj04fd (2.4.7): la expectación de la regla es de PÍXELES — al enfocar, al
+# menos un píxel del viewport cambia de color, SEA DONDE SEA (el propio
+# elemento, su padre, un indicador lejano, el fondo…). El estilo computado solo
+# ve el outline/sombra/borde del propio elemento, así que un cambio de fondo
+# (a:focus{outline:none;background:#ffd700}) o un indicador puesto por un
+# manejador en otro nodo salían como focus_invisible sin serlo. Para cada
+# candidato se comparan tres capturas del viewport: reposo, enfocado y reposo
+# otra vez. Cambia algo al enfocar → hay indicador visible y el candidato se
+# retira; no cambia nada → se mantiene el veredicto del estilo. Lo que ya se
+# movía sola la página entre las dos capturas de reposo (animaciones, vídeo) se
+# descarta en bloques de 32 px: ahí los píxeles no hablan del foco. El diff se
+# calcula en una página aparte limpia (about:blank): ni el CSP de la página
+# auditada ni su JS pueden torcer el canvas
+_JS_FOCUS_STEP = r'''(arg) => {
+  const op = arg[0], i = arg[1];
+  const activeEl = () => { let a = document.activeElement;
+    while (a && a.shadowRoot && a.shadowRoot.activeElement) a = a.shadowRoot.activeElement; return a; };
+  const blurAll = () => { const ae = document.activeElement;
+    if (ae && ae !== document.body && ae !== document.documentElement && ae.blur) { try { ae.blur(); } catch (e) {} } };
+  if (op === 'cleanup') {
+    for (const e of document.querySelectorAll('[data-a11yfp]')) e.removeAttribute('data-a11yfp');
+    blurAll();
+    return true;
+  }
+  const el = document.querySelector('[data-a11yfp="' + i + '"]');
+  if (!el) return null;
+  if (op === 'focus') {
+    try { el.focus({ preventScroll: true }); } catch (e) { try { el.focus(); } catch (e2) { /* no enfocable */ } }
+    return activeEl() === el;
+  }
+  if (op === 'blinks') {
+    // el careto de un campo de texto parpadea (500 ms): hace falta una 2.ª muestra
+    return el.tagName === 'TEXTAREA' || el.isContentEditable
+           || (el.tagName === 'INPUT'
+               && !/^(button|checkbox|color|file|hidden|image|radio|range|reset|submit)$/i.test(el.type));
+  }
+  blurAll();
+  try { el.scrollIntoView({ block: 'center', inline: 'nearest', behavior: 'instant' }); }
+  catch (e) { el.scrollIntoView(); }
+  let finite = 0;
+  if (document.getAnimations)
+    for (const a of document.getAnimations()) {
+      if (a.playState !== 'running') continue;
+      let end = 0;
+      try { end = a.effect.getComputedTiming().endTime; } catch (e) { /* sin efecto */ }
+      if (end !== Infinity) finite++;
+    }
+  return { settle: finite };
+}'''
+
+# [reposo, enfocado, reposo de nuevo] → píxeles que cambian al enfocar FUERA de
+# los bloques donde la página ya se movía sola entre las dos capturas de reposo
+# (animaciones, vídeo): ahí los píxeles no dicen nada sobre el foco
+_JS_PXDIFF = r'''async (trio) => {
+  const load = src => new Promise((res, rej) => {
+    const im = new Image();
+    im.onload = () => res(im);
+    im.onerror = () => rej(new Error('decode'));
+    im.src = 'data:image/png;base64,' + src;
+  });
+  let a, b, c;
+  try { [a, b, c] = await Promise.all(trio.map(load)); } catch (e) { return null; }
+  const w = Math.min(a.naturalWidth, b.naturalWidth, c.naturalWidth);
+  const h = Math.min(a.naturalHeight, b.naturalHeight, c.naturalHeight);
+  if (!w || !h) return null;
+  const cv = document.createElement('canvas');
+  cv.width = w; cv.height = h;
+  const x = cv.getContext('2d');
+  if (!x) return null;
+  const diffOf = (p, q) => {
+    x.globalCompositeOperation = 'source-over';
+    x.clearRect(0, 0, w, h);
+    x.drawImage(p, 0, 0);
+    x.globalCompositeOperation = 'difference';
+    x.drawImage(q, 0, 0);
+    return x.getImageData(0, 0, w, h).data;
+  };
+  const B = 32, gw = Math.ceil(w / B), gh = Math.ceil(h / B);
+  const noisy = new Uint8Array(gw * gh);
+  const noise = diffOf(a, c);
+  for (let i = 0; i < noise.length; i += 4) {
+    if (noise[i] + noise[i + 1] + noise[i + 2] < 12) continue;
+    const p = i >> 2;
+    noisy[(((p / w) | 0) / B | 0) * gw + ((p % w) / B | 0)] = 1;
+  }
+  const d = diffOf(a, b);
+  let n = 0;
+  for (let i = 0; i < d.length; i += 4) {
+    if (d[i] + d[i + 1] + d[i + 2] < 12) continue;
+    const p = i >> 2;
+    if (noisy[(((p / w) | 0) / B | 0) * gw + ((p % w) / B | 0)]) continue;
+    n++;
+  }
+  return n;
+}'''
+
+
+def _pixels_changed(lab, rest, focused, rest_again):
+    """Píxeles que cambian entre el reposo y el foco, fuera de lo que ya se
+    movía solo (None: el diff no se pudo calcular)."""
+    import base64
+    try:
+        return lab.evaluate(_JS_PXDIFF, [base64.b64encode(png).decode('ascii')
+                                         for png in (rest, focused, rest_again)])
+    except Exception:  # noqa: BLE001
+        return None
+
+
+def _probe_focus_pixels(nav, page, data):
+    """oj04fd: retira de focus / focusReview los candidatos con indicador
+    visible (algún píxel del viewport cambia al enfocar). Si el sondeo no puede
+    correr (sin candidatos, página hostil) manda el estilo computado: los
+    candidatos se quedan donde el estilo los puso."""
+    probes = [p for p in (data.get('focusProbe') or []) if isinstance(p, dict)][:16]
+    if not probes:
+        return
+    origin = None
+    lab = None
+    cleared = []
+
+    def step(op, i):
+        return page.evaluate(_JS_FOCUS_STEP, [op, i])
+
+    def shot():
+        return page.screenshot(caret='initial')
+
+    def quiet(i):
+        """En reposo (desenfocado, en su sitio de scroll) y sin transiciones
+        finitas en curso; None si no se aquieta en 1 s."""
+        state = step('prep', i)
+        for _ in range(10):
+            if not state or not state.get('settle'):
+                break
+            page.wait_for_timeout(100)
+            state = step('prep', i)
+        return state
+
+    def measure(i, rest, wait):
+        """Enfoca, captura a los `wait` ms, desenfoca y compara contra `rest`."""
+        if not step('focus', i):
+            return None
+        page.wait_for_timeout(wait)
+        focused = shot()
+        state = quiet(i)
+        if not state or state.get('settle'):
+            return None
+        return _pixels_changed(lab, rest, focused, shot())
+
+    try:
+        origin = page.evaluate('() => [window.scrollX, window.scrollY]')
+        # página aparte para el diff: browser.new_page() (el contexto implícito
+        # de la página prestada no admite más páginas); se cierra en finally
+        lab = nav.new_page()
+        for p in probes:
+            try:
+                i = p.get('i')
+                state = quiet(i)
+                if not state or state.get('settle'):
+                    continue          # no se aquieta: los píxeles no deciden
+                rest = shot()
+                changed = measure(i, rest, 80)
+                if changed == 0 and step('blinks', i):
+                    changed = measure(i, rest, 580)   # el careto parpadea: 2.ª muestra
+                if changed:   # la regla exige UN píxel que cambie, nada más
+                    cleared.append(p.get('example'))
+            except Exception:  # noqa: BLE001 — este candidato se queda como estaba
+                continue
+    finally:
+        try:
+            step('cleanup', None)
+            if origin:
+                page.evaluate('o => window.scrollTo(o[0], o[1])', origin)
+        except Exception:  # noqa: BLE001
+            pass
+        if lab is not None:
+            try:
+                lab.close()
+            except Exception:  # noqa: BLE001
+                pass
+    if not cleared:
+        return
+    for key in ('focus', 'focusReview'):
+        kept = []
+        for item in data.get(key) or []:
+            name = item if isinstance(item, str) else item.get('example')
+            if name in cleared:
+                cleared.remove(name)
+                continue
+            kept.append(item)
+        data[key] = kept
+
+
 # claves de lista que se fusionan de iframes same-origin (con prefijo)
-_IFRAME_LISTS = ('contrast', 'targets', 'unnamed', 'fields', 'imgs', 'iframes',
-                  'headings', 'tabindex', 'ariaHidden')
+_IFRAME_LISTS = ('contrast', 'contrastEnhanced', 'targets', 'unnamed', 'fields', 'imgs', 'iframes',
+                  'headings', 'tabindex', 'ariaHidden', 'scrollUnfocusable')
 _IFRAME_COUNTERS = ('blank', 'videos', 'videoSubs', 'tables', 'tableTh',
                       'elements', 'contrastReview')
 
@@ -2469,7 +3025,9 @@ def audit_dom_url(url, timeout=45, lang='en', auth_state=None, browser='auto', c
             page.wait_for_timeout(400)
         except Exception as e:  # noqa: BLE001
             if not _rendered_despite_timeout(page, e):
-                return _load_error(e, lang, _LOAD_ERR.get(lang, _LOAD_ERR['en']))
+                _err = _load_error(e, lang, _LOAD_ERR.get(lang, _LOAD_ERR['en']))
+                _err['aaa'] = []   # misma clave que el informe completo: lista
+                return _err
             # `load` timed out on a hanging subresource but the document is
             # parsed and rendered: audit it and leave the record below
             slow_load = page.evaluate('document.readyState')
@@ -2504,6 +3062,11 @@ def audit_dom_url(url, timeout=45, lang='en', auth_state=None, browser='auto', c
             except Exception:  # noqa: BLE001
                 continue  # cross-origin o no escaneable
         data['iframes_data'] = subframes
+        # akn7bn: iframes fuera del orden de tab con controles visibles dentro
+        try:
+            _iframes_excluded_from_tab(page, data)
+        except Exception:  # noqa: BLE001 — sin lista de marcos: nada que afirmar
+            pass
         # hover real sobre los controles marcados
         hover = []
         for i in range(min(10, int(data.get('marks', 0)))):
@@ -2515,6 +3078,11 @@ def audit_dom_url(url, timeout=45, lang='en', auth_state=None, browser='auto', c
             except Exception:  # noqa: BLE001
                 continue
         data['hover'] = hover
+        # oj04fd: los candidatos sin indicador propio se deciden con píxeles
+        try:
+            _probe_focus_pixels(nav, page, data)
+        except Exception:  # noqa: BLE001 — sin sondeo manda el estilo computado
+            pass
         page_url_final = page.url
     finally:
         close_page()

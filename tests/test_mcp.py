@@ -132,10 +132,11 @@ _psig = subprocess.run([sys.executable, '-m', 'a11y_toolkit.server'], cwd=ROOT,
                        input=json.dumps(_req_sig), capture_output=True, text=True, timeout=60)
 _rline = [json.loads(l) for l in _psig.stdout.splitlines() if l.strip()][-1]
 _sig = json.loads(_rline['result']['content'][0]['text'])
-assert _sig['criterion'].startswith('4.1.2') and len(_sig['act_rules']) == 2, _sig
+# 4 = las reglas que declara ctrl_name: 97a4e1 (button), c487ae (link), m6b1q3 (menuitem), 2t702h (summary)
+assert _sig['criterion'].startswith('4.1.2') and len(_sig['act_rules']) == 4, _sig
 assert all(r['url'].startswith('https://www.w3.org/WAI/standards-guidelines/act/rules/') for r in _sig['act_rules'])
 assert _sig['understanding'].startswith('https://www.w3.org/WAI/WCAG22/Understanding/name-role-value')
-print('A11Y_CRITERION SIGNAL MODE OK ✓ (criterio + 2 reglas ACT + URLs w3.org)')
+print('A11Y_CRITERION SIGNAL MODE OK ✓ (criterio + 4 reglas ACT + URLs w3.org)')
 print('MULTILINGUE MCP OK ✓ (EN pair + EN/EAA declaration + prompt ES)')
 
 # ── 5.26.1: protocolo — stdio UTF-8 forzado, protocolVersion sin eco, enums ──
