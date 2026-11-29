@@ -2,6 +2,8 @@
 
 ## main — pendiente
 
+## 5.38.2 — 2026-11-30
+
 - **Assisted ACT review: the document now says the review was not
   blind.** In the official fixtures of the images-of-text rule the page
   title is the name of the case ("Failed Example 2"), and the review
