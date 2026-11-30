@@ -2,6 +2,28 @@
 
 ## main — pendiente
 
+- **`trace`: an action of the script can expect an announcement (WCAG 4.1.3).** A
+  script action may carry `expect_announcement`, the selector of the live region
+  that must announce after it (for example: after clicking Publish,
+  `#confirmation`). Each such step records an `expectation` with one of three
+  results: passed (the region announced), failed (the region was rendered before
+  the step and did not announce, or does not exist after it) or inconclusive (the
+  action failed, the step has no announcement data, or the region was not rendered
+  before the step: a region shown and filled at once is recorded by the collector,
+  but a screen reader can miss it). `trace` exits 2 on a failed expectation and 1
+  on an inconclusive one; `trace diff` treats a failed expectation of the
+  candidate as a measured regression (exit 2) and an inconclusive one as an error
+  (exit 1). Traces without expectations are unchanged: announcements stay
+  reported, not gated.
+  - **Measured:** on four variants of the same publish flow in Chromium, the
+    correct confirmation and a legitimate rewording pass, a confirmation written
+    outside the live region fails, and the region shown and filled at once asks
+    for review. Before this change `trace diff` returned 0 for all of them.
+  - **What it does NOT do:** it does not hear a screen reader; it checks what the
+    accessibility tree had available, in the browser the trace runs on. It cannot
+    tell that a confirmation should exist: a person declares the expectation in
+    the script. There is no approved or proposed ACT rule for 4.1.3, so this is
+    not mapped to one.
 - **npm workflow: the tarball path survives a `prepack` script.** `npm pack` prints the script banner
   to stdout, so in 5.38.2 the captured path was wrong and npm and the MCP registry stayed at
   5.38.1 (PyPI was not affected). The workflow now takes the last line of that output and

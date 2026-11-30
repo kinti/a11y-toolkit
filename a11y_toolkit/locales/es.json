@@ -867,7 +867,16 @@
   "invalid_action": "acción no válida en el paso {step}",
   "different_actions": "las secuencias de acciones son distintas",
   "comparison_note": "Las acciones fallidas y las secuencias distintas invalidan la comparación (código 1). La pérdida o el cambio de orden del foco bloquean (código 2). El recuento de anuncios es informativo.",
-  "dialog_note": "Al activar el control de diálogos, la falta de evidencia deja el resultado sin concluir (código 1) y un cambio medido en el estado del diálogo bloquea (código 2)."
+  "dialog_note": "Al activar el control de diálogos, la falta de evidencia deja el resultado sin concluir (código 1) y un cambio medido en el estado del diálogo bloquea (código 2).",
+  "expect_failed": "paso {step}: tras `{action}`, no llegó el aviso esperado de `{selector}` ({reason}; anuncios: {announced})",
+  "expect_inconclusive": "paso {step}: la expectativa sobre `{selector}` queda sin concluir ({reason}); revísala a mano",
+  "expect_inconclusive_diff": "una expectativa de la traza candidata queda sin concluir: revísala a mano",
+  "expect_note": "Las acciones del guion pueden declarar `expect_announcement` (4.1.3): un aviso perdido bloquea (código 2) y uno sin concluir sale con 1 para revisión.",
+  "expect_reason_not_announced": "la región era visible antes del paso y no anunció",
+  "expect_reason_region_missing": "la región no existe tras el paso",
+  "expect_reason_not_rendered": "la región no era visible antes del paso; una región que se muestra y se rellena a la vez no es un aviso fiable",
+  "expect_reason_action_failed": "la acción falló",
+  "expect_reason_no_data": "este paso no tiene datos de anuncios"
  },
  "oraclerec": {
   "bad_format": "No es un registro a11y-oracle/1: la verificación se niega a juzgarlo.",

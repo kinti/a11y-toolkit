@@ -160,11 +160,15 @@ a11ytoolkit budget --budget budget.json --audit next.json
 Keep browser, color scheme and session type consistent when comparing live
 captures. To check changed HTML in a Git branch, use
 `a11ytoolkit audit --changed --base origin/main`. To compare focus order in a
-scripted journey, use `trace`. [CI and keyboard recipes](docs/cookbook.md)
+scripted journey, use `trace`. A script action may declare `expect_announcement`, the live
+region that must announce after it (4.1.3): `trace` exits 2 when the announcement
+does not reach that region and 1 when the step cannot be concluded. [CI and
+keyboard recipes](docs/cookbook.md)
 
 ```sh
 a11ytoolkit trace https://mysite --script journey.json --capture-dialog-state -o after.json
 a11ytoolkit trace diff before.json after.json --gate-dialog-state
+a11ytoolkit trace https://mysite --script publish.json   # with expect_announcement: exit 2 = missed, 1 = review
 ```
 
 `--capture-dialog-state` records, after each step, whether a dialog is open

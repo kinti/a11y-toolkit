@@ -867,7 +867,16 @@
   "invalid_action": "invalid action at step {step}",
   "different_actions": "scripted action sequences differ",
   "comparison_note": "Failed actions and different scripted sequences invalidate the comparison (exit 1). Lost or reordered focus blocks (exit 2). Announcement counts are informational.",
-  "dialog_note": "When the dialog gate is requested, missing evidence is inconclusive (exit 1) and a measured change in dialog state blocks (exit 2)."
+  "dialog_note": "When the dialog gate is requested, missing evidence is inconclusive (exit 1) and a measured change in dialog state blocks (exit 2).",
+  "expect_failed": "step {step}: after `{action}`, the expected announcement from `{selector}` did not arrive ({reason}; announced: {announced})",
+  "expect_inconclusive": "step {step}: the expectation on `{selector}` is inconclusive ({reason}); review it by hand",
+  "expect_inconclusive_diff": "an expectation of the candidate trace is inconclusive: review it by hand",
+  "expect_note": "Script actions may declare `expect_announcement` (4.1.3): a missed announcement blocks (exit 2) and an inconclusive one exits 1 for review.",
+  "expect_reason_not_announced": "the region was rendered before the step and did not announce",
+  "expect_reason_region_missing": "the region does not exist after the step",
+  "expect_reason_not_rendered": "the region was not rendered before the step; a region shown and filled at once is not a reliable announcement",
+  "expect_reason_action_failed": "the action failed",
+  "expect_reason_no_data": "no announcement data in this step"
  },
  "oraclerec": {
   "bad_format": "Not an a11y-oracle/1 record: verification refuses to judge it.",

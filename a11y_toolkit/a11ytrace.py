@@ -7,7 +7,9 @@ recording, PER TAB STEP, the focused element's stable signature (the same
 key doctrine as the snapshot), the aria-live announcements the step
 triggered, and the url — plus the accessibility tree at the end.
 `trace diff` compares two traces: FOCUS BEHAVIOR IS THE GATE (a forked or
-lost tab sequence blocks, exit 2); announcements are reported, not gated
+lost tab sequence blocks, exit 2); announcements are reported, not gated unless a script action declares
+`expect_announcement` (4.1.3: a missed announcement blocks, exit 2; an
+inconclusive one exits 1)
 (content changes legitimately between builds — a collapsed announcement
 layer is flagged informationally).
 
@@ -128,6 +130,106 @@ def _run_script_action(page, act):
     return f'unknown:{kind or sel}', False
 
 
+# (4.1.3) expectativa por paso: ¿está la región esperada PRESENTE y dibujada?
+# 'missing' | 'hidden' | 'rendered'. Se mide ANTES de la acción (una región que
+# se muestra y se rellena en el mismo paso no tiene anuncio fiable: el
+# recolector la registra, un lector de pantalla puede perderla) y DESPUÉS.
+_EXPECT_STATE_JS = '''sel => {
+  const el = document.querySelector(sel);
+  if (!el) return 'missing';
+  return (el.offsetWidth || el.offsetHeight || el.getClientRects().length) ? 'rendered' : 'hidden';
+}'''
+
+
+def _expected_selector(act):
+    """Región que el paso DEBE hacer anunciar (`expect_announcement` en una
+    acción del guion, selector CSS), o '' si no declara ninguna."""
+    if not isinstance(act, dict):
+        return ''
+    return ' '.join(str(act.get('expect_announcement') or '').split())
+
+
+def _expect_state(page, selector):
+    """Estado de la región esperada en este instante; 'unknown' sin dato (un
+    contexto destruido no tira el paso: la expectativa quedará sin concluir)."""
+    if not selector:
+        return None
+    try:
+        return page.evaluate(_EXPECT_STATE_JS, selector)
+    except Exception:  # noqa: BLE001
+        return 'unknown'
+
+
+def _judge_expectation(selector, before, after, anns, action_ok):
+    """(4.1.3) Resultado de la expectativa de un paso.
+
+    Devuelve {'selector', 'status', 'reason', 'before', 'announced'} con status
+    passed | failed | inconclusive. Nunca un falso PASS:
+    - la acción falló, o el paso no tiene datos (anuncios o estado de la
+      región) → inconclusive
+    - la región no existía o no era visible ANTES del paso → inconclusive
+    - la región sigue sin existir DESPUÉS → failed (la página no la tiene)
+    - la región anunció → passed; era visible antes y no anunció → failed
+    `announced` son los destinos que el paso anunció de verdad: lo que un
+    lector de pantalla tenía DISPONIBLE, no lo que dijo."""
+    out = {'selector': selector, 'status': 'inconclusive', 'reason': 'no_data',
+           'before': before,
+           'announced': [a.get('target') for a in anns if isinstance(a, dict)][:8]
+           if isinstance(anns, list) else []}
+    if not action_ok:
+        out['reason'] = 'action_failed'
+    elif not isinstance(anns, list) or 'unknown' in (before, after):
+        out['reason'] = 'no_data'
+    elif after == 'missing':
+        out.update(status='failed', reason='region_missing')
+    elif before != 'rendered':
+        out['reason'] = 'not_rendered'
+    elif out['announced'] and selector in out['announced']:
+        out.update(status='passed', reason='announced')
+    else:
+        out.update(status='failed', reason='not_announced')
+    return out
+
+
+def _expectation_gate(a, b, messages):
+    """(4.1.3) Expectativas del guion en una comparación, o None si ninguna traza
+    las trae. Una expectativa FALLIDA en el candidato es una regresión medida
+    (bloquea, como el foco perdido); una SIN CONCLUIR en el candidato impide
+    concluir ese paso (error: revisión a mano). Lo de la referencia solo se
+    informa: que el candidato arregle lo que la referencia fallaba no es
+    regresión."""
+    def picks(t):
+        return [dict(step=s.get('step'), **s['expectation'])
+                for s in t.get('steps', []) if isinstance(s.get('expectation'), dict)]
+
+    def count(xs):
+        return {k: sum(1 for x in xs if x.get('status') == k)
+                for k in ('passed', 'failed', 'inconclusive')}
+    before, after = picks(a), picks(b)
+    if not before and not after:
+        return None
+    doubt = [x for x in after if x.get('status') == 'inconclusive']
+    return {'before': count(before), 'after': count(after),
+            'regressions': [x for x in after if x.get('status') == 'failed'],
+            'inconclusive': doubt,
+            **({'error': messages['expect_inconclusive_diff']} if doubt else {})}
+
+
+def _expectation_lines(trace, messages):
+    """Una línea por expectativa que no pasó, para quien lee la consola."""
+    lines = []
+    for s in trace.get('steps', []):
+        e = s.get('expectation')
+        if not isinstance(e, dict) or e.get('status') == 'passed':
+            continue
+        reason = messages.get('expect_reason_' + str(e.get('reason')), e.get('reason'))
+        text = messages['expect_inconclusive' if e['status'] == 'inconclusive' else 'expect_failed']
+        lines.append(text.format(step=s.get('step'), action=s.get('action', ''),
+                                 selector=e.get('selector'), reason=reason,
+                                 announced=', '.join(str(x) for x in e.get('announced') or []) or 'none'))
+    return lines
+
+
 def _run_script(page, script, dialog_state=False, check_navigation=None):
     """Scripted actions → (walk, navigations). Factored out of trace() so the
     loop is testable against a fake page (no Playwright needed)."""
@@ -135,6 +237,8 @@ def _run_script(page, script, dialog_state=False, check_navigation=None):
     navigations = 0
     url_now = page.url
     for i, act in enumerate(script):
+        expect_sel = _expected_selector(act)
+        before = _expect_state(page, expect_sel)
         try:
             if isinstance(act, dict):
                 label, succeeded = _run_script_action(page, act)
@@ -156,6 +260,10 @@ def _run_script(page, script, dialog_state=False, check_navigation=None):
             url_now = page.url
         step = {'step': i + 1, 'action': label, 'action_succeeded': succeeded, 'focus': info,
                 'announcements': anns, 'url': page.url}
+        if expect_sel:
+            # juzgada AQUÍ, sobre lo que este paso anunció de verdad
+            step['expectation'] = _judge_expectation(
+                expect_sel, before, _expect_state(page, expect_sel), anns, succeeded)
         if dialog_state:
             try:
                 step['dialog'] = page.evaluate(_DIALOG_STATE_JS)
@@ -258,6 +366,7 @@ def trace(url, steps=25, output=None, auth_state=None, timeout=45, script=None, 
     finally:
         close_page()
 
+    judged = [s['expectation'] for s in walk if isinstance(s.get('expectation'), dict)]
     data = {'mode': 'trace', 'url': url,
             'ts': datetime.now(timezone.utc).isoformat(),
             **({'dialog_state_captured': True} if capture_dialog_state else {}),
@@ -267,7 +376,11 @@ def trace(url, steps=25, output=None, auth_state=None, timeout=45, script=None, 
                         'announcements': sum(len(s.get('announcements') or [])
                                              for s in walk),
                         'navigations': navigations,
-                        'ended_by': ended_by}}
+                        'ended_by': ended_by,
+                        # (4.1.3) solo cuando el guion declara expectativas
+                        **({'expectations': {k: sum(1 for e in judged if e['status'] == k)
+                                             for k in ('passed', 'failed', 'inconclusive')}}
+                           if judged else {})}}
     if tree is not None:
         data['tree'] = tree
     if output:
@@ -378,10 +491,15 @@ def trace_diff(a, b, gate_dialog_state=False, lang='en'):
         error = messages['different_actions']
     elif gate['status'] == 'inconclusive':
         error = gate['reason']
-    ok = not (error or lost or reordered or gate['status'] == 'regression')
+    expect = _expectation_gate(a, b, messages)
+    if error is None and expect and expect.get('error'):
+        error = expect['error']
+    ok = not (error or lost or reordered or gate['status'] == 'regression'
+              or bool(expect and expect['regressions']))
     return {
         'ok': ok,
         **({'error': error} if error else {}),
+        **({'expectations': {k: v for k, v in expect.items() if k != 'error'}} if expect else {}),
         'summary': {'steps': {'before': len(fa), 'after': len(fb)},
                     'focus_lost': len(lost), 'focus_gained': len(gained),
                     'reordered': reordered,
@@ -391,7 +509,8 @@ def trace_diff(a, b, gate_dialog_state=False, lang='en'):
         'focus': {'before': fa, 'after': fb, 'lost': lost, 'gained': gained,
                   'first_divergence': first_divergence},
         **({'dialog_gate': gate} if gate_dialog_state else {}),
-        'note': messages['comparison_note'] + (' ' + messages['dialog_note'] if gate_dialog_state else ''),
+        'note': messages['comparison_note'] + (' ' + messages['dialog_note'] if gate_dialog_state else '')
+                + (' ' + messages['expect_note'] if expect else ''),
     }
 
 
@@ -405,7 +524,9 @@ def main(argv):
     s1 = sub.add_parser('trace')
     s1.add_argument('url')
     s1.add_argument('--steps', type=int, default=25)
-    s1.add_argument('--script', help='JSON file: scripted journey (click/fill/select/press/wait/goto)')
+    s1.add_argument('--script', help='JSON file: scripted journey (click/fill/select/press/wait/goto); '
+                                     'an action may carry expect_announcement: selector of the live '
+                                     'region that must announce after it (4.1.3)')
     s1.add_argument('--auth-state', help='Playwright storage_state JSON (session)')
     s1.add_argument('--timeout', type=int, default=45)
     s1.add_argument('--lang', choices=('en', 'es'), default='en')
@@ -445,8 +566,17 @@ def main(argv):
         if 'error' in d:
             print(json.dumps(d, ensure_ascii=False))
             return 1
-        print(json.dumps({'url': d['url'], 'summary': d['summary'],
-                          'out': a.out}, ensure_ascii=False, indent=1))
+        # (4.1.3) una expectativa FALLIDA del guion es una regresión medida
+        # (código 2, igual que en diff); una sin concluir pide revisión (código 1)
+        judged = d['summary'].get('expectations') or {}
+        lines = _expectation_lines(d, messages)
+        print(json.dumps({'url': d['url'], 'summary': d['summary'], 'out': a.out,
+                          **({'expectations': lines, 'note': messages['expect_note']} if lines else {})},
+                         ensure_ascii=False, indent=1))
+        if judged.get('failed'):
+            return 2
+        if judged.get('inconclusive'):
+            return 1
         return 0
     try:
         with open(a.a, encoding='utf-8') as f:

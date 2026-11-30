@@ -224,6 +224,19 @@ at trace "$CANDIDATE_URL" --script journey.json --capture-dialog-state -o after.
 at trace diff before.json after.json --gate-dialog-state
 ```
 
+A script action can also expect a status message (WCAG 4.1.3). Declare the live region
+that must announce after it:
+
+```json
+[
+  {"kind": "click", "selector": "#publish", "expect_announcement": "#confirmation"}
+]
+```
+
+```bash
+at trace "$CANDIDATE_URL" --script publish.json -o publish-trace.json   # exit 2: #confirmation did not announce; exit 1: review by hand
+```
+
 | Exit | Meaning |
 |---|---|
 | `0` | The comparable traces show no blocking regression in the requested checks. |

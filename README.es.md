@@ -166,11 +166,15 @@ a11ytoolkit budget --budget budget.json --audit next.json
 Para comparar capturas web, mantén el mismo navegador, esquema de color
 y tipo de sesión. Para revisar el HTML que cambió en una rama de Git,
 usa `a11ytoolkit audit --changed --base origin/main`. Para comparar el
-orden del foco en un recorrido con guion, usa `trace`. [Ejemplos de CI y teclado](docs/cookbook.md)
+orden del foco en un recorrido con guion, usa `trace`. Una acción del guion puede declarar
+`expect_announcement`, la región viva que debe anunciar tras ella (4.1.3): `trace` sale con 2
+si el aviso no llega a esa región y con 1 si el paso no se puede concluir. [Ejemplos de CI y
+teclado](docs/cookbook.md)
 
 ```sh
 a11ytoolkit trace https://mysite --script journey.json --capture-dialog-state -o after.json
 a11ytoolkit trace diff before.json after.json --gate-dialog-state
+a11ytoolkit trace https://mysite --script publish.json   # con expect_announcement: 2 = aviso perdido, 1 = revisión
 ```
 
 `--capture-dialog-state` registra, después de cada paso, si hay un diálogo
