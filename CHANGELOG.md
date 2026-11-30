@@ -2,6 +2,8 @@
 
 ## main — pendiente
 
+## 5.39.0 — 2026-11-30
+
 - **`trace`: an action of the script can expect an announcement (WCAG 4.1.3).** A
   script action may carry `expect_announcement`, the selector of the live region
   that must announce after it (for example: after clicking Publish,
