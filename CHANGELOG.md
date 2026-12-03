@@ -2,6 +2,32 @@
 
 ## main — pendiente
 
+## 5.39.1 — 2026-12-03
+
+- **README: the two demo GIFs render expanded** instead of behind a
+  click-to-expand block; their caption lines stay. The only remaining
+  collapsed blocks are the tool catalogs. What it does NOT do: no new
+  media yet, no engine change.
+
+- **README copy pass, both languages.** The rendered-checks paragraph states
+  capabilities, not history ("is not reported", "no se acusa", dropping
+  "no longer"/"ya no"); the score paragraph says it reflects rather than
+  ranks what the checks saw; the `a11y_disprove` sentence is split in two;
+  the npm OIDC paragraph is gone and its release-workflow link now sits on
+  the npm launcher line; the generated tool-table intro uses a colon where
+  it had em dashes (fixed in `scripts/gen_readme.py`, table regenerated).
+  Spanish: "La CLI" in the consistent gender, "sale con código 1" instead of
+  "exit 1", and the madebyhuman badge alt text without the em dash. What it
+  does NOT do: no engine change; no claim, number or link removed (the
+  release-workflow link moved, it did not disappear).
+
+- **README: an emoji per section and the store badges of the Lince browser
+  extension.** Eight section headings in each README carry a fitting emoji;
+  the tool and prompt catalogs and "About" stay clean. Below the language
+  links, both READMEs link the free Lince extension for Chrome and Firefox
+  with branded badges. What it does NOT do: no engine change; the extension
+  is not part of this package.
+
 ## 5.39.0 — 2026-11-30
 
 - **`trace`: an action of the script can expect an announcement (WCAG 4.1.3).** A

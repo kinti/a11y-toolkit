@@ -16,6 +16,10 @@ accesibilidad.
 
 [English](README.md) · [Español](README.es.md)
 
+¿Prefieres auditar en el navegador? La extensión gratuita Lince funciona en Chrome y Firefox:
+
+[![Install Lince from the Chrome Web Store](https://img.shields.io/badge/Lince-Chrome_Web_Store-4285F4?logo=googlechrome&logoColor=white)](https://chromewebstore.google.com/detail/lince-%C2%B7-accessibility-aud/jeondfjhnmbjhpknofdioibhbhpophno) · [![Install Lince from Firefox Add-ons](https://img.shields.io/badge/Lince-Firefox_Add--ons-FF7139?logo=firefoxbrowser&logoColor=white)](https://addons.mozilla.org/firefox/addon/lince-accessibility-audit/)
+
 [![CI](https://github.com/kinti/a11y-toolkit/actions/workflows/ci.yml/badge.svg)](https://github.com/kinti/a11y-toolkit/actions/workflows/ci.yml)
 [![PyPI](https://img.shields.io/pypi/v/a11y-toolkit)](https://pypi.org/project/a11y-toolkit/)
 [![npm](https://img.shields.io/npm/v/%40kinti%2Fa11y-toolkit)](https://www.npmjs.com/package/@kinti/a11y-toolkit)
@@ -33,12 +37,12 @@ accesibilidad.
 [![GitHub Release](https://img.shields.io/github/v/release/kinti/a11y-toolkit)](https://github.com/kinti/a11y-toolkit/releases)
 
 <p align="center">
-  <a href="https://madebyhuman.iamjarl.com"><img src="https://madebyhuman.iamjarl.com/badges/loop-white.svg" alt="Human in the Loop — revisión humana" height="34"></a>
+  <a href="https://madebyhuman.iamjarl.com"><img src="https://madebyhuman.iamjarl.com/badges/loop-white.svg" alt="Human in the Loop, revisión humana" height="34"></a>
 </p>
 
 Python 3.9+ · Cero dependencias en el núcleo · Cero telemetría · Resultados en español e inglés
 
-## Inicio rápido
+## ⚡ Inicio rápido
 
 ### Prueba la CLI
 
@@ -61,16 +65,13 @@ a11ytoolkit audit --url https://example.com
 Cada hallazgo incluye el criterio WCAG, la gravedad y cómo corregirlo.
 Consulta `not_measured` para ver qué criterios quedan pendientes en esta
 auditoría. Ejecuta `a11ytoolkit route --url https://example.com` para ver
-qué comprobaciones conviene hacer después. El CLI escribe en UTF-8 en todas
+qué comprobaciones conviene hacer después. La CLI escribe en UTF-8 en todas
 las plataformas, así que un informe enviado a un archivo o a otro comando
 (`> informe.json`) sigue siendo válido en Windows.
 
-<details>
-<summary>Ver una auditoría, una corrección de contraste y la comprobación final</summary>
+Ver una auditoría, una corrección de contraste y la comprobación final:
 
 ![La auditoría detecta una imagen sin texto alternativo y un campo sin etiqueta. El chequeo de contraste propone un color más oscuro y la nueva auditoría, ya con las correcciones, muestra la mejora.](docs/demo.gif)
-
-</details>
 
 ### Conecta tu agente de programación
 
@@ -113,7 +114,7 @@ ejecute `a11y-toolkit-mcp` desde el entorno donde instalaste Playwright.
 Las comprobaciones con navegador también funcionan con Firefox, WebKit,
 Chrome y Edge si están instalados.
 
-El contenido de un `<details>` cerrado ya no se acusa como sin nombre ni sin
+El contenido de un `<details>` cerrado no se acusa como sin nombre ni sin
 foco. `a11y_snapshot` puede ejecutarse justo después de una auditoría de
 navegador en la misma sesión, y `a11y_contrast_dom` devuelve un timeout de
 carga como objeto de error. Si `load` agota el timeout pero el DOM está
@@ -121,7 +122,7 @@ completo, `a11y_audit_dom` audita la página renderizada y la anota en
 `page_errors`; sube `timeout` en sitios lentos. Los hallazgos renderizados
 traen `count`, el total de instancias (los ejemplos siguen limitados a 6).
 
-## Del hallazgo a la corrección verificada
+## 🔧 Del hallazgo a la corrección verificada
 
 ### Localiza el problema y vuelve a comprobarlo
 
@@ -193,8 +194,8 @@ fallos llegan al doble del cupo y el informe lo indica con
 
 `a11ytoolkit init` también instala una barrera al guardar en
 `.claude/settings.json`. `guard` falla cerrado: un guardado que el motor no
-puede auditar (más de 3 MB, no parseable) devuelve `decision: "error"` y
-exit 1 en vez de `allow`; `A11Y_GATE=off` salta el hook y `--lang es`
+puede auditar (más de 3 MB, no parseable) devuelve `decision: "error"` y sale con
+código 1 en vez de `allow`; `A11Y_GATE=off` salta el hook y `--lang es`
 responde en español. `fix` devuelve `error` cuando falla su auditoría
 final. Para volver a comprobar un informe, `a11y_disprove` revisa cada
 hallazgo anterior en la página real; con menos rutas guardadas que
@@ -214,7 +215,7 @@ local del repositorio, ejecuta
 el sello SHA-256 y los informes incluidos. La persona que audita puede
 revisar el paquete y emitir el dictamen de conformidad. [Formato y verificador](docs/evidence-pack-schema.md)
 
-## Prueba una tarea real a ciegas
+## 🙈 Prueba una tarea real a ciegas
 
 Los escáneres comprueban de qué está hecha una página. Esto comprueba qué
 puede hacer una persona con ella. Tu agente de programación intenta una tarea
@@ -223,12 +224,9 @@ el árbol de accesibilidad, que es lo que expone un lector de pantalla, y
 actuando solo por nombre accesible y teclado. Cada dificultad que encuentra se
 registra contra un criterio WCAG.
 
-<details>
-<summary>Ver cómo un agente intenta suscribirse a un boletín y desiste</summary>
+Ver cómo un agente intenta suscribirse a un boletín y desiste:
 
 ![Un agente de programación intenta suscribirse a un boletín percibiendo solo el árbol de accesibilidad, anota una dificultad en cada obstáculo y a11y_journey_verdict devuelve un veredicto de tarea bloqueada con cada hallazgo, su criterio y su corrección.](docs/blindfold.gif)
-
-</details>
 
 La página de demostración está hecha para fallar, y el veredicto que se ve es
 salida real de ese recorrido.
@@ -248,7 +246,7 @@ conformidad ni sustituye la prueba con una persona usuaria de lector de
 pantalla. El [ejemplo desarrollado](docs/journey-example.md) muestra el ciclo
 completo, sobre una página de prueba con fallos y sobre dos sitios reales.
 
-## Elige la comprobación adecuada
+## 🧭 Elige la comprobación adecuada
 
 | Si necesitas… | Empieza por… |
 | --- | --- |
@@ -265,7 +263,7 @@ Las pruebas de formularios pueden enviar datos. Ejecútalas en un sitio
 de pruebas o en un entorno preparado para recibir esos envíos.
 [Ejemplos y opciones de los comandos](docs/cookbook.md)
 
-## Cobertura y validación
+## 📊 Cobertura y validación
 
 **48 de los 55 criterios A/AA de WCAG 2.2 cuentan con al menos una señal
 automatizada (87 %)** en los modos de comprobación disponibles. Una señal
@@ -285,7 +283,7 @@ por criterio. [Lista de comprobación manual](skills/a11y-toolkit/references/wca
 | [Comparación con axe-core en páginas reales](bench/README.md) | Se comparan cuatro páginas públicas mediante una auditoría estática, una renderizada y una pasada de axe. Las diferencias señalan casos para revisión manual. Los resultados originales y el método de validación son públicos. |
 
 La nota es 100 menos 12, 6 o 2 puntos por cada hallazgo alto, medio o bajo.
-Ordena lo que vieron las comprobaciones automáticas; no es un porcentaje de
+Refleja lo que vieron las comprobaciones automáticas; no es un porcentaje de
 WCAG. Quien usa el motor desde Python puede convertirla en un nivel con
 `compute_verdict(findings, score)`: uno entre `serious_findings`, `clean`,
 `high_score` o `needs_improvement`, donde `clean` solo significa que no hubo
@@ -314,7 +312,7 @@ La transcripción se obtiene del árbol de accesibilidad del navegador.
 Comprueba la salida hablada con un lector de pantalla.
 [Comprobación con lectores de pantalla](docs/sr-crosscheck.md)
 
-## Herramientas MCP y prompts
+## 🧰 Herramientas MCP y prompts
 
 El proyecto incluye 38 herramientas MCP, 5 prompts y una skill para
 repetir auditorías y revisiones. La CLI incluye además comandos para
@@ -385,7 +383,7 @@ aceptan `lang` (`en` o `es`) y devuelven JSON. [Referencia MCP](docs/tools.md)
 | `declaration-eaa` | Prepara un borrador de declaración de accesibilidad para revisión humana. |
 | `blindfold-task` | Intenta completar una tarea con nombres accesibles y acciones de teclado, y registra las dificultades de cada paso. |
 
-## Datos y seguridad
+## 🔒 Datos y seguridad
 
 El toolkit se ejecuta con los permisos de tu usuario. Los argumentos de
 archivo permiten leer o escribir en las rutas a las que tiene acceso ese
@@ -395,7 +393,7 @@ el HTML al validador configurado. Guarda en local los archivos de sesión
 del navegador que contienen datos de autenticación.
 [Política de seguridad y canal privado](SECURITY.md)
 
-## Contribuye
+## 🤝 Contribuye
 
 Ejecuta `make test` desde la raíz del repositorio. Instala Playwright y
 Chromium para ejecutar las pruebas con navegador. El catálogo de
