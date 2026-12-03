@@ -10,6 +10,8 @@ import json
 import os
 import subprocess
 import sys
+from io import StringIO
+from unittest.mock import patch
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
@@ -25,6 +27,29 @@ def run(*args, stdin=None, cwd=ROOT):
                           capture_output=True, text=True, timeout=180, input=stdin, env=env)
 
 
+class Terminal(StringIO):
+    def isatty(self):
+        return True
+
+
+sys.path.insert(0, ROOT)
+from a11y_toolkit.a11y import main  # noqa: E402
+
+# The terminal banner goes to stderr, while stdout still carries valid JSON.
+for columns, no_color in (('80', ''), ('80', '1'), ('40', '')):
+    stdout, stderr = Terminal(), Terminal()
+    with patch.dict(os.environ, COLUMNS=columns, NO_COLOR=no_color, TERM='xterm'), \
+            patch.multiple(sys, stdin=Terminal(), stdout=stdout, stderr=stderr):
+        assert main(['pair', '#767676', '#ffffff']) == 0
+    assert abs(json.loads(stdout.getvalue())['ratio'] - 4.54) < 0.02
+    banner = stderr.getvalue()
+    assert banner.count('a11y-toolkit by a11y.es') == 1
+    assert ('|_.__/' in banner) == (columns == '80')
+    assert banner.startswith('\x1b[1;32m') == (not no_color)
+    if not no_color:
+        assert banner.endswith('\x1b[0m\n\n')
+
+
 with open(FIX, 'w', encoding='utf-8') as f:
     f.write('<!doctype html><html lang="es"><head><meta charset="utf-8"><title>T</title></head>'
             '<body><main><h1>Informe principal</h1><button>ok</button></main></body></html>')
@@ -37,6 +62,7 @@ with open(FIX_MAL, 'w', encoding='utf-8') as f:
 r = run('pair', '#767676', '#ffffff')
 assert r.returncode == 0, r.stderr[-300:]
 assert abs(json.loads(r.stdout)['ratio'] - 4.54) < 0.02
+assert r.stderr == '', r.stderr
 r = run('audit', '--file', FIX)
 assert r.returncode == 0 and json.loads(r.stdout)['score'] == 100, r.stderr[-300:]
 r = run('audit', '--file', FIX_MAL, '--lang', 'en')
@@ -140,7 +166,6 @@ pk = json.loads(r.stdout)
 assert pk['sha256'] and 4 <= pk['summary']['manual-only'] <= 8  # genuinely human-only criteria  # shrank from 27 as signals landed
 
 # 3. seguridad: nada de lo que escribe este toolkit es vector de inyección
-sys.path.insert(0, ROOT)
 from a11y_toolkit.a11yfix import autofix  # noqa: E402
 from a11y_toolkit.a11ybadge import badge  # noqa: E402
 mal = autofix('<html><head><title></title></head><body></body></html>',

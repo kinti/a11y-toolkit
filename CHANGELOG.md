@@ -2,6 +2,18 @@
 
 ## main — pendiente
 
+- **CLI terminal signature.** Interactive `a11ytoolkit` commands print a
+  large green ASCII wordmark with the `a11y-toolkit by a11y.es` signature
+  on stderr. Narrow terminals show the signature on one line. Set
+  `NO_COLOR=1` for plain text. All three terminal GIFs open with the same
+  green wordmark.
+
+- **Six README visuals in both languages.** Show the existing save-gate GIF,
+  the newsletter beside its Chromium tree, the annotated form, badges from
+  three audits, the real `a11y_sr_transcript` output and measured text
+  contrast over a sample photo. The visual examples cover fixture results
+  and automated screening.
+
 ## 5.39.1 — 2026-12-03
 
 - **README: the two demo GIFs render expanded** instead of behind a

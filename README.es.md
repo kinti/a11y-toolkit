@@ -69,9 +69,12 @@ qué comprobaciones conviene hacer después. La CLI escribe en UTF-8 en todas
 las plataformas, así que un informe enviado a un archivo o a otro comando
 (`> informe.json`) sigue siendo válido en Windows.
 
-Ver una auditoría, una corrección de contraste y la comprobación final:
+<details open>
+<summary>Auditoría, corrección de contraste y comprobación final (GIF animado)</summary>
 
 ![La auditoría detecta una imagen sin texto alternativo y un campo sin etiqueta. El chequeo de contraste propone un color más oscuro y la nueva auditoría, ya con las correcciones, muestra la mejora.](docs/demo.gif)
+
+</details>
 
 ### Conecta tu agente de programación
 
@@ -135,10 +138,31 @@ a11ytoolkit audit --file page.html > audit.json
 a11ytoolkit annotate page.html --report audit.json -o annotated.html --marks marks.json
 ```
 
+![El campo de correo de la demo aparece recuadrado con la marca m1. El panel marks.json muestra dos hallazgos con esa misma marca.](docs/annotated-page.png)
+
+En la demo, la marca `m1` localiza los dos hallazgos en el campo de correo.
+El campo usa un `placeholder` como única etiqueta y carece del atributo
+`autocomplete`.
+
 Aplica la corrección en `page.html` y repite la auditoría. El comando
 `a11ytoolkit pair "#767676" "#ffffff"` mide el contraste entre ambos
 colores e indica los umbrales aplicables. Usa el navegador para comprobar
 texto sobre imágenes o degradados.
+
+### Comprueba el contraste del texto sobre una foto
+
+Mide el contraste del texto blanco con los píxeles de la caja del titular.
+`worst_zone` identifica la celda con el menor porcentaje de píxeles que
+alcanzan el umbral de 4,5:1 para texto normal.
+
+```sh
+a11ytoolkit image docs/contrast-demo-photo.jpg --text "#ffffff" --region 40,108,720,126
+```
+
+![Un titular blanco cruza un acantilado oscuro y un cielo luminoso. La celda superior derecha de la caja del titular aparece resaltada.](docs/photo-contrast.png)
+
+En esta muestra, el 50,5 % de los píxeles medidos alcanza 4,5:1. En la
+celda resaltada, el 0 % llega al umbral. El contraste mínimo de la caja es 1,01:1.
 
 ### Bloquea regresiones en CI
 
@@ -196,9 +220,18 @@ fallos llegan al doble del cupo y el informe lo indica con
 `.claude/settings.json`. `guard` falla cerrado: un guardado que el motor no
 puede auditar (más de 3 MB, no parseable) devuelve `decision: "error"` y sale con
 código 1 en vez de `allow`; `A11Y_GATE=off` salta el hook y `--lang es`
-responde en español. `fix` devuelve `error` cuando falla su auditoría
-final. Para volver a comprobar un informe, `a11y_disprove` revisa cada
-hallazgo anterior en la página real; con menos rutas guardadas que
+responde en español.
+
+<details open>
+<summary>Guardado bloqueado, correcciones y guardado permitido (GIF animado)</summary>
+
+![La barrera rechaza un guardado con dos hallazgos nuevos, explica cómo corregir cada uno y permite guardar el archivo corregido.](docs/gate-demo.gif)
+
+</details>
+
+`fix` devuelve `error` cuando falla su auditoría final. Para volver a comprobar
+un informe, `a11y_disprove` revisa cada hallazgo anterior en la página real;
+con menos rutas guardadas que
 instancias, solo confirma una señal que sigue en la misma página y solo
 descarta con prueba completa.
 
@@ -215,6 +248,13 @@ local del repositorio, ejecuta
 el sello SHA-256 y los informes incluidos. La persona que audita puede
 revisar el paquete y emitir el dictamen de conformidad. [Formato y verificador](docs/evidence-pack-schema.md)
 
+`a11y_badge` muestra la fecha, la puntuación y el alcance del cribado. Estas
+insignias proceden de auditar la demo de la CLI antes de corregirla, tras
+añadir el texto alternativo de la imagen y tras aplicar el resto de las
+correcciones de la demo.
+
+![Antes de corregir, 64 de 100, cribado automatizado](docs/badges/demo-before.es.svg) ![Tras añadir el texto alternativo, 76 de 100, cribado automatizado](docs/badges/demo-partial.es.svg) ![Tras las correcciones de la demo, 94 de 100, cribado automatizado](docs/badges/demo-after.es.svg)
+
 ## 🙈 Prueba una tarea real a ciegas
 
 Los escáneres comprueban de qué está hecha una página. Esto comprueba qué
@@ -224,12 +264,18 @@ el árbol de accesibilidad, que es lo que expone un lector de pantalla, y
 actuando solo por nombre accesible y teclado. Cada dificultad que encuentra se
 registra contra un criterio WCAG.
 
-Ver cómo un agente intenta suscribirse a un boletín y desiste:
+![El formulario del boletín Acme Weekly junto a su árbol de accesibilidad en Chromium, con el botón de flecha resaltado en ambos.](docs/blindfold-snapshot.png)
 
-![Un agente de programación intenta suscribirse a un boletín percibiendo solo el árbol de accesibilidad, anota una dificultad en cada obstáculo y a11y_journey_verdict devuelve un veredicto de tarea bloqueada con cada hallazgo, su criterio y su corrección.](docs/blindfold.gif)
+Chromium expone el botón de suscripción como `button "→"`. Su nombre
+accesible es solo la flecha, así que al agente no le queda clara la acción.
+La página de demostración está hecha para fallar.
+[Mira el intento de suscripción y el veredicto de tarea bloqueada que produjo (GIF animado)](docs/blindfold.gif)
 
-La página de demostración está hecha para fallar, y el veredicto que se ve es
-salida real de ese recorrido.
+`a11y_sr_transcript` presenta el árbol de accesibilidad de esa misma página
+en orden de lectura. En la demo, el encabezado y la descripción dan
+paso al campo de correo `Your email` y al botón `→`.
+
+![El orden de lectura de a11y_sr_transcript termina con el campo Your email y el botón de flecha.](docs/sr-transcript.png)
 
 Pide a tu agente que ejecute el prompt `blindfold-task` con una URL y la
 tarea. Al terminar, cierra con `a11y_journey_verdict`, que convierte el

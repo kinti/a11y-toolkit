@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="233" height="20" role="img" aria-label="Accesibilidad: 76/100 — 2026-12-03 — cribado automático (≈1/3 de WCAG); no es conformidad.">
+  <title>Accesibilidad: 76/100 — 2026-12-03 — cribado automático (≈1/3 de WCAG); no es conformidad.</title>
+  <linearGradient id="s" x2="0" y2="100%"><stop offset="0" stop-color="#bbb" stop-opacity=".1"/><stop offset="1" stop-opacity=".1"/></linearGradient>
+  <clipPath id="r"><rect width="233" height="20" rx="3" fill="#fff"/></clipPath>
+  <g clip-path="url(#r)">
+    <rect width="93" height="20" fill="#1f2328"/>
+    <rect x="93" width="139" height="20" fill="#4d6b0f"/>
+    <rect width="233" height="20" fill="url(#s)"/>
+  </g>
+  <g fill="#fff" text-anchor="middle" font-family="Verdana,Geneva,DejaVu Sans,sans-serif" font-size="11">
+    <text x="47" y="14.8" fill="#010409" fill-opacity=".3">a11y-toolkit</text>
+    <text x="47" y="13.8">a11y-toolkit</text>
+    <text x="163" y="14.8" fill="#010409" fill-opacity=".3">76/100 · 2026-12-03</text>
+    <text x="163" y="13.8">76/100 · 2026-12-03</text>
+  </g>
+</svg>

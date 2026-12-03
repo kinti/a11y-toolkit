@@ -47,6 +47,7 @@
 """
 
 import os
+import shutil
 import sys
 
 from . import a11yaudit
@@ -85,6 +86,22 @@ from . import a11yengines
 from . import a11ytrace
 from . import a11ypatterns
 from . import a11ywiz
+
+_TERMINAL_SIGNATURE = 'a11y-toolkit by a11y.es'
+_TERMINAL_ART = r"""        _ _             _              _ _    _ _
+   __ _/ / |_   _      | |_ ___   ___ | | | _(_) |_
+  / _` | | | | | |_____| __/ _ \ / _ \| | |/ / | __|
+ | (_| | | | |_| |_____| || (_) | (_) | |   <| | |_
+  \__,_|_|_|\__, |    _ \__\___/ \___/|_|_|\_\_|\___|
+ | |__  _   |___/__ _/ / |_   _   ___  ___
+ | '_ \| | | |  / _` | | | | | | / _ \/ __|
+ | |_) | |_| | | (_| | | | |_| ||  __/\__ \
+ |_.__/ \__, |  \__,_|_|_|\__, (_)___||___/
+        |___/             |___/"""
+_TERMINAL_ART_WIDTH = max(map(len, _TERMINAL_ART.splitlines()))
+_TERMINAL_BANNER = (
+    f'{_TERMINAL_ART}\n\n{_TERMINAL_SIGNATURE.center(_TERMINAL_ART_WIDTH).rstrip()}'
+)
 
 SUBCOMMANDS = {
     'pair': (contrast, 'pair'),
@@ -155,9 +172,22 @@ def _utf8_stdio():
                 pass  # consolas exóticas o cerradas: conservan su codificación
 
 
+def _print_terminal_banner():
+    banner = _TERMINAL_SIGNATURE
+    if shutil.get_terminal_size().columns >= _TERMINAL_ART_WIDTH:
+        banner = _TERMINAL_BANNER
+    if not os.environ.get('NO_COLOR') and os.environ.get('TERM') != 'dumb':
+        banner = f'\x1b[1;32m{banner}\x1b[0m'
+    print(banner, '', sep='\n', file=sys.stderr)
+
+
 def main(argv=None):
     _utf8_stdio()
     argv = list(sys.argv[1:] if argv is None else argv)
+    if argv[:1] != ['guard-hook'] and all(
+        stream is not None and stream.isatty() for stream in (sys.stdin, sys.stdout, sys.stderr)
+    ):
+        _print_terminal_banner()
     if not argv or argv[0] in ('-h', '--help'):
         print(__doc__)
         print('Available subcommands:', ', '.join(sorted(SUBCOMMANDS)))

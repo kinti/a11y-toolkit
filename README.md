@@ -66,9 +66,12 @@ Each finding includes a WCAG criterion, severity and remediation. Check
 The CLI writes UTF-8 on every platform, so a report sent to a file or a pipe
 (`> report.json`) is a valid file on Windows too.
 
-Watch an audit, a contrast fix and a re-audit:
+<details open>
+<summary>Audit, contrast fix and re-audit (animated GIF)</summary>
 
 ![An audit flags an image without alt text and a form field without a label. A contrast check suggests a darker text color, and the re-audit after the fixes shows the improvement.](docs/demo.gif)
+
+</details>
 
 ### Connect your coding agent
 
@@ -129,9 +132,29 @@ a11ytoolkit audit --file page.html > audit.json
 a11ytoolkit annotate page.html --report audit.json -o annotated.html --marks marks.json
 ```
 
+![The demo email field is outlined and tagged m1. The marks.json panel shows two findings with the same tag.](docs/annotated-page.png)
+
+In the demo, mark `m1` locates both findings on the email field. The field
+uses only a placeholder as its label and has no `autocomplete` attribute.
+
 Apply the remediation in `page.html`, then repeat the audit. For text contrast,
 `a11ytoolkit pair "#767676" "#ffffff"` measures the color pair and reports the
 thresholds. Use a rendered check for text over images and gradients.
+
+### Check text contrast over a photo
+
+Measure white text against the pixels in its headline box. `worst_zone`
+identifies the cell with the lowest share of pixels reaching the 4.5:1
+threshold for normal text.
+
+```sh
+a11ytoolkit image docs/contrast-demo-photo.jpg --text "#ffffff" --region 40,108,720,126
+```
+
+![White text crosses a dark cliff and bright sky. The top-right cell of the headline box is highlighted.](docs/photo-contrast.png)
+
+In this sample, 50.5% of the measured pixels reach 4.5:1. The highlighted
+cell reaches 0%. The lowest measured contrast in the box is 1.01:1.
 
 ### Block regressions in CI
 
@@ -185,8 +208,16 @@ says so with `failed_pages_capped`.
 `a11ytoolkit init` also installs a write-time gate in `.claude/settings.json`.
 `guard` fails closed: a save the engine cannot audit (over 3 MB,
 unparseable) returns `decision: "error"` and exit 1 instead of `allow`;
-`A11Y_GATE=off` bypasses the hook and `--lang es` answers in Spanish. `fix`
-returns `error` when its final audit fails. To re-verify a report,
+`A11Y_GATE=off` bypasses the hook and `--lang es` answers in Spanish.
+
+<details open>
+<summary>Save blocked, fixes applied, save allowed (animated GIF)</summary>
+
+![The write-time gate blocks a save with two new findings, explains each fix and allows the corrected file to be saved.](docs/gate-demo.gif)
+
+</details>
+
+`fix` returns `error` when its final audit fails. To re-verify a report,
 `a11y_disprove` checks each earlier finding on the live page. With fewer
 saved paths than instances, it confirms only that a signal is still on the
 same page, and it rejects only with complete proof.
@@ -203,6 +234,12 @@ run `python3 scripts/verify_pack.py /path/to/evidence-pack.json` to check
 the SHA-256 seal and embedded reports. An auditor can review the pack and take
 responsibility for the conformance decision. [Pack format and verifier](docs/evidence-pack-schema.md)
 
+`a11y_badge` shows the date, score and screening scope. These badges come
+from audits of the CLI demo before any fixes, after adding the image's alt
+text, and after applying the rest of the demo fixes.
+
+![Before fixes, 64 out of 100, automated screening](docs/badges/demo-before.en.svg) ![After adding alt text, 76 out of 100, automated screening](docs/badges/demo-partial.en.svg) ![After the demo fixes, 94 out of 100, automated screening](docs/badges/demo-after.en.svg)
+
 ## 🙈 Test a real task blindfolded
 
 Scanners check what a page is made of. This checks what a person can do with
@@ -211,12 +248,18 @@ it. Your coding agent attempts a real task ("subscribe to the newsletter",
 screen reader exposes, and acting only by accessible name and keyboard. Every
 point of friction it meets is logged against a WCAG criterion.
 
-Watch an agent try to subscribe to a newsletter and give up:
+![The Acme Weekly signup form beside its Chromium accessibility tree, with the arrow button highlighted in both.](docs/blindfold-snapshot.png)
 
-![A coding agent tries to subscribe to a newsletter perceiving only the accessibility tree, logs a friction point at each obstacle, and a11y_journey_verdict returns a blocked verdict with every finding, its criterion and remediation.](docs/blindfold.gif)
+Chromium exposes the signup button as `button "→"`. The accessible name is
+just the arrow, so the button's purpose is unclear to the agent. The demo
+page is authored to fail.
+[Watch the signup attempt and its recorded blocked verdict (animated GIF)](docs/blindfold.gif)
 
-The demo page is authored to fail, and the verdict shown is real output for
-that walk.
+`a11y_sr_transcript` presents that same page's accessibility tree in reading
+order. In the demo, the heading and description lead to the email field
+`Your email` and the button `→`.
+
+![The reading order from a11y_sr_transcript ends with textbox Your email and button arrow.](docs/sr-transcript.png)
 
 Ask your agent to run the `blindfold-task` prompt with a URL and the task.
 When it finishes, it closes with `a11y_journey_verdict`, which turns the

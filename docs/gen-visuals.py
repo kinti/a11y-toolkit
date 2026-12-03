@@ -1,8 +1,14 @@
 #!/usr/bin/env python3
 """Generates the repo visuals using REAL tool output:
   docs/social-preview.png  (1280×640, for GitHub Settings → Social preview)
-  docs/demo.gif            (animated terminal: audit → fix → verify, ~11 s)
+  docs/demo.gif            (animated terminal: audit → fix → verify, ~13 s)
   docs/blindfold.gif       (animated terminal: a blindfold journey → its verdict)
+  docs/gate-demo.gif        (animated terminal: install gate → refuse → allow)
+  docs/blindfold-snapshot.png (newsletter and Chromium accessibility snapshot)
+  docs/annotated-page.png  (newsletter marked from its audit report)
+  docs/sr-transcript.png    (linearized accessibility tree for the newsletter)
+  docs/photo-contrast.png   (contrast measured on contrast-demo-photo.jpg)
+  docs/badges/             (scores before, during and after demo remediation)
   docs/visuals.json        (counts the visuals were generated with; test_solido
                             compares them with server.TOOLS, so a stale GIF
                             turns the suite red)
@@ -13,22 +19,29 @@ The blindfold walk is the record of a real run (JOURNEY_STEPS); its verdict
 is not stored, a11yjourney.verdict() recomputes it on every run.
 """
 
+import base64
 import datetime
 import json
 import os
 import sys
 import tempfile
 import textwrap
+from pathlib import Path
 
 AQUI = os.path.dirname(os.path.abspath(__file__))
 RAIZ = os.path.dirname(AQUI)
 sys.path.insert(0, RAIZ)
 
 from a11y_toolkit import server as _server
+from a11y_toolkit.a11y import _TERMINAL_BANNER
+from a11y_toolkit.a11yannotate import annotate
 from a11y_toolkit.a11yaudit import audit_html
 from a11y_toolkit.a11ybadge import badge
+from a11y_toolkit.a11ydom import _close_pool, sr_transcript
+from a11y_toolkit.a11ygate import _fmt_verdict, verdict as gate_verdict
+from a11y_toolkit.a11yinit import init
 from a11y_toolkit.a11yjourney import verdict as journey_verdict
-from a11y_toolkit.contrast import pair
+from a11y_toolkit.contrast import image_contrast, pair
 
 ANCHO, ALTO = 1024, 640
 COLORES = 64   # colores por fotograma en los GIF
@@ -51,7 +64,8 @@ score_antes = informe['score']
 summary = informe['summary']
 fallos = [(h['criterion'], h['issue']) for h in informe['findings'][:3]]
 
-DEMO_FIX = DEMO_HTML.replace('<img src="hero.png">', '<img src="hero.png" alt="Hero">') \
+DEMO_PARTIAL_FIX = DEMO_HTML.replace('<img src="hero.png">', '<img src="hero.png" alt="Hero">')
+DEMO_FIX = DEMO_PARTIAL_FIX \
     .replace('color:#999999', f'color:{sugerido}') \
     .replace('<input type="email" name="correo">',
              '<input type="email" name="correo" autocomplete="email" aria-label="Email">') \
@@ -80,7 +94,7 @@ body{margin:0;background:#f6f8fa;color:#14171a;font-family:system-ui,sans-serif}
 .card{max-width:460px;margin:48px auto;background:#fff;border:1px solid #d8dee4;border-radius:10px;padding:28px}
 .brand{font-size:28px;margin:0 0 4px}
 .kicker{color:#57606a;font-size:13px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;margin-bottom:14px}
-input{width:100%;padding:10px 12px;border:1px solid #8c959f;border-radius:6px;font-size:15px}
+input{box-sizing:border-box;width:100%;padding:10px 12px;border:1px solid #8c959f;border-radius:6px;font-size:15px}
 button{margin-top:12px;font-size:18px;padding:6px 14px}
 .error{color:#cf222e;margin-top:10px}
 </style>
@@ -147,6 +161,9 @@ def base(fuente=17):
 body{{width:{ANCHO}px;height:{ALTO}px;background:#0d1117;overflow:hidden;
   font-family:'SF Mono',Menlo,Consolas,'DejaVu Sans Mono',monospace}}
 #term{{padding:36px 44px;font-size:{fuente}px;line-height:1.6;color:#e6edf3;white-space:pre-wrap}}
+#term.opening{{min-height:100vh;display:grid;place-content:center}}
+.opening pre{{font-family:inherit;
+  font-size:23px;font-weight:700;line-height:1.1;color:{VERDE};white-space:pre}}
 .c{{color:{GRIS}}} .ok{{color:{VERDE}}} .bad{{color:{ROJO}}} .warn{{color:{AMAR}}}
 .p{{color:{VERDE};font-weight:bold}}
 </style></head><body><div id="term"></div></body></html>'''
@@ -167,7 +184,8 @@ def terminal(scroll=0, paso=7):
     """Terminal acumulativo: cada orden se teclea y su salida queda en pantalla.
     scroll > 0 = líneas visibles; lo más antiguo sube, como en una consola.
     paso = caracteres por fotograma mientras se teclea."""
-    frames, hist = [], []
+    opening = f'<div id="term" class="opening"><pre>{esc(_TERMINAL_BANNER)}</pre></div>'
+    frames, hist = [(opening, 1600)], []
 
     def snap(lineas, hold):
         visible = lineas[-scroll:] if scroll else lineas
@@ -192,7 +210,6 @@ def demo_frames():
     contraste y nueva auditoría. Todo es salida real calculada arriba."""
     frames, hist, snap, escribe = terminal()
 
-    snap(['<span class="p">$</span>'], 500)
     escribe('claude mcp add a11y-toolkit -- uvx --from a11y-toolkit a11y-toolkit-mcp',
             f'<span class="ok">✓ a11y-toolkit registered</span>  '
             f'<span class="c">({len(_server.TOOLS)} tools · {len(_server._PROMPTS)} prompts)</span>',
@@ -285,6 +302,46 @@ def blindfold_frames():
     return frames
 
 
+def gate_frames(tmp):
+    project = Path(tmp, 'gate')
+    project.mkdir()
+    installation = init(project)
+    assert installation['gate'] == 'installed', installation
+    agent_file = Path(installation['agent_file']).relative_to(project)
+    settings = Path(installation['gate_file']).relative_to(project)
+
+    shell = ('<!doctype html><html lang="en"><title>Catalog</title>'
+             '<main><h1>Products</h1>{}</main></html>')
+    proposed = ['<img src="product.jpg">', '<button></button>']
+    fixed = ['<img src="product.jpg" alt="Product in offer">', '<button>Buy now</button>']
+    blocked = gate_verdict('', shell.format(''.join(proposed)), 'index.html')
+    allowed = gate_verdict('', shell.format(''.join(fixed)), 'index.html')
+    assert blocked['decision'] == 'block' and len(blocked['blocked']) == 2, blocked
+    assert allowed['decision'] == 'allow', allowed
+
+    frames, _hist, snap, _escribe = terminal()
+    snap(['<span class="p">$</span> a11ytoolkit init .', '',
+          f'<span class="ok">✓ agent hook created: {esc(agent_file.as_posix())}</span>',
+          f'<span class="ok">✓ write-time gate installed: {esc(settings.as_posix())}</span>', '',
+          '<span class="c">New high or medium findings block the save.</span>'], 1800)
+    snap(['<span class="c">Proposed write to index.html</span>', '', *map(esc, proposed)], 1400)
+    headline, *details = _fmt_verdict(blocked).splitlines()
+    refusal = [f'<span class="bad">{esc(headline)}</span>', '']
+    for line in details:
+        if line.startswith('  -'):
+            refusal.append('')
+        indent = ' ' * (len(line) - len(line.lstrip()))
+        wrapped = textwrap.fill(line.strip(), width=91, initial_indent=indent,
+                                subsequent_indent=indent)
+        refusal.append(esc(wrapped))
+    snap(refusal, 4400)
+    snap(['<span class="c">Corrected write to index.html</span>', '', *map(esc, fixed)], 1900)
+    snap([f'<span class="ok">[a11y gate] {allowed["after"]} new findings — save allowed</span>', '',
+          f'<span class="ok">✓ saved: index.html</span>  ·  score {allowed["score"]}/100',
+          '', *map(esc, fixed)], 2800)
+    return frames
+
+
 def guarda_gif(page, tmp, hoja, frames, salida):
     """Renderiza cada fotograma con Playwright y los une con Pillow."""
     from PIL import Image
@@ -306,6 +363,155 @@ def guarda_gif(page, tmp, hoja, frames, salida):
     imgs[0].save(salida, save_all=True, append_images=imgs[1:],
                  duration=duraciones, loop=0, optimize=True)
     print(f'GIF: {salida} — {len(imgs)} frames')
+
+
+def capture_readme_panel(page, card, title, content, filename):
+    image = base64.b64encode(card).decode('ascii')
+    page.set_viewport_size({'width': 800, 'height': 420})
+    page.set_content(f'''<!doctype html><html lang="en"><head><meta charset="utf-8">
+<title>{title}</title><style>
+*{{box-sizing:border-box}}
+body{{margin:0;background:#f6f8fa;color:#e6edf3}}
+main{{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;padding:14px}}
+img{{display:block;width:100%;align-self:center;border-radius:10px}}
+section{{min-width:0;background:#0d1117;border:1px solid #30363d;border-radius:10px;
+  padding:18px;font:16px/1.45 'SF Mono',Menlo,Consolas,monospace}}
+h1{{margin:0 0 14px;color:#aab8ca;font-size:15px;font-weight:600}}
+pre{{margin:0;font:inherit;white-space:pre-wrap;overflow-wrap:anywhere}}
+pre span{{display:block;padding:0 7px;border-left:3px solid transparent}}
+.selected{{background:#1b365d;border-color:#79c0ff;color:#fff}}
+p{{margin:0;padding:12px 0;border-top:1px solid #30363d}}
+b{{display:inline-block;border-radius:4px;background:#1f4680;color:#fff;
+  padding:2px 6px;margin-right:6px}}
+code{{display:block;margin-left:40px;color:#aab8ca;font:inherit;font-size:14px}}
+</style></head><body><main>
+<img src="data:image/png;base64,{image}" alt="">
+<section><h1>{title}</h1>{content}</section>
+</main></body></html>''')
+    page.locator('main').screenshot(path=os.path.join(AQUI, filename))
+
+
+def readme_screenshots(browser):
+    viewport = {'width': 379, 'height': 420}
+    page = browser.new_page(viewport=viewport, device_scale_factor=2)
+    page.set_content(SIGNUP_DEMO)
+    tree = page.locator('.card').aria_snapshot()
+    button_node = page.get_by_role('button', name='→', exact=True).aria_snapshot()
+    page.add_style_tag(content='button {outline:3px solid #255bb5;outline-offset:3px}')
+    card = page.locator('.card').screenshot()
+    lines = ''.join(
+        f'<span class="{"selected" if line.strip() == button_node.strip() else ""}">'
+        f'{esc(line)}</span>' for line in tree.splitlines()
+    )
+    capture_readme_panel(page, card, 'aria_snapshot()', f'<pre>{lines}</pre>',
+                         'blindfold-snapshot.png')
+
+    report = audit_html(SIGNUP_DEMO, lang='en')
+    annotated = annotate(SIGNUP_DEMO, report)
+    page.set_viewport_size(viewport)
+    page.set_content(annotated['annotated_html'])
+    field = page.locator('input[data-a11y-id]')
+    mark_id = field.get_attribute('data-a11y-id')
+    field.evaluate('''input => {
+        const label = document.createElement('span');
+        label.className = 'annotation-label';
+        label.textContent = input.dataset.a11yId;
+        input.before(label);
+    }''')
+    page.add_style_tag(content='''
+        form {position:relative}
+        input[data-a11y-id] {outline:3px solid #255bb5;outline-offset:3px}
+        .annotation-label {position:absolute;top:-11px;right:4px;
+            background:#1f4680;color:#fff;border-radius:4px;padding:3px 7px;
+            font:600 14px/1.3 'SF Mono',Menlo,Consolas,monospace}
+    ''')
+    card = page.locator('.card').screenshot()
+    marks = [mark for mark in annotated['marks'] if mark['id'] == mark_id]
+    assert marks, 'The newsletter input has no audit marks'
+    rows = ''.join(
+        f'<p><b>{esc(mark["id"])}</b> {esc(mark["criterion"])}'
+        f'<code>{esc(mark["signal"])}</code></p>' for mark in marks
+    )
+    capture_readme_panel(page, card, 'marks.json', rows, 'annotated-page.png')
+    page.close()
+
+
+def readme_badges():
+    badge_dir = Path(AQUI, 'badges')
+    badge_dir.mkdir(exist_ok=True)
+    partial_score = audit_html(DEMO_PARTIAL_FIX, 'https://demo.site', lang='en')['score']
+    scores = {'before': score_antes, 'partial': partial_score, 'after': score_despues}
+    for lang in ('en', 'es'):
+        for stage, score in scores.items():
+            path = badge_dir / f'demo-{stage}.{lang}.svg'
+            path.write_text(badge(score, lang=lang) + '\n', encoding='utf-8')
+
+
+def newsletter_announcements(tmp):
+    newsletter = Path(tmp, 'newsletter.html')
+    newsletter.write_text(SIGNUP_DEMO, encoding='utf-8')
+    try:
+        result = sr_transcript(newsletter.as_uri(), lang='en', browser='chromium')
+        return result['announcements']
+    finally:
+        _close_pool()
+
+
+def transcript_screenshot(page, announcements):
+    lines = '\n'.join(
+        esc(textwrap.fill(announcement, width=80, initial_indent=f'{index:02}.  ',
+                          subsequent_indent='     '))
+        for index, announcement in enumerate(announcements, 1)
+    )
+    content = f'<div id="term"><span class="c">a11y_sr_transcript</span>\n\n{lines}</div>'
+    page.set_content(base(19).replace('<div id="term"></div>', content))
+    page.locator('#term').screenshot(path=os.path.join(AQUI, 'sr-transcript.png'))
+
+
+def photo_contrast_screenshot(page):
+    source = Path(AQUI, 'contrast-demo-photo.jpg')
+    report = image_contrast(str(source), '#ffffff', region='40,108,720,126', lang='en')
+    region, zone = report['region'], report['worst_zone']
+    x, y = region['x'], region['y']
+    photo = base64.b64encode(source.read_bytes()).decode('ascii')
+    page.set_viewport_size({'width': 828, 'height': 526})
+    page.set_content(f'''<!doctype html><html lang="en"><head><meta charset="utf-8">
+<title>Text contrast over a photo</title><style>
+*{{box-sizing:border-box}}
+body{{margin:0;background:#f6f8fa;color:#e6edf3;font-family:system-ui,sans-serif}}
+figure{{margin:0;padding:14px}}
+.photo{{position:relative;width:800px;height:400px;border-radius:10px;overflow:hidden}}
+img{{display:block;width:100%;height:100%}}
+.region{{position:absolute;left:{x}px;top:{y}px;width:{region['width']}px;
+  height:{region['height']}px;display:grid;place-items:center;
+  outline:2px solid #fff;box-shadow:0 0 0 3px #0d1117;white-space:nowrap;
+  color:#fff;font-size:46px;font-weight:700}}
+.grid{{position:absolute;inset:0;display:grid;grid-template-columns:repeat(3,1fr);
+  grid-template-rows:repeat(3,1fr)}}
+.grid span{{border:1px dashed #fff8}}
+.worst{{position:absolute;left:{x + zone['x']}px;top:{y + zone['y']}px;
+  width:{zone['width']}px;height:{zone['height']}px;border:3px solid #ffb38e;
+  box-shadow:0 0 0 1px #0d1117}}
+.worst span{{position:absolute;right:-3px;bottom:100%;padding:5px 9px;
+  color:#fff;background:#7d2f14;border-radius:5px 5px 0 0;
+  font:700 14px/1.3 Menlo,Consolas,monospace}}
+figcaption{{display:grid;grid-template-columns:repeat(3,1fr);margin-top:10px;
+  border-radius:10px;background:#0d1117;padding:15px 20px;gap:12px;
+  font:14px/1.5 Menlo,Consolas,monospace}}
+strong{{display:block;color:#aab8ca;font-weight:500}}
+b{{font-size:21px}}
+</style></head><body><figure>
+<div class="photo">
+  <img src="data:image/jpeg;base64,{photo}" alt="Cliffs at sunset">
+  <div class="region">Where the cliffs meet the sea<div class="grid" aria-hidden="true">{'<span></span>' * 9}</div></div>
+  <div class="worst"><span>worst_zone</span></div>
+</div>
+<figcaption>
+  <div><strong>worst_ratio</strong><b>{report['worst_ratio']:.2f}:1</b></div>
+  <div><strong>AA ≥ 4.5:1 · region</strong><b>{report['area_passes_aa_normal_text_4_5']:.1f}%</b></div>
+  <div><strong>AA ≥ 4.5:1 · worst_zone</strong><b>{zone['pct_passes_aa']:.1f}%</b></div>
+</figcaption></figure></body></html>''')
+    page.locator('figure').screenshot(path=os.path.join(AQUI, 'photo-contrast.png'), scale='css')
 
 
 def main():
@@ -357,6 +563,7 @@ h1 .dot{{color:#3fb950}}
 
     # --------- 2. GIFs: terminal acumulativo ---------
     with tempfile.TemporaryDirectory() as tmp:
+        announcements = newsletter_announcements(tmp)
         with sync_playwright() as pw:
             nav = pw.chromium.launch()
             # la tarjeta social mide 1280 de ancho: con el viewport del GIF
@@ -371,7 +578,12 @@ h1 .dot{{color:#3fb950}}
                                 device_scale_factor=2)
             guarda_gif(page, tmp, base(), demo_frames(), os.path.join(AQUI, 'demo.gif'))
             guarda_gif(page, tmp, base(16), blindfold_frames(), os.path.join(AQUI, 'blindfold.gif'))
+            guarda_gif(page, tmp, base(16), gate_frames(tmp), os.path.join(AQUI, 'gate-demo.gif'))
+            readme_screenshots(nav)
+            transcript_screenshot(page, announcements)
+            photo_contrast_screenshot(page)
             nav.close()
+    readme_badges()
     print('social:', os.path.join(AQUI, 'social-preview.png'))
 
     # el conteo va dentro de los píxeles del GIF: este rastro deja que
