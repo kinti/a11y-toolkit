@@ -2,6 +2,8 @@
 
 ## main — pendiente
 
+## 5.40.0 — 2026-12-03
+
 - **CLI terminal signature.** Interactive `a11ytoolkit` commands print a
   large green ASCII wordmark with the `a11y-toolkit by a11y.es` signature
   on stderr. Narrow terminals show the signature on one line. Set
