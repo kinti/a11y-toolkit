@@ -82,8 +82,8 @@ def tabla():
     """Sección compacta del README: tabla tool | categoría | qué hace."""
     _validar_categorias()
     lineas = [f'## The tools ({len(server.TOOLS)})', '',
-              'Full reference — descriptions, arguments, return shapes and '
-              'behavior — in [docs/tools.md](docs/tools.md). All tools accept '
+              'Full reference: descriptions, arguments, return shapes and '
+              'behavior in [docs/tools.md](docs/tools.md). All tools accept '
               '`lang` (`en`|`es`) unless noted; output is JSON unless noted. '
               'Generated from `server.TOOLS` by `scripts/gen_readme.py`.', '',
               '| Tool | Category | What it does |',

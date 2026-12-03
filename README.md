@@ -15,6 +15,10 @@ monitoring.
 
 [English](README.md) · [Español](README.es.md)
 
+Prefer auditing in the browser? The free Lince extension works in Chrome and Firefox:
+
+[![Install Lince from the Chrome Web Store](https://img.shields.io/badge/Lince-Chrome_Web_Store-4285F4?logo=googlechrome&logoColor=white)](https://chromewebstore.google.com/detail/lince-%C2%B7-accessibility-aud/jeondfjhnmbjhpknofdioibhbhpophno) · [![Install Lince from Firefox Add-ons](https://img.shields.io/badge/Lince-Firefox_Add--ons-FF7139?logo=firefoxbrowser&logoColor=white)](https://addons.mozilla.org/firefox/addon/lince-accessibility-audit/)
+
 [![CI](https://github.com/kinti/a11y-toolkit/actions/workflows/ci.yml/badge.svg)](https://github.com/kinti/a11y-toolkit/actions/workflows/ci.yml)
 [![PyPI](https://img.shields.io/pypi/v/a11y-toolkit)](https://pypi.org/project/a11y-toolkit/)
 [![npm](https://img.shields.io/npm/v/%40kinti%2Fa11y-toolkit)](https://www.npmjs.com/package/@kinti/a11y-toolkit)
@@ -37,7 +41,7 @@ monitoring.
 
 Python 3.9+ · Zero dependencies at the core · Zero telemetry · English and Spanish output
 
-## Quickstart
+## ⚡ Quickstart
 
 ### Try the CLI
 
@@ -62,12 +66,9 @@ Each finding includes a WCAG criterion, severity and remediation. Check
 The CLI writes UTF-8 on every platform, so a report sent to a file or a pipe
 (`> report.json`) is a valid file on Windows too.
 
-<details>
-<summary>Watch an audit, a contrast fix and a re-audit</summary>
+Watch an audit, a contrast fix and a re-audit:
 
 ![An audit flags an image without alt text and a form field without a label. A contrast check suggests a darker text color, and the re-audit after the fixes shows the improvement.](docs/demo.gif)
-
-</details>
 
 ### Connect your coding agent
 
@@ -82,10 +83,8 @@ args: --from a11y-toolkit a11y-toolkit-mcp
 ```
 
 For the npm launcher, use `npx -y -p @kinti/a11y-toolkit a11y-toolkit-mcp`.
-It bundles the engine and uses a local Python 3.9+ interpreter. [Install options](llms-install.md)
-
-The npm workflow uses GitHub OIDC. The official MCP entry is registered
-once PyPI and npm both serve that version. [Release workflow](docs/ARCHITECTURE.md#release-workflow)
+It bundles the engine and uses a local Python 3.9+ interpreter. [Install options](llms-install.md) ·
+[Release workflow](docs/ARCHITECTURE.md#release-workflow)
 
 Once connected, ask your agent to call `a11y_contrast_pair` for `#767676` on
 `#ffffff`. The expected contrast ratio is **4.54:1**.
@@ -109,15 +108,15 @@ browser-enabled environment instead. Set its command to that environment's
 `a11y-toolkit-mcp` executable. Rendered checks also support installed Firefox,
 WebKit, Chrome and Edge.
 
-Closed `<details>` content is no longer reported as unnamed or unfocusable.
-`a11y_snapshot` can run right after a browser audit in the same session, and
+Closed `<details>` content is not reported as unnamed or unfocusable.
+`a11y_snapshot` runs right after a browser audit in the same session, and
 `a11y_contrast_dom` returns a load timeout as an error object. When `load`
 exceeds the timeout but the DOM is complete, `a11y_audit_dom` audits the
 rendered page and lists it in `page_errors`; raise `timeout` for slow sites.
 Rendered findings carry `count`, the total number of instances (examples are
 capped at 6).
 
-## From a finding to a verified fix
+## 🔧 From a finding to a verified fix
 
 ### Locate the issue and recheck it
 
@@ -188,9 +187,9 @@ says so with `failed_pages_capped`.
 unparseable) returns `decision: "error"` and exit 1 instead of `allow`;
 `A11Y_GATE=off` bypasses the hook and `--lang es` answers in Spanish. `fix`
 returns `error` when its final audit fails. To re-verify a report,
-`a11y_disprove` checks each earlier finding on the live page; with fewer
-saved paths than instances it confirms only a signal still on the same page
-and rejects only with complete proof.
+`a11y_disprove` checks each earlier finding on the live page. With fewer
+saved paths than instances, it confirms only that a signal is still on the
+same page, and it rejects only with complete proof.
 
 ### Hand off the evidence
 
@@ -204,7 +203,7 @@ run `python3 scripts/verify_pack.py /path/to/evidence-pack.json` to check
 the SHA-256 seal and embedded reports. An auditor can review the pack and take
 responsibility for the conformance decision. [Pack format and verifier](docs/evidence-pack-schema.md)
 
-## Test a real task blindfolded
+## 🙈 Test a real task blindfolded
 
 Scanners check what a page is made of. This checks what a person can do with
 it. Your coding agent attempts a real task ("subscribe to the newsletter",
@@ -212,12 +211,9 @@ it. Your coding agent attempts a real task ("subscribe to the newsletter",
 screen reader exposes, and acting only by accessible name and keyboard. Every
 point of friction it meets is logged against a WCAG criterion.
 
-<details>
-<summary>Watch an agent try to subscribe to a newsletter and give up</summary>
+Watch an agent try to subscribe to a newsletter and give up:
 
 ![A coding agent tries to subscribe to a newsletter perceiving only the accessibility tree, logs a friction point at each obstacle, and a11y_journey_verdict returns a blocked verdict with every finding, its criterion and remediation.](docs/blindfold.gif)
-
-</details>
 
 The demo page is authored to fail, and the verdict shown is real output for
 that walk.
@@ -236,7 +232,7 @@ not replace testing with a human screen-reader user. The
 [worked example](docs/journey-example.md) shows the whole loop, on a failing
 fixture and on two live sites.
 
-## Choose the right check
+## 🧭 Choose the right check
 
 | If you need to… | Start with… |
 | --- | --- |
@@ -252,7 +248,7 @@ fixture and on two live sites.
 Form checks can submit test data. Run them against a test site or an
 environment where submissions are expected. [Examples and command options](docs/cookbook.md)
 
-## Coverage and validation
+## 📊 Coverage and validation
 
 **48 of 55 A/AA criteria carry at least one automated signal (87%)** in
 the supported WCAG 2.2 check modes. A signal covers a specific condition
@@ -271,7 +267,7 @@ shows those distinctions criterion by criterion. [Manual review checklist](skill
 | [Live axe-core benchmark](bench/README.md) | Four public pages compared across static, rendered and axe passes. Differences identify cases for manual review. Raw results and the validation procedure are public. |
 
 The score is 100 minus 12, 6 or 2 points for each high, medium or low finding.
-It ranks what the automated checks saw; it is not a share of WCAG. Python
+It reflects what the automated checks saw; it is not a share of WCAG. Python
 callers can turn it into a level with `compute_verdict(findings, score)`: one
 of `serious_findings`, `clean`, `high_score` or `needs_improvement`, where
 `clean` only means no automated findings. What requires judging the content
@@ -296,7 +292,7 @@ are `untested` and the generator exits 1. [MCP reference](docs/tools.md#a11y_ora
 For browser-based transcripts, the browser's accessibility tree is the
 source. Use a real screen reader for spoken-output verification. [Screen-reader cross-check](docs/sr-crosscheck.md)
 
-## MCP tools and prompts
+## 🧰 MCP tools and prompts
 
 The project ships 38 MCP tools, 5 prompts and a skill for repeatable
 audits and review. The CLI also includes regression and corpus commands.
@@ -308,7 +304,7 @@ audits and review. The CLI also includes regression and corpus commands.
 <!-- TOOLS:BEGIN -->
 ## The tools (38)
 
-Full reference — descriptions, arguments, return shapes and behavior — in [docs/tools.md](docs/tools.md). All tools accept `lang` (`en`|`es`) unless noted; output is JSON unless noted. Generated from `server.TOOLS` by `scripts/gen_readme.py`.
+Full reference: descriptions, arguments, return shapes and behavior in [docs/tools.md](docs/tools.md). All tools accept `lang` (`en`|`es`) unless noted; output is JSON unless noted. Generated from `server.TOOLS` by `scripts/gen_readme.py`.
 
 | Tool | Category | What it does |
 |---|---|---|
@@ -364,7 +360,7 @@ Full reference — descriptions, arguments, return shapes and behavior — in [d
 | `declaration-eaa` | Draft an accessibility statement for human review. |
 | `blindfold-task` | Attempt a task using accessible names and keyboard actions, then record the friction. |
 
-## Data and security
+## 🔒 Data and security
 
 The toolkit runs as your local user. Local file arguments can read or write
 files that user can access. URL and browser checks contact the pages you
@@ -372,7 +368,7 @@ specify. The optional Nu HTML validation tool sends the selected URL or
 HTML to its configured validator. Keep authenticated browser session
 files local. [Security policy and private reporting](SECURITY.md)
 
-## Contribute
+## 🤝 Contribute
 
 Run `make test` from the repository root. Install Playwright and Chromium
 to exercise the browser suites. The tool inventory and agent index derive
