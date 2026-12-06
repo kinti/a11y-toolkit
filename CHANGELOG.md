@@ -2,18 +2,15 @@
 
 ## main — pendiente
 
-- **The ACT corpus pin follows the W3C.** The rules repository moved since
-  4ce3d61 (the corpus watch in the precision gate caught it): against their
-  current main one approved rule drops from complete and one expected failure
-  changes shape. The implementation report, the mapping and the summary are
-  regenerated against the new commit 1255390 with this engine: 33 of the 37
-  approved rules complete, 3 partial (the oracle rules), none inconsistent,
-  212 of 224 expected failures, zero flagged conforming cases. Badge, README
-  rows in both languages, the llms.txt ACT line and the workflow pin follow.
-  Historical documents keep their original pins: they describe the
-  measurements of their date.
-
-## main — pendiente
+- **The ACT corpus pin follows the W3C** (shipped in 5.42.0 and this docs
+  commit): the rules repository moved since 4ce3d61 (the corpus watch in the
+  precision gate caught it), so the implementation report, the mapping and
+  the summary are regenerated against the new commit 1255390 with engine
+  5.42.0: 33 of the 37 approved rules complete, 3 partial (the oracle
+  rules), none inconsistent, 212 of 224 expected failures, zero flagged
+  conforming cases. Badge, README rows in both languages, the llms.txt ACT
+  line and the workflow pin follow. Historical documents keep their original
+  pins: they describe the measurements of their date.
 
 - **Precision gate over the official W3C ACT cases** (the next step promised
   in issue #486): tests/test_precision_gate.py runs every mapped rule's
@@ -29,8 +26,6 @@
 - **The README states the no-AI fact** in both languages: no language model
   decides any result. Verifiable from the codebase; it answers the question
   the ACT group now asks every implementation.
-
-## main — pendiente
 
 ## 5.41.0 — 2026-12-06
 
