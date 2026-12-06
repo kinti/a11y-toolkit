@@ -2,6 +2,8 @@
 
 ## main — pendiente
 
+## 5.44.0 — 2026-12-06
+
 - **Rendered pass: names cross the shadow DOM and follow aria-owns**
   (interop-accessibility: the accname suite's shadow and aria-owns cases;
   our earlier run flagged six of them as nameless). The name-from-content
