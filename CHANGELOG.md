@@ -2,6 +2,8 @@
 
 ## main — pendiente
 
+## 5.45.0 — 2026-12-07
+
 - **Phase 2 of the WPT calibration: Chromium against the spec, element by
   element.** New scripts/wpt_fase2.py loads every fixture with expectations
   (accname + roles) and compares the browser's native computed name and role
