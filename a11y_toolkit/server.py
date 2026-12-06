@@ -102,7 +102,7 @@ try:
 except ImportError:
     ARIALIVE_JS = None  # repo checkout: read the file
 
-VERSION = '5.40.0'
+VERSION = '5.41.0'
 
 # Params renombrados a inglés en 5.11.0; se aceptan los nombres previos.
 PARAM_ALIASES = {
@@ -144,23 +144,7 @@ INSTRUCTIONS = (
 TOOLS = [
     {
         'name': 'a11y_audit_url',
-        'description': ('Express WCAG 2.2 audit of a URL or an HTML string: 20+ automated '
-                        'signals with a weighted 0-100 score — images without alt (1.1.1), low-quality alt text (filenames, generics, placeholders; also 1.1.1), '
-                        'controls without accessible names (4.1.2), form fields without labels '
-                        '(3.3.2), missing autocomplete on user-data fields (1.3.5), click '
-                        'handlers on non-interactive elements (2.1.1), unknown ARIA roles and '
-                        'broken aria-labelledby (4.1.2), duplicated unnamed landmarks, timed '
-                        'meta refresh (2.2.1), missing skip mechanism (2.4.1), lang/title '
-                        '(3.1.1, 2.4.2), heading structure (1.3.1), blocked zoom (1.4.4), '
-                        'captions (1.2.2), autoplay audio (1.4.2), generic/duplicated link text '
-                        '(2.4.4), target=_blank without warning (3.2.5), positive tabindex '
-                        '(2.4.3), aria-hidden on focusable elements, tables without th, '
-                        'duplicate ids, duplicate accesskeys, headings overridden by another '
-                        'role (1.3.1), letter/line/word-spacing !important inline (1.4.12, '
-                        'ACT 24afc2/78fd32/9e45ec), autocomplete purpose contradicting the '
-                        'field type (1.3.5). Each finding includes concrete '
-                        'remediation. Filter, not verdict: automation covers ~1/3 of WCAG; '
-                        'query a11y_criterion for what a criterion means.'),
+        'description': 'Express WCAG 2.2 audit of a URL or raw HTML: 20+ automated signals with a weighted 0-100 score (missing alt, unnamed controls, unlabeled fields, bad autocomplete, unknown ARIA, blocked zoom, generic link text, missing skip mechanism). Each finding carries criterion, severity and remediation. Filter, not verdict: automation covers about one third of WCAG, static cannot measure class/var() CSS contrast (the report says not_measured), and rendered checks belong to a11y_audit_dom. — JS-rendered content or contrast: a11y_audit_dom; explain a criterion: a11y_criterion.',
         'inputSchema': {'type': 'object', 'properties': {
             'url': {'type': 'string', 'description': 'URL to fetch and audit'},
             'html': {'type': 'string', 'description': 'raw HTML to audit directly (overrides url)'},
@@ -209,20 +193,7 @@ TOOLS = [
     },
     {
         'name': 'a11y_audit_dom',
-        'description': ('Deep RENDERED WCAG audit via local Playwright/Chromium: real computed '
-                        'text contrast against effective backgrounds with alpha compositing '
-                        '(1.4.3), pixel-sampled measurement of text over images/gradients '
-                        '(background captured with the text transparent), minimum target size '
-                        '24×24 (2.5.8, new in WCAG 2.2), visible '
-                        'focus indicator heuristic (2.4.7), plus rendered versions of the '
-                        'static checks (alt, accessible names, labels, headings, lang/title, '
-                        'tabindex, aria-hidden, captions, tables). Findings include remediation. '
-                        'HTTP contract: the report carries http_status, its url is the FINAL '
-                        'page after redirects (requested_url keeps the original), and a 4xx/5xx '
-                        'response is returned as an error — the audited content still rides '
-                        'along, but no CI gate can pass on an error response. '
-                        'Requires playwright: pip install playwright && playwright install '
-                        'chromium.'),
+        'description': 'Deep rendered WCAG 2.2 audit in local Playwright/Chromium: computed text contrast against effective backgrounds with alpha compositing (1.4.3), pixel-sampled text over images and gradients, minimum target size (2.5.8), visible focus indicator (2.4.7), plus rendered versions of the static checks. Prefer over a11y_audit_url when JS renders the content or contrast matters. Requires playwright install chromium. — static-only quick pass: a11y_audit_url; re-verify an old report with a11y_disprove.',
         'inputSchema': {'type': 'object', 'properties': {
             'url': {'type': 'string'},
             'lang': {'type': 'string', 'enum': ['es', 'en']},
@@ -351,14 +322,7 @@ TOOLS = [
     },
     {
         'name': 'a11y_autofix',
-        'description': ('DETERMINISTIC safe auto-fixes applied to HTML — the honest '
-                        'anti-overlay: a short closed list of fixes where the correct '
-                        'answer is unique (unblock viewport zoom 1.4.4, add the exact '
-                        'autocomplete token 1.3.5, fill missing html lang and empty title '
-                        'when provided). Everything requiring judgment (alt text, '
-                        'contrast, accessible names) is NOT touched — it returns '
-                        'not_applied with the reason and remediation instead. Returns '
-                        'fixed_html + applied + not_applied.'),
+        'description': 'Deterministic safe auto-fixes on HTML: a short closed list of fixes where the correct answer is unique (unblock viewport zoom, exact autocomplete token, missing html lang, empty title when provided). Everything requiring judgment (alt text, contrast, accessible names) is NOT touched: it comes back as not_applied with remediation. The honest alternative to overlay widgets. — seal what was applied with a11y_patches; judgment fixes are yours: a11y_locate finds the selector.',
         'inputSchema': {'type': 'object', 'properties': {
             'html': {'type': 'string', 'description': 'raw HTML to fix'},
             'url': {'type': 'string', 'description': 'URL context for the report metadata (default: "(html)")'},
@@ -369,13 +333,7 @@ TOOLS = [
     },
     {
         'name': 'a11y_reflow',
-        'description': ('Reflow check at 320px — criterion 1.4.10 (AA), the check axe and '
-                        'Lighthouse do not automate. Loads the URL at 1280px, then at '
-                        '320px, and reports real horizontal scroll + the overflowing '
-                        'elements. Method note: browser zoom RE-LAYS OUT at 320 CSS px '
-                        '(that is the standard\'s own equivalence: 1280 @ 400% zoom = 320px), '
-                        'so the correct measurement is a 320px viewport. Requires local '
-                        'Playwright.'),
+        'description': 'Reflow at 320px (1.4.10), the check axe and Lighthouse do not automate: loads the page at 1280px, then at 320px, and reports real horizontal scroll and the overflowing elements. Run it once per template, not per page: fixed-width layouts are a property of the template. — one pass per template; the full rendered audit is a11y_audit_dom.',
         'inputSchema': {'type': 'object', 'properties': {
             'url': {'type': 'string'},
             'lang': {'type': 'string', 'enum': ['es', 'en']},
@@ -387,16 +345,7 @@ TOOLS = [
     },
     {
         'name': 'a11y_keyboard',
-        'description': ('Keyboard-trap detection (2.1.2) with REAL Tab walking in Chromium: '
-                        'up to 60 real tab stops, cycle detection (the modal pattern), then '
-                        'the decisive test — does ESCAPE release the cycle? A modal that '
-                        'cycles and releases on Escape is correct and NOT reported; a cycle '
-                        'Escape cannot leave is a trap (high severity). It also activates '
-                        'the first real skip link once and reports skip_target_hidden '
-                        '(medium, 2.4.1) when the target is still not exposed after '
-                        'activation — focus landing on it is not required (browsers move '
-                        'the sequential-focus start regardless of tabindex). Returns the '
-                        'full tab stop list too. Requires local Playwright.'),
+        'description': 'Keyboard-trap detection (2.1.2) with real Tab walking in Chromium: up to 60 tab stops, cycle detection, then the decisive test: does Escape release the cycle? A modal that cycles and releases on Escape is correct and is not reported; a cycle Escape cannot leave is a trap (high). Also activates the first skip link once and reports if the target stays hidden. Returns the full tab stop list. — focus visibility lives in a11y_audit_dom; tooltips and Escape: a11y_hover.',
         'inputSchema': {'type': 'object', 'properties': {
             'url': {'type': 'string'},
             'lang': {'type': 'string', 'enum': ['es', 'en']},
@@ -408,22 +357,7 @@ TOOLS = [
     },
     {
         'name': 'a11y_scroll',
-        'description': ('Infinite-scroll accessibility audit — the documented disaster nobody '
-                        'automates (Deque guidance + ARIA APG Feed pattern; criteria 2.4.3, '
-                        '4.1.3, 2.2.2). PASSIVE BY DEFAULT (external review round 5: the '
-                        'load-more fallback clicked by substring match hit unrelated buttons — '
-                        'the walk now scrolls only and never clicks). To ALSO test the '
-                        'load-more alternative pass interactive=true together with '
-                        'load_more="the exact visible text of the control" — that performs a '
-                        'REAL click on that one control and nothing else. Real scrolling '
-                        'batches in Chromium with a live-region '
-                        'observer: does the focused element SURVIVE each batch (re-render '
-                        'destroys it — the documented failure)? Is new content ANNOUNCED '
-                        '(aria-live/status receives text, role=feed)? Does the feed END or '
-                        'offer a load-more alternative (footer reachability)? APG feed pattern '
-                        'as positive signal. Honest guard: if no standard items are detected '
-                        '(login walls, non-standard markup) the unfounded signals are skipped '
-                        'with a note. Requires local Playwright.'),
+        'description': 'Infinite-scroll audit (2.4.3, 4.1.3, 2.2.2): real scrolling batches in Chromium with a live-region observer. Checks whether the focused element survives each batch (a re-render destroys it), whether new content is announced, and whether the feed ends or offers a load-more alternative. Passive by default (scroll only); interactive=true also clicks the load-more control you name with load_more. — for paginated feeds only; the general page audit is a11y_audit_url / a11y_audit_dom.',
         'inputSchema': {'type': 'object', 'properties': {
             'url': {'type': 'string'},
             'lang': {'type': 'string', 'enum': ['es', 'en']},
@@ -437,20 +371,7 @@ TOOLS = [
     },
     {
         'name': 'a11y_evidence',
-        'description': ('Builds the verifiable evidence pack: the machine→human '
-                        'handoff object for WCAG conformance work. Takes one or more audit '
-                        'reports (any mode — static, rendered, reflow, keyboard, scroll) and '
-                        'returns: the full 55-criterion A/AA matrix (statuses: automated-fail / '
-                        'automated-review / not-flagged / not-run / manual-only / agent-verified — '
-                        'never a pass; not-flagged means an ACCEPTED report of a mode that can '
-                        'signal that criterion ran and found nothing, not-run names the missing '
-                        'tool, and reports carrying an error never count as coverage), '
-                        'remaining human review by effort class, with counts per class; '
-                        'every artifact SHA-256-'
-                        'hashed with timestamps, an empty signature block (name, credential, '
-                        'date) whose statement must reference the pack\'s own sha256, and the '
-                        'tamper-evidence rule stated. Vendor-neutral: any qualified human can '
-                        'review it. Evidence, never conformance.'),
+        'description': 'Builds the evidence pack for WCAG conformance work: the 55-criterion A/AA matrix from one or more audit reports (statuses: automated-fail, automated-review, not-flagged, not-run, manual-only, agent-verified; never a pass), remaining human review by effort class, artifacts sha256-hashed and an empty signature block. Evidence, never conformance: a qualified human reviews and signs. — feed it every audit report you trust; a11y_generate_vpat and a11y_generate_openacr consume the pack.',
         'inputSchema': {'type': 'object', 'properties': {
             'reports': {'type': 'array', 'items': {'type': 'object'},
                          'description': 'audit report objects (any mode)'},
@@ -464,22 +385,7 @@ TOOLS = [
     },
     {
         'name': 'a11y_scope',
-        'description': ('Semi-automatic applicability scoping — the layer between the audit '
-                        'and the conformance claim (the pattern of the Government of Canada '
-                        'CIO wizard for EN 301 549, informed by the audit instead of 118 '
-                        'hand-answered questions). Reads the features block of the reports '
-                        '(media elements, form controls — positive evidence of what the audit '
-                        'SAW) and proposes the structural exclusions: no video anywhere → '
-                        '1.2.x proposed-excluded, no form controls → 3.3.x proposed-excluded. '
-                        'The machine PROPOSES, the human CONFIRMS via answers '
-                        '{"1.2.4": {"status": "excluded", "reason": "…"}} — only confirmed '
-                        'exclusions may become not-applicable downstream (a11y_evidence, '
-                        'a11y_generate_vpat, a11y_generate_openacr); a proposal never '
-                        'excludes. standard=en301549 adds the EN 301 549 V4.1.1 (2026) '
-                        'clause to every row (9.x web / 10.x documents / 11.x software — '
-                        'numbering verified 55/55 A/AA) and the EN-only families (5, 6, 7, '
-                        '8, 12, 13) as honest applicability rows this toolkit does not '
-                        'evaluate. Live counter: N of 55 criteria in scope.'),
+        'description': 'Semi-automatic applicability scoping between audit and conformance claim (Government of Canada CIO wizard pattern). Reads the features the reports saw, proposes structural exclusions (no video: 1.2.x; no form controls: 3.3.x) and you confirm or reject each via answers {criterion: {status, reason}}. Only human-confirmed exclusions become not-applicable downstream (evidence, VPAT, OpenACR); a proposal never excludes. standard=en301549 adds clause numbers and the EN-only families. — feed it the reports from a11y_audit_url / a11y_audit_dom; confirmed exclusions flow into a11y_evidence.',
         'inputSchema': {'type': 'object', 'properties': {
             'reports': {'type': 'array', 'items': {'type': 'object'},
                          'description': 'audit report objects (any mode; reports carrying the features block power the machine proposals)'},
@@ -492,14 +398,7 @@ TOOLS = [
     },
     {
         'name': 'a11y_forms',
-        'description': ('Form error testing (3.3.1 Error Identification, 3.3.3 Error Suggestion) — '
-                        'the guided flow no competitor automates: fills every validatable field '
-                        'with INVALID data, really submits, and judges the post-submit DOM — are '
-                        'errors identified in text and associated with the field (aria-invalid + '
-                        'aria-describedby, error summary, role=alert), or does the form swallow '
-                        'them? Native browser validation counts as identification (unless the '
-                        'form has novalidate); forms that navigate on submit are honestly noted '
-                        'as not measurable in-page. Requires local Playwright.'),
+        'description': 'Form error testing (3.3.1, 3.3.3): fills every validatable field with invalid data, really submits, and judges the post-submit DOM: are errors identified in text and associated with the field (aria-invalid, aria-describedby, role=alert), or does the form swallow them? Native validation counts as identification unless the form has novalidate. Use on test or staging forms you own: invalid data is really submitted. — missing labels also surface in a11y_audit_url / a11y_audit_dom; this one really submits invalid data.',
         'inputSchema': {'type': 'object', 'properties': {
             'url': {'type': 'string', 'description': 'Page URL with the form(s) to test'},
             'lang': {'type': 'string', 'enum': ['es', 'en'], 'description': 'Output language (en default)'},
@@ -542,18 +441,7 @@ TOOLS = [
     },
     {
         'name': 'a11y_sr_transcript',
-        'description': ('Screen reader TRANSCRIPT: what a blind user HEARS on this page. '
-                        'Walks the accessibility tree linearly and returns announcements '
-                        'as a LIST OF STRINGS (the linearized reading order — roles and '
-                        'names embedded in the text, e.g. "button \"Search\"") plus '
-                        'arbol_raw, the raw accessibility-tree snapshot it was read from '
-                        '(external review round 6: the contract published objects with '
-                        'time/politeneness/role/text — the real shape was strings; the '
-                        'contract now matches reality and existing clients keep working). '
-                        'Prose an agent can READ to understand the page from a blind '
-                        'user\'s perspective. — Read-only: for structure '
-                        'use a11y_snapshot, for keyboard traps use a11y_keyboard. '
-                        'Requires Playwright.'),
+        'description': 'Screen reader transcript: what a blind user hears on the page. Walks the accessibility tree linearly and returns announcements as a list of strings (roles and names embedded in the text), the linearized reading order, plus the raw accessibility-tree snapshot. Read-only: for structure use the snapshot, for keyboard traps use a11y_keyboard. — read-only companion of a11y_audit_dom; for structure use a11y_snapshot.',
         'inputSchema': {'type': 'object', 'properties': {
             'url': {'type': 'string', 'description': 'Page URL to transcribe'},
             'lang': {'type': 'string', 'enum': ['es', 'en'], 'description': 'Output language (en default)'},
@@ -595,14 +483,7 @@ TOOLS = [
     },
     {
         'name': 'a11y_criterion',
-        'description': ('Explains a WCAG 2.2 success criterion in plain language (es/en): '
-                        'what it requires, typical failures, and how to verify it with this '
-                        'toolkit (which tool automates which part). Codes like "1.4.3", '
-                        '"2.5.8", "4.1.2". Give a finding SIGNAL instead (e.g. img_no_alt, '
-                        'kbd_trap — the id in every audit finding) and it resolves to its '
-                        'criterion AND its published ACT rule(s) with official w3.org links. '
-                        'Use it whenever you need to explain WHY a finding matters or what '
-                        'the criterion actually says.'),
+        'description': 'Explains a WCAG 2.2 criterion in plain language: what it requires, typical failures, and which toolkit tool automates which part, with the official Understanding link. Give a finding signal id instead (for example kbd_trap) and it resolves to the criterion and its published ACT rules. Knowledge lookup: it fetches and audits nothing. — it explains, the audits detect: a11y_audit_url / a11y_audit_dom.',
         'inputSchema': {'type': 'object', 'properties': {
             'code': {'type': 'string', 'description': 'criterion number, e.g. 1.4.3 (or give signal)'},
             'signal': {'type': 'string', 'description': 'engine signal id from a finding (e.g. img_no_alt, kbd_trap) — resolves criterion + ACT rules with w3.org links'},
@@ -611,15 +492,7 @@ TOOLS = [
     },
     {
         'name': 'a11y_journey_verdict',
-        'description': ('Blindfold journey verdict — the capability no other accessibility tool '
-                        'has: the agent attempted a REAL task (sign up, checkout, password reset) '
-                        'perceiving only the accessibility tree and acting by accessible name and '
-                        'keyboard; perceive via your browser accessibility snapshot (state-preserving). ''This turns its friction log into a deterministic scored verdict. '
-                        'Pass = task completable non-visually by the agent; friction items map to '
-                        'WCAG criteria and flow into the evidence pack (report:journey). Use with '
-                        'the blindfold-task prompt: act by '
-                        'accessible name, log friction per step, then call this. Task usability '
-                        'evidence, never conformance.'),
+        'description': 'Blindfold journey verdict: after a real keyboard and accessibility-tree attempt at a task (sign up, checkout, password reset), turns the friction log into a scored verdict. Pass means the task is completable non-visually; friction items map to WCAG criteria and flow into the evidence pack. Task usability evidence, never conformance; run it only after a real attempt. — price the walk, do not replace it: capture the attempt with trace or the journey walk first.',
         'inputSchema': {'type': 'object', 'properties': {
             'task': {'type': 'object', 'description': '{"goal": what the agent attempted, "kind": sign-up|checkout|password-reset|search|onboarding|settings|data-export|custom}'},
             'steps': {'type': 'array', 'items': {'type': 'object'}, 'description': 'journey steps: {action, target (accessible name), perceived, friction?} — friction is {pattern: journey_* key} or {criterion, severity, issue, remediation?}'},
@@ -633,18 +506,7 @@ TOOLS = [
     },
     {
         'name': 'a11y_generate_vpat',
-        'description': ('Generates a VPAT 2.5 (WCAG edition) accessibility conformance report '
-                        'in accessible HTML from an a11y_evidence pack (or raw audit reports): '
-                        'the full 55-criterion WCAG 2.2 A/AA table with Remarks auto-filled from '
-                        'the pack (status, measured values, examples, remaining human effort) and '
-                        'every Conformance Level starting at Not Evaluated — automated fails force '
-                        'Does Not Support, review-level signals stay Not Evaluated with the '
-                        'evidence in Remarks, and a qualified human sets the rest via overrides '
-                        '(supports, partially_supports, does_not_support, not_applicable, '
-                        'not_evaluated). The document is a DRAFT until the signature block, which '
-                        'must reference the pack sha256, is completed. VPAT is the US/ADA '
-                        'counterpart of a11y_generate_declaration (EU/EAA): the machine fills '
-                        'Remarks, the human signs the claim.'),
+        'description': 'Generates a VPAT 2.5 (WCAG edition) in accessible HTML from an a11y_evidence pack or raw audit reports: the 55-criterion WCAG 2.2 A/AA table with Remarks auto-filled from evidence. Levels start at Not Evaluated; automated fails force Does Not Support; a qualified human sets levels via overrides and signs against the pack sha256. The machine fills Remarks, never the claim. — US/ADA counterpart of a11y_generate_declaration (EU/EAA); emit from the same a11y_evidence pack.',
         'inputSchema': {'type': 'object', 'properties': {
             'product': {'type': 'string', 'description': 'Product name as it must appear in the VPAT'},
             'pack': {'type': 'object', 'description': 'a11y_evidence output (evidence pack); alternative to reports'},
@@ -664,19 +526,7 @@ TOOLS = [
     },
     {
         'name': 'a11y_generate_openacr',
-        'description': ('Generates an OpenACR (the GSA open standard, VPAT-derived) '
-                        'accessibility conformance report in machine-readable YAML from an '
-                        'a11y_evidence pack (or raw audit reports): the full 55-criterion '
-                        'WCAG 2.2 A/AA matrix as chapters with one web component per '
-                        'criterion, adherence levels starting at not-evaluated (automated '
-                        'fails force does-not-support; review-level signals stay not-evaluated '
-                        'with the evidence in notes) and notes auto-filled from the pack (status, '
-                        'measured values, remaining human effort, sha256). Same honesty '
-                        'rule as a11y_generate_vpat: the machine fills notes, a qualified '
-                        'human sets levels via overrides (supports, partially_supports, …; '
-                        'hyphenated OpenACR forms accepted). OpenACR is what US federal '
-                        'procurement and GSA buyers parse — emit it from the same pack as '
-                        'the human-readable VPAT.'),
+        'description': 'Generates an OpenACR (GSA open standard, VPAT-derived) YAML from an a11y_evidence pack or raw audit reports: the 55-criterion WCAG 2.2 A/AA matrix as chapters with notes auto-filled from the pack. Levels start at not-evaluated; automated fails force does-not-support; a qualified human sets final levels via overrides and validates in the GSA OpenACR editor. Draft until signed. — machine-readable sibling of a11y_generate_vpat: emit both from the same pack.',
         'inputSchema': {'type': 'object', 'properties': {
             'product': {'type': 'string', 'description': 'Product name as it must appear in the OpenACR'},
             'pack': {'type': 'object', 'description': 'a11y_evidence output (evidence pack); alternative to reports'},
@@ -697,13 +547,7 @@ TOOLS = [
     },
     {
         'name': 'a11y_contrast_dom',
-        'description': ('REAL contrast of an element against whatever is behind it (image, '
-                        'gradient, video, photo): loads the page in Chromium, screenshots the '
-                        'element matched by selector with its text turned transparent — so only '
-                        'the real background is sampled, no text pixels, no antialiasing edges — '
-                        'and contrasts the pixels with the text color (computed from the element '
-                        'when not given). The automated version of a11y_contrast_image: no '
-                        'manual screenshot, no region math. Requires local Playwright.'),
+        'description': 'Real contrast of an element against whatever is behind it (image, gradient, video): loads the page in Chromium, screenshots the element with its text turned transparent so only the real background is sampled, and contrasts those pixels with the text color. The automated version of measuring a screenshot by hand. — flat color pairs: a11y_contrast_pair; the rendered audit already includes contrast (1.4.3).',
         'inputSchema': {'type': 'object', 'properties': {
             'url': {'type': 'string', 'description': 'Page URL where the element lives (http/https or file://)'},
             'selector': {'type': 'string', 'description': 'CSS selector of the text element to measure'},
@@ -717,16 +561,7 @@ TOOLS = [
     },
     {
         'name': 'a11y_vtt_check',
-        'description': ('WebVTT caption QUALITY (1.2.2) — the substance, not the presence. '
-                        'Everyone stops at "<track> exists"; this downloads and parses the actual '
-                        '.vtt and judges what viewers get: malformed timing lines, empty cues, '
-                        'overlaps, impossible reading speed (>21 chars/second, BBC/Netflix '
-                        'standard) and coverage vs the media duration when given. Pass the .vtt '
-                        'URL (same http/https guard as the audits). An invalid header or incomplete '
-                        'download returns an error. Not a substitute for human '
-                        'review of accuracy or speaker identification. '
-                        'Returns JSON: {mode: "vtt", cues, characters, captioned_seconds, '
-                        'findings [{criterion, severity, signal, issue, remediation}], summary, limits}.'),
+        'description': 'WebVTT caption quality (1.2.2), not just presence: downloads and parses the .vtt and judges what viewers get: malformed timing lines, empty cues, overlaps, impossible reading speed and coverage against the media duration. Pass the .vtt URL and, if you have it, the duration. Not a substitute for human review of accuracy or speaker identification. — caption presence surfaces in a11y_audit_url (1.2.2); rendered media checks: a11y_audit_dom.',
         'inputSchema': {'type': 'object', 'properties': {
             'url': {'type': 'string', 'description': 'URL of the .vtt caption file'},
             'duration': {'type': 'number', 'minimum': 1, 'description': 'media duration in seconds — enables the coverage check (1.2.2 completeness)'},
@@ -735,18 +570,7 @@ TOOLS = [
     },
     {
         'name': 'a11y_audit_pdf',
-        'description': ('PDF accessibility screening — the space nobody automated (axe, pa11y, '
-                        'Lighthouse: HTML only). Zero-dep structural first pass on a LOCAL file: '
-                        'tagged tree (/StructTreeRoot — the root failure), title, language, '
-                        'outline, /Alt entries, text layer (scanned detection), encryption, and '
-                        'AcroForm fields without accessible labels (/TU — what a screen reader '
-                        'announces; 3.3.2 inputs, 4.1.2 buttons). '
-                        'Full PDF/UA conformance needs a spec validator (veraPDF); this finds '
-                        'the failures that make full validation pointless. Use for enterprise '
-                        'document pipelines and PDFs linked from the audited site. Inputs over '
-                        '30 MB return an error before scoring. '
-                        'Returns JSON: {mode: "pdf", pages, tagged, lang, title, images, '
-                        'alt_entries, form_fields, form_labels, findings, summary, limits}.'),
+        'description': 'PDF accessibility screening, the space axe and Lighthouse do not cover: zero-dependency structural pass on a local file (tagged tree, title, language, outline, alt entries, text layer with scanned detection, encryption, AcroForm fields without accessible labels). Full PDF/UA conformance needs a spec validator; this finds the failures that make it pointless. Local files only. — HTML counterpart: a11y_audit_url; DOCX: a11y_docx_screen.',
         'inputSchema': {'type': 'object', 'properties': {
             'path': {'type': 'string', 'description': 'local PDF file path (never fetched remotely — download it yourself first)'},
             'lang': {'type': 'string', 'enum': ['en', 'es'], 'description': 'output language'},
@@ -802,17 +626,7 @@ TOOLS = [
     },
     {
         'name': 'a11y_wcag3_preview',
-        'description': ('WCAG 3 demo — the view layer nobody ships: takes an audit report '
-                        'and re-groups its WCAG 2.2 findings under the outcomes of the WCAG 3 '
-                        'Working Draft (10 September 2026). Informative only: WCAG 3 is not a '
-                        'completed standard, the W3C has published no official WCAG 2 to WCAG 3 '
-                        'mapping (this one is curated and labeled as such), and NO score, tier '
-                        'or conformance claim is produced — the draft\'s tier thresholds are '
-                        'still TBD. Use it to show teams where today\'s 2.2 findings will land '
-                        'tomorrow; keep auditing against WCAG 2.2. Criteria the draft has no '
-                        'provision for (target size, multiple ways, change of context on input) '
-                        'are listed apart in `no_equivalent`, never grouped under an unrelated '
-                        'outcome.'),
+        'description': "Regroups WCAG 2.2 audit findings under the outcomes of the WCAG 3 Working Draft. Informative only: WCAG 3 is not a completed standard, no official 2-to-3 mapping exists and no score is produced. Use it to show where today's findings land tomorrow; keep auditing against WCAG 2.2. Criteria with no draft provision are listed apart, never grouped under an unrelated outcome. — run it after any audit report; informative only, keep auditing against WCAG 2.2.",
         'inputSchema': {'type': 'object', 'properties': {
             'report': {'type': 'object', 'description': 'audit report object with a findings list (from a11y_audit_url, a11y_audit_dom, a11y_disprove, …)'},
             'lang': {'type': 'string', 'enum': ['es', 'en'], 'description': 'Output language (en default)'},
@@ -820,19 +634,7 @@ TOOLS = [
     },
     {
         'name': 'a11y_route',
-        'description': ('The router — start here when unsure which tool solves a task: '
-                        'state the goal in plain language ("gate my PR", "fix the contrast '
-                        'of my hero", "generate the legal statement") and get the ordered '
-                        'tool sequence with the why of each step. Deterministic keyword '
-                        'index over the toolkit map, not an LLM guessing; when nothing '
-                        'matches, the honest fallback route says where everyone begins. '
-                        'Makes 33 specialized tools an O(1) choice — ask once instead of '
-                        'scanning descriptions. Optional sequential-diagnosis mode: pass '
-                        'url or html and the router takes the page\'s cheap vitals (static '
-                        'pass) and orders the next exams by expected yield — the evidence '
-                        'decides (forms → form error testing, menus → keyboard, video → '
-                        'caption content), severity only breaks ties; the ordered plan '
-                        'never replaces the full catalog.'),
+        'description': "Start here when unsure which tool solves the task: state the goal in plain language and get the ordered tool sequence with why each step (deterministic index over the catalog, honest fallback). With url or html it adds sequential diagnosis: the page's cheap vitals order the next exams by expected yield; severity only breaks ties. The ordered plan never replaces the full catalog. — deterministic index, not an LLM guess; when nothing matches it says where everyone begins.",
         'inputSchema': {'type': 'object', 'properties': {
             'goal': {'type': 'string', 'description': 'the task in plain language (es or en)'},
             'url': {'type': 'string', 'description': 'optional diagnosis mode: page URL — its cheap signals (static pass) order the next exams by expected yield'},
@@ -842,23 +644,7 @@ TOOLS = [
     },
     {
         'name': 'a11y_oracle',
-        'description': ('Semi-automatic oracle: the engine asks, someone answers with '
-                        'evidence. Takes an audit report with `questions` (the three '
-                        'approved ACT rules no automatic engine can decide because they '
-                        'require judging the content: qt1vmo image name is descriptive, '
-                        'c4a8a4 page title is descriptive, 0va7u6 images contain no '
-                        'text) plus `answers` [{question_id, answer yes|no, observation}] '
-                        'and returns the sealed a11y-oracle/1 record. A result is passed '
-                        'or failed ONLY when the answer cites a question_id of the report '
-                        'and brings an observation of its own (a repeat of the accessible '
-                        'name does not count); anything else is cantTell. An answer '
-                        'carrying an `expected` key is rejected (it would come from the '
-                        'official test-case file). The record is evidence under a seal: it '
-                        'never decides alone, never signs conformance and never enters the '
-                        'score. Verify it with a11yoracle.verify_record (Python). '
-                        'ACT import matches the current URL, HTML hash and rule questions. '
-                        'An omitted image question keeps the case inconclusive unless a '
-                        'reviewed image already fails.'),
+        'description': 'Semi-automatic oracle for the three approved ACT rules that need judging content (qt1vmo image name descriptive, c4a8a4 title descriptive, 0va7u6 images contain no text). The audit returns them as questions; feed answers [{question_id, answer yes|no, observation}] and get a sealed a11y-oracle/1 record. A result is passed or failed ONLY when the answer cites a report question_id and carries its own observation; an answer with an expected key is rejected; anything else is cantTell. Evidence, never conformance: the record never decides alone, never enters the score. Verify with a11yoracle.verify_record. — the questions come from the static audit (a11y_audit_url / audit --file).',
         'inputSchema': {'type': 'object', 'properties': {
             'report': {'type': 'object', 'description': 'audit report object carrying a questions list (from a11y_audit_url on HTML: the static pass asks, the rendered pass does not)'},
             'answers': {'type': 'array', 'items': {'type': 'object'}, 'description': 'one entry per question: {question_id (from the report), answer: yes|no, observation: what you saw that justifies it}; an answer carrying an expected key is rejected'},
