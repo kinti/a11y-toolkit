@@ -1068,14 +1068,24 @@ _JS = r'''(maxEj) => {
 
   // ---- nombres accesibles renderizados ----
   /*__NAMEOF__*/
-  for (const el of deepQ('a[href], button, summary, [role="button"], [role="link"]')) {
+  for (const el of deepQ('a[href], button, summary, [role="button"], [role="link"], [role]')) {
     if (!vis(el) || el.closest('[aria-hidden="true"]')) continue;
+    const rv = (el.getAttribute('role') || '').toLowerCase();
+    const esControl = el.matches('a[href], button, summary, [role="button"], [role="link"]');
+    // role=presentation/none y sin rol: fuera del escáner extendido
+    if (!esControl && (rv === 'presentation' || rv === 'none' || !rv)) continue;
     const nm = nameOf(el);
-    if (!nm && out.unnamed.length < 30) out.unnamed.push(path(el));
-    // fase 2b de calibración WPT: el nombre CALCULADO por control, para
-    // medir el texto exacto contra las expectativas accname. Los sin
-    // nombre siguen en unnamed; esto es diagnóstico, no hallazgo.
-    else if (nm && out.named.length < 200) out.named.push({ target: path(el), name: nm });
+    if (!nm) {
+      // «sin nombre» solo para CONTROLES: un div role=alert/status vacío es
+      // el patrón estándar de región viva — acusarlo sería una máquina de
+      // falsos positivos (medido sobre los fixtures del interop)
+      if (esControl && out.unnamed.length < 30) out.unnamed.push(path(el));
+    } else if (out.named.length < 200) {
+      // fase 2b de calibración WPT: el nombre CALCULADO por elemento con
+      // rol, para medir el texto exacto contra las expectativas accname.
+      // Diagnóstico, no hallazgo.
+      out.named.push({ target: path(el), name: nm });
+    }
   }
   for (const el of deepQ('input, select, textarea')) {
     if (el.type === 'hidden' || el.type === 'submit' || el.type === 'button' || el.type === 'reset') continue;
