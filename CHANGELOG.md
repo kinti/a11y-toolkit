@@ -2,6 +2,8 @@
 
 ## main — pendiente
 
+## 5.46.0 — 2026-12-07
+
 - **Rendered report: computed_names, the accessible name the engine
   computed per control** (target + name, up to 200; merged across iframes).
   Diagnostic, not a finding: it lets anyone check what the engine read as
