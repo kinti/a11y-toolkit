@@ -2,6 +2,16 @@
 
 ## main — pendiente
 
+- **Phase 2 of the WPT calibration: Chromium against the spec, element by
+  element.** New scripts/wpt_fase2.py loads every fixture with expectations
+  (accname + roles) and compares the browser's native computed name and role
+  with the expectation, per element: Chromium agrees with the accname spec on
+  90% of the 454 name expectations and 87% of 175 role expectations; most
+  role disagreements are proposal areas Chromium has not implemented
+  (fallback roles, sectionheader/sectionfooter). The cases where Chromium
+  fails are 'engines differ' territory, not calibration material. Phase 1
+  (name presence: 96%/97% for the engine) stays as the solid baseline;
+  text-level measurement of the engine itself is phase 2b.
 ## 5.44.0 — 2026-12-06
 
 - **Rendered pass: names cross the shadow DOM and follow aria-owns**
