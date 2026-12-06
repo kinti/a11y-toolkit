@@ -2,6 +2,20 @@
 
 ## main — pendiente
 
+## 5.47.0 — 2026-12-07
+
+- **Rendered pass: name computation extended to all elements with an
+  explicit role** (the accname spec computes names for role-bearing
+  elements, not only controls). The computed-names diagnostic now covers
+  them, and the engine's own name computation follows aria-owns into owned
+  elements. The unnamed flagging stays control-only: an empty
+  role=alert/status div is the standard live-region pattern, and flagging
+  it would be a false-positive machine (measured against the interop
+  accname fixtures). Phase 2b of the WPT calibration measured the engine's
+  name TEXT against the spec expectations on the 265 decidible pairs:
+  54 agree (20%) — the accname implementation is control-centric, and full
+  accname (embedded control values, tooltips, aria-owns exclusions) is the
+  biggest precision roadmap item. Presence-level agreement stays at 96%.
 ## 5.46.0 — 2026-12-07
 
 - **Rendered report: computed_names, the accessible name the engine
