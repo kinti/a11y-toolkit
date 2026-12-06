@@ -2,6 +2,15 @@
 
 ## main — pendiente
 
+- **Rendered report: computed_names, the accessible name the engine
+  computed per control** (target + name, up to 200; merged across iframes).
+  Diagnostic, not a finding: it lets anyone check what the engine read as
+  the name of each button or link, and it is what made the WPT accname
+  calibration measurable at text level. It also exposed the next roadmap
+  item: the engine only computes names for controls (a, button, summary,
+  link, button roles) — a role-bearing div without a name is invisible to
+  it today. Extending name computation to all role-bearing elements is the
+  next precision step, same direction the WPT interop is pushing.
 ## 5.45.0 — 2026-12-07
 
 - **Phase 2 of the WPT calibration: Chromium against the spec, element by

@@ -599,7 +599,7 @@ _JS_SEQ_HELPERS = r'''
 
 _JS = r'''(maxEj) => {
   const INTER = 'a[href], button, input, select, textarea, summary, [role="button"], [role="link"], [tabindex]';
-  const out = { contrast: {}, contrastEnhanced: [], contrastReview: 0, contrastZones: [], targets: [], unnamed: [], fields: [],
+  const out = { contrast: {}, contrastEnhanced: [], contrastReview: 0, contrastZones: [], targets: [], unnamed: [], named: [], fields: [],
                 placeholderContrast: [],
                 imgs: [], canvasNoName: [], chartsNoEquiv: [], iframes: [], headings: [], tabindex: [], ariaHidden: [],
                 blank: 0, videos: 0, videoSubs: 0, tables: 0, tableTh: 0,
@@ -1070,7 +1070,12 @@ _JS = r'''(maxEj) => {
   /*__NAMEOF__*/
   for (const el of deepQ('a[href], button, summary, [role="button"], [role="link"]')) {
     if (!vis(el) || el.closest('[aria-hidden="true"]')) continue;
-    if (!nameOf(el) && out.unnamed.length < 30) out.unnamed.push(path(el));
+    const nm = nameOf(el);
+    if (!nm && out.unnamed.length < 30) out.unnamed.push(path(el));
+    // fase 2b de calibración WPT: el nombre CALCULADO por control, para
+    // medir el texto exacto contra las expectativas accname. Los sin
+    // nombre siguen en unnamed; esto es diagnóstico, no hallazgo.
+    else if (nm && out.named.length < 200) out.named.push({ target: path(el), name: nm });
   }
   for (const el of deepQ('input, select, textarea')) {
     if (el.type === 'hidden' || el.type === 'submit' || el.type === 'button' || el.type === 'reset') continue;
@@ -1650,6 +1655,7 @@ def audit_dom(data, url='(rendered)', lang='en', color_scheme='light'):
     return {
         'url': url,
         'mode': 'rendered',
+        'computed_names': data.get('named') or [],
         'color_scheme': color_scheme,
         'nested_iframes': data.get('nested_iframes', 0),
         'shadow_roots': data.get('shadow_roots', 0),
@@ -2606,7 +2612,7 @@ def _probe_focus_pixels(nav, page, data):
 
 
 # claves de lista que se fusionan de iframes same-origin (con prefijo)
-_IFRAME_LISTS = ('contrast', 'contrastEnhanced', 'targets', 'unnamed', 'fields', 'imgs', 'iframes',
+_IFRAME_LISTS = ('contrast', 'contrastEnhanced', 'targets', 'unnamed', 'named', 'fields', 'imgs', 'iframes',
                   'headings', 'tabindex', 'ariaHidden', 'scrollUnfocusable')
 _IFRAME_COUNTERS = ('blank', 'videos', 'videoSubs', 'tables', 'tableTh',
                       'elements', 'contrastReview')
