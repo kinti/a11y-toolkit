@@ -2,6 +2,8 @@
 
 ## main — pendiente
 
+## 5.41.0 — 2026-12-06
+
 - **The MCP weighs less.** Tool descriptions were rewritten to one honest
   sentence plus sibling routing (the 20 longest dropped from 21.6 KB to
   16.3 KB; the description catalog every MCP client loads is now 24 KB
