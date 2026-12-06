@@ -2,6 +2,23 @@
 
 ## main — pendiente
 
+- **Precision gate over the official W3C ACT cases** (the next step promised
+  in issue #486): tests/test_precision_gate.py runs every mapped rule's
+  official cases against a local clone of the rules mirror (GitHub, never
+  w3.org) and FAILS on any flagged conforming case. A new workflow runs it on
+  every change to main and weekly with Chromium for the rendered rules, and
+  also watches the corpus: if testcases.json moves from the commit pinned in
+  the implementation report, the job fails with the regeneration
+  instructions. Today it measures zero false positives; the W3C corpus has
+  moved since our pinned commit and one approved rule would drop from
+  complete against their current main, so the pin and the issue text are a
+  decision to make, not something to do silently.
+- **The README states the no-AI fact** in both languages: no language model
+  decides any result. Verifiable from the codebase; it answers the question
+  the ACT group now asks every implementation.
+
+## main — pendiente
+
 ## 5.41.0 — 2026-12-06
 
 - **The MCP weighs less.** Tool descriptions were rewritten to one honest

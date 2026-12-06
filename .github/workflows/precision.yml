@@ -1,0 +1,59 @@
+# Precision gate over the official W3C ACT cases (the promise in issue #486):
+# any flagged conforming case fails the job. Runs on the GitHub mirror only,
+# never on w3.org. A second step watches the corpus: if testcases.json moved
+# since the pinned commit in docs/act-report-summary.md, the job fails with
+# the regeneration instructions (the W3C downloads our report daily; a stale
+# corpus would leave it silently out of date).
+name: precision gate
+on:
+  push:
+    branches: [main]
+  schedule:
+    - cron: '0 3 * * 1'   # Mondays 03:00 UTC, before the weekly report check
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  gate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      A11Y_BROWSER_POOL: '0'
+      PIN: '4ce3d61b6f7b04cbf2df0082a3446e97248b9124'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: '24'
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1
+        with:
+          python-version: '3.12'
+      - name: Install the engine and a browser for the rendered rules
+        run: |
+          pip install -e .
+          pip install playwright
+          playwright install --with-deps chromium
+      - name: Sparse clone of the W3C rules mirror (GitHub, not w3.org)
+        run: |
+          git clone --depth 1 --filter=blob:none --sparse https://github.com/w3c/wcag-act-rules act
+          cd act
+          git sparse-checkout set --skip-checks _data content/rules content-assets/wcag-act-rules/testcases content-assets/wcag-act-rules/testcases.json
+          echo "ACT_SHA=$(git rev-parse HEAD)" >> "$GITHUB_ENV"
+      - name: Precision gate (zero false positives)
+        env:
+          A11Y_ACT_REPO: ${{ github.workspace }}/act
+        run: python tests/test_precision_gate.py
+      - name: Corpus watch (testcases.json vs the pinned commit)
+        run: |
+          ACTUAL="$(git -C act log -1 --format=%H)"
+          ANTES="$(curl -fsSL --max-time 30 "https://raw.githubusercontent.com/w3c/wcag-act-rules/$PIN/content-assets/wcag-act-rules/testcases.json" | shasum -a 256 | cut -d' ' -f1)"
+          AHORA="$(shasum -a 256 act/content-assets/wcag-act-rules/testcases.json | cut -d' ' -f1)"
+          echo "corpus en origin/main ($ACTUAL): $AHORA"
+          echo "corpus fijado en docs ($PIN): $ANTES"
+          if [ "$ANTES" != "$AHORA" ]; then
+            echo "::error::The W3C corpus moved since $PIN (our pinned commit in docs/act-report-summary.md and issue #486). Decide: regenerate docs/act-* against the new commit and update the pin, or keep the pin and accept the drift. Results against the fresh corpus today: one approved rule drops from complete."
+            exit 1
+          fi
+          echo "corpus sin cambios respecto del pin"

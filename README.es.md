@@ -40,7 +40,7 @@ accesibilidad.
   <a href="https://madebyhuman.iamjarl.com"><img src="https://madebyhuman.iamjarl.com/badges/loop-white.svg" alt="Human in the Loop, revisión humana" height="34"></a>
 </p>
 
-Python 3.9+ · Cero dependencias en el núcleo · Cero telemetría · Resultados en español e inglés
+Python 3.9+ · Cero dependencias en el núcleo · Cero telemetría · Ningún modelo de lenguaje decide ningún resultado · Resultados en español e inglés
 
 ## ⚡ Inicio rápido
 
@@ -325,6 +325,7 @@ por criterio. [Lista de comprobación manual](skills/a11y-toolkit/references/wca
 | --- | --- |
 | [Informe de implementación ACT](docs/act-report-summary.md) | De las 37 reglas ACT del W3C aprobadas a día de hoy, el motor implementa 34 de forma completa, según el algoritmo de consistencia del propio W3C: en 694 casos de prueba oficiales no acusa ningún caso conforme y detecta 213 de los 224 fallos esperados. Las otras 3 reglas son parciales: exigen juzgar el contenido (un título descriptivo, un nombre de imagen descriptivo, texto dentro de una imagen), así que el motor hace una pregunta por elemento y `a11y_oracle` registra la respuesta con su evidencia. 6 de las 42 reglas propuestas están completas. Regenerado el 2026-11-29 contra w3c/wcag-act-rules 4ce3d61. |
 | [Revisión ACT asistida](docs/act-oracle-review.md) | Un agente con visión revisó los 23 casos pendientes. Las 23 decisiones coincidieron con la referencia tras sellar las observaciones. La ejecución asistida detectó 224 de los 224 fallos esperados y coincidió exactamente en 520 de los 694 resultados. La revisión no fue a ciegas: en los 11 casos de texto en imagen, el título de la página nombra el resultado esperado. |
+| [Puerta de precisión](.github/workflows/precision.yml) | Los casos oficiales ACT del W3C corren en cada cambio a main y cada semana: acusar un caso conforme rompe el trabajo (cero falsos positivos hoy). El trabajo también falla cuando el corpus del W3C se mueve del commit fijado en el informe. |
 | [Corpus congelado](corpus/README.md) | El toolkit detectó los 18 fallos introducidos y evaluó los tres controles sin alertas. Los casos proceden de su propio banco de mutaciones. Otros motores pueden enviar sus resultados al mismo evaluador. |
 | [Comparación con axe-core en páginas reales](bench/README.md) | Se comparan cuatro páginas públicas mediante una auditoría estática, una renderizada y una pasada de axe. Las diferencias señalan casos para revisión manual. Los resultados originales y el método de validación son públicos. |
 
