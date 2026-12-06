@@ -2,6 +2,13 @@
 
 ## main — pendiente
 
+- **Rendered pass: CSS-generated text names a control** (interop-accessibility
+  #250: all four engines expose ::before/::after text in the accessible
+  name). A button labelled only by generated content was reported nameless
+  (4.1.2) and, if tiny, as a small target: measured false positives. The
+  name computation now reads resolved ::before/::after text; url() and
+  counters are not invented. The static pass still cannot see generated
+  content and its message says so.
 - **The ACT corpus pin follows the W3C** (shipped in 5.42.0 and this docs
   commit): the rules repository moved since 4ce3d61 (the corpus watch in the
   precision gate caught it), so the implementation report, the mapping and

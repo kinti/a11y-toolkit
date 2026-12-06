@@ -61,7 +61,7 @@
    "one": "1 <{tag}> with no accessible name (no text, aria-label or title).",
    "other": "{n} <{tag}> with no accessible name (no text, aria-label or title)."
   },
-  "ctrl_name_rem": "The accessible name comes from inner text, aria-label, title, or an inner image with alt. An empty control is invisible to screen readers.",
+  "ctrl_name_rem": "The accessible name comes from inner text, aria-label, title, or an inner image with alt. An empty control is invisible to screen readers. Text set only by CSS-generated content (::before/::after) is visible to the rendered pass; the static pass cannot see it.",
   "dom_visual_order": "DOM order differs from visual order in {n} text blocks: review with keyboard (1.3.2).",
   "dom_visual_order_rem": "Programmatic reading order must match visual order: check flex order, grid placement and position absolute (1.3.2).",
   "down_event": "{n} down-event handlers (onmousedown/ontouchstart/onpointerdown): {example}. Review (2.5.2).",

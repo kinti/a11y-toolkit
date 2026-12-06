@@ -61,7 +61,7 @@
    "one": "1 <{tag}> sin nombre accesible (sin texto, aria-label ni title).",
    "other": "{n} <{tag}> sin nombre accesible (sin texto, aria-label ni title)."
   },
-  "ctrl_name_rem": "El nombre accesible llega del texto interno, aria-label, title o de una imagen interna con alt. Un control vacío es invisible para lectores de pantalla.",
+  "ctrl_name_rem": "El nombre accesible llega del texto interno, aria-label, title o de una imagen interna con alt. Un control vacío es invisible para lectores de pantalla. El texto puesto solo por contenido CSS generado (::before/::after) lo ve el pase renderizado; el estático no puede verlo.",
   "dom_visual_order": "Orden DOM distinto del orden visual en {n} bloques de texto: revisar con teclado (1.3.2).",
   "dom_visual_order_rem": "El orden de lectura programático debe coincidir con el visual: revisa flex order, grid placement y position absolute (1.3.2).",
   "down_event": "{n} manejadores en down-event (onmousedown/ontouchstart/onpointerdown): {example}. Revisar (2.5.2).",

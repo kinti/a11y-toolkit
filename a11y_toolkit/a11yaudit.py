@@ -4445,9 +4445,23 @@ def audit_html(html_text, url='(html)', lang='en', standard=None, target=None):
         add_ej('medium', '1.1.1', 'object_no_name', p.objects_no_name,
                n=len(p.objects_no_name),
                paths=p._finding_paths(p.objects_no_name_elems))
+    # contenido CSS generado (::before/::after con texto) que nombra: los
+    # cuatro motores lo exponen en el nombre (interop #250). El estático no
+    # calcula CSS: suprime el FP solo cuando una regla con content entre-
+    # comillado menciona el tag, clase o id del control (conservador; el
+    # pase renderizado manda y lo ve siempre).
+    _sel_con = [sel for sel, body in getattr(p, '_RE_RULE').findall(p._styles_text)
+                if re.search(r'content\s*:\s*([\"\'])', body)]
     for tag, controls in p.controls_by_kind.items():
-        add('high', '4.1.2', 'ctrl_name', n=len(controls), tag=tag,
-            paths=p._finding_paths(controls))
+        if _sel_con:
+            controls = [a for a in controls
+                        if not any(re.search(r'(?:[.\[#\s>~+*]|^)' + re.escape(tok) + r'(?![\w-])', sel)
+                                   for sel in _sel_con
+                                   for tok in [tag] + (a.get('class') or '').split() + [a.get('id')]
+                                   if tok)]
+        if controls:
+            add('high', '4.1.2', 'ctrl_name', n=len(controls), tag=tag,
+                paths=p._finding_paths(controls))
     if p.aria_hidden_focusable:
         add('high', '4.1.2', 'aria_hidden_focusable',
             n=len(p.aria_hidden_focusable), tag=p.aria_hidden_focusable[0],

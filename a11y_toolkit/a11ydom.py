@@ -429,6 +429,20 @@ _JS_NAMEOF = r'''
         if (im) n = (im.getAttribute('alt') || '').trim();
       }
     }
+    // 5. contenido CSS generado (::before/::after con texto): los cuatro
+    //    motores lo exponen en el nombre (interop-accessibility); sin este
+    //    paso, un botón etiquetado SOLO con ::before salía «sin nombre» y
+    //    «objetivo pequeño» — falso positivo medido (6-dic). Solo texto
+    //    resuelto entre comillas: counters y url() no se inventan.
+    if (!n) {
+      for (const pseudo of ['::before', '::after']) {
+        const c = (getComputedStyle(el, pseudo).content || '').trim();
+        if (c.length > 1 && c.startsWith('"') && c.endsWith('"')) {
+          const t = c.slice(1, -1).trim();
+          if (t) { n = t; break; }
+        }
+      }
+    }
     if (!n && el.tagName === 'IMG') n = el.getAttribute('alt') || '';
     // 5. title — the LAST resort in the accname order
     if (!n) n = (el.getAttribute('title') || '').trim();
