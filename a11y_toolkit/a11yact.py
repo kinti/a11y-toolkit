@@ -79,7 +79,7 @@ ACT_MAP = {
 
 # Reglas con estado "proposed" (no aún publicadas por el AG WG) en el canónico
 # w3c/wcag-act-rules — verificado 29/11/2026 contra wcag-mapping.json (commit
-# 4ce3d61b). Se citan con su estado, nunca como publicadas: la honestidad del
+# 1255390). Se citan con su estado, nunca como publicadas: la honestidad del
 # toolkit incluye la del ecosistema que cita. Las propuestas viven bajo
 # /proposed/; una retirada se cita como tal, nunca como propuesta vigente.
 ACT_PROPOSED = {'2ee8b8', '3e12e1', 'cae760', 'ffd0e9', '59br37', '5c01ea'}

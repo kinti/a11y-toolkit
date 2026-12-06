@@ -21,7 +21,7 @@ jobs:
     timeout-minutes: 30
     env:
       A11Y_BROWSER_POOL: '0'
-      PIN: '4ce3d61b6f7b04cbf2df0082a3446e97248b9124'
+      PIN: '1255390731136befaf5935642af5e53d778739df'
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
