@@ -2,6 +2,15 @@
 
 ## main — pendiente
 
+- **Rendered pass: names cross the shadow DOM and follow aria-owns**
+  (interop-accessibility: the accname suite's shadow and aria-owns cases;
+  our earlier run flagged six of them as nameless). The name-from-content
+  walk now traverses shadow roots, `<slot>` assigned nodes (or the slot's
+  default content) and `aria-owns` owned elements. Measured against the
+  WPT accname shadow fixtures: six false positives gone; the one case that
+  still needs work is an aria-label that lives INSIDE the shadow tree
+  (needs accname recursion, phase 2). The `innerText` fast path is
+  unchanged for pages without shadow.
 ## 5.43.0 — 2026-12-06
 
 - **Rendered pass: CSS-generated text names a control** (interop-accessibility

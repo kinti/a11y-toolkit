@@ -387,10 +387,22 @@ _JS_NAMEOF = r'''
         if (c.matches(hiddenKid)) continue;
         const s = getComputedStyle(c);
         if (s.display === 'none' || s.visibility === 'hidden' || s.visibility === 'collapse') continue;
+        // <slot>: los nodos ASIGNADOS (texto slotted del light DOM) o su
+        // contenido por defecto (interop-accessibility: el nombre atraviesa
+        // el shadow). Y tras cada elemento, SU shadow root: innerText y
+        // textContent no cruzan la frontera del shadow.
+        if (c.tagName === 'SLOT') {
+          const asg = (c.assignedNodes && c.assignedNodes({ flatten: false })) || [];
+          if (asg.length) for (const n2 of asg) walk(n2);
+          else walk(c);
+          continue;
+        }
         walk(c);
+        if (c.shadowRoot) walk(c.shadowRoot);
       }
     };
     walk(el);
+    if (!parts.join('').trim() && el.shadowRoot) walk(el.shadowRoot);
     return parts.join(' ').replace(/\s+/g, ' ').trim();
   };
   const nameOf = el => {
@@ -427,6 +439,16 @@ _JS_NAMEOF = r'''
       if (!n) {
         const im = [...el.querySelectorAll('img[alt]')].find(i => !i.closest('[aria-hidden="true" i]'));
         if (im) n = (im.getAttribute('alt') || '').trim();
+      }
+      // aria-owns: los elementos poseídos son hijos en el árbol (AOM), su
+      // texto alimenta el name-from-content del poseedor (interop: caso
+      // «A button using aria-owns to specify its label»)
+      if (!n && el.getAttribute('aria-owns')) {
+        const oroot = el.getRootNode();
+        const owned = el.getAttribute('aria-owns').trim().split(/\s+/)
+          .map(id => oroot.getElementById ? oroot.getElementById(id) : oroot.querySelector('#' + CSS.escape(id)))
+          .filter(Boolean);
+        if (owned.length) n = owned.map(textOf).join(' ').trim();
       }
     }
     // 5. contenido CSS generado (::before/::after con texto): los cuatro
