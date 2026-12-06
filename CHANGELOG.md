@@ -2,6 +2,15 @@
 
 ## main — pendiente
 
+- **The MCP weighs less.** Tool descriptions were rewritten to one honest
+  sentence plus sibling routing (the 20 longest dropped from 21.6 KB to
+  16.3 KB; the description catalog every MCP client loads is now 24 KB
+  instead of 29.5 KB). In audit reports the repeated `not_measured` reason
+  and the oracle `questions` text were compressed to one line each: the
+  same 9-finding test page reports 8.1 KB instead of 9.3 KB, and a page
+  with many image questions saves about 200 characters per question.
+  Nothing was cut from findings: issue, remediation, examples and paths
+  stay as they were. Same signals, same score, same tools (38).
 ## 5.40.0 — 2026-12-03
 
 - **CLI terminal signature.** Interactive `a11ytoolkit` commands print a
