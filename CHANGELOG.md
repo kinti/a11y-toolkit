@@ -12,6 +12,8 @@
   line and the workflow pin follow. Historical documents keep their original
   pins: they describe the measurements of their date.
 
+## 5.42.0 — 2026-12-06
+
 - **Precision gate over the official W3C ACT cases** (the next step promised
   in issue #486): tests/test_precision_gate.py runs every mapped rule's
   official cases against a local clone of the rules mirror (GitHub, never
