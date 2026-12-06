@@ -2,6 +2,8 @@
 
 ## main — pendiente
 
+## 5.43.0 — 2026-12-06
+
 - **Rendered pass: CSS-generated text names a control** (interop-accessibility
   #250: all four engines expose ::before/::after text in the accessible
   name). A button labelled only by generated content was reported nameless
