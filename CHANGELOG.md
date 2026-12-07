@@ -1,6 +1,6 @@
 # Changelog
 
-## main — pendiente
+## 5.50.0 — 2026-12-07
 
 - **Accessible names now cover every visible element, and the biggest
   measured accname gap is closed.** The rendered computed-names diagnostic
