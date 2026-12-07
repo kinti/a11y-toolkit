@@ -1,6 +1,6 @@
 # Changelog
 
-## main — pendiente
+## 5.48.0 — 2026-12-07
 
 - **Nineteen new signals across the static, rendered and journey layers**
   (coverage of A/AA criteria moves to 49 of 55: audio without transcript
