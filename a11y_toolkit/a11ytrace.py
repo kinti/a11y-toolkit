@@ -419,6 +419,17 @@ def trace(url, steps=25, output=None, auth_state=None, timeout=45, script=None, 
                 and (s.get('focus') == _prev.get('focus') or _own)):
             silent_routes.append(s['step'])
         _prev = s
+    # doble anuncio (dato): ariaNotify y una región viva anunciando el MISMO
+    # texto en el mismo paso — el usuario lo oye dos veces; el autor elige
+    # un solo canal
+    duplicate_announcements = []
+    for s in walk:
+        _texts = [(a.get('role') == 'ariaNotify', ' '.join(str(a.get('text') or '').split()))
+                  for a in (s.get('announcements') or [])]
+        _notify = {t for is_n, t in _texts if is_n and t}
+        _live = {t for is_n, t in _texts if not is_n and t}
+        for t in sorted(_notify & _live):
+            duplicate_announcements.append({'step': s['step'], 'text': t[:120]})
     # 3.3.7 (dato, candidatura a confirmación humana): el MISMO campo
     # rellenado en dos tramos separados por un envío — pedir dos veces lo
     # ya dado es entrada redundante
@@ -438,6 +449,8 @@ def trace(url, steps=25, output=None, auth_state=None, timeout=45, script=None, 
             **({'dialog_state_captured': True} if capture_dialog_state else {}),
             'steps': walk,
             **({'silent_routes': silent_routes} if silent_routes else {}),
+            **({'duplicate_announcements': duplicate_announcements}
+               if duplicate_announcements else {}),
             **({'redundant_entries': redundant_entries} if redundant_entries else {}),
             'summary': {'steps_taken': len(walk),
                         'failed_actions': sum(s.get('action_succeeded') is False for s in walk),

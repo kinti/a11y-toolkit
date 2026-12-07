@@ -308,7 +308,15 @@
   "base_select_unnamed": "{n} nameless options in a customizable select (appearance: base-select): the option is a ghost in the list. {det}",
   "base_select_unnamed_rem": "Every option needs text (or an alt on its image): an icon-only option is not announced while moving through the list.",
   "hidden_tab_stop": "{n} invisible Tab stops (~0 size or ~0 opacity when focused): focus travels where nobody can see it. {example}",
-  "hidden_tab_stop_rem": "If the element must be focusable, make it at least visible on focus (:focus with a real size); if it is decorative or hidden on purpose, remove it from the tab order (tabindex=\"-1\" or display:none)."
+  "hidden_tab_stop_rem": "If the element must be focusable, make it at least visible on focus (:focus with a real size); if it is decorative or hidden on purpose, remove it from the tab order (tabindex=\"-1\" or display:none).",
+  "dialog_unnamed": "{n} dialogs without an accessible name (aria-label, aria-labelledby or title): screen reader users enter an untitled box. {det}",
+  "dialog_unnamed_rem": "Name the dialog (aria-label=\"Confirm deletion\" or aria-labelledby pointing at its heading): it is the first thing the reader announces when it opens.",
+  "caret_contrast_fail": "{n} fields whose caret has low contrast (below 3:1 against the background): the position indicator is almost invisible while typing. {det}",
+  "caret_contrast_fail_rem": "Raise the caret contrast to at least 3:1 (1.4.11): caret-color with a legible color against the field background.",
+  "css_content_no_alt": "{n} CSS-generated contents without an alternative: a url() image without the / \"alt\" syntax or a symbol without / \"\" that only exists for those who see. {det}",
+  "css_content_no_alt_rem": "Add the alternative: content: url(x.png) / \"Description\" for images and content: \"\\2192\" / \"\" for decoration. Without it the content does not exist for a reader.",
+  "letter_split_text": "{n} words split per letter inside an element (one-character spans): breaks word-by-word reading, translation and label-name matching. {det}",
+  "letter_split_text_rem": "Write the whole word and decorate it with CSS (letter-spacing, per-letter animation via aria-hidden plus the real text): the tree needs words, not loose letters."
  },
  "badge": {
   "name": "a11y-toolkit",
@@ -626,7 +634,11 @@
   "pattern_slider_no_state": "A slider is missing its value trio (aria-valuenow / valuemin / valuemax).",
   "pattern_slider_no_state_rem": "Expose aria-valuenow, aria-valuemin and aria-valuemax (plus aria-valuetext when the unit is not obvious).",
   "pattern_dialog_no_focus_return": "Closing the dialog with Escape does not return focus to the control that opened it: focus is lost somewhere on the page.",
-  "pattern_dialog_no_focus_return_rem": "Return focus to the launcher on close (launcher.focus() in the close handler): the only way keyboard users do not lose their place."
+  "pattern_dialog_no_focus_return_rem": "Return focus to the launcher on close (launcher.focus() in the close handler): the only way keyboard users do not lose their place.",
+  "carousel_autoplay_no_pause": "Carousel with measured auto-advance and no identifiable pause control (2.2.2): the moving content cannot be stopped.",
+  "carousel_autoplay_no_pause_rem": "Add a real pause button (pause/stop vocabulary in its accessible name) next to the moving carousel.",
+  "carousel_pause_ineffective": "The carousel pause control exists but does NOT stop the movement: after clicking it, the content keeps changing (2.2.2).",
+  "carousel_pause_ineffective_rem": "Make the button truly stop the advance interval (clearInterval or equivalent), not just the CSS animation."
  },
  "pdf": {
   "limits": "Zero-dep structural screening: full PDF/UA conformance needs a spec validator (veraPDF). This screening finds what makes full validation pointless.",

@@ -293,7 +293,7 @@ environment where submissions are expected. [Examples and command options](docs/
 
 ## 📊 Coverage and validation
 
-**49 of 55 A/AA criteria carry at least one automated signal (89%)** in
+**50 of 55 A/AA criteria carry at least one automated signal (91%)** in
 the supported WCAG 2.2 check modes. A signal covers a specific condition
 within a criterion. Any signal counts, even a partial one: a criterion
 appears in this count as soon as one of its conditions is checked, which

@@ -106,6 +106,7 @@ _CRIT_OUTCOME = {
     '1.4.5': ['2.2.1', '2.2.2'],        # + "Text detectable": el texto en imagen no tiene equivalente
     '1.4.6': ['2.2.1'],                 # nivel único en el draft: el contraste mejorado es el mismo resultado
     '1.4.10': ['2.12.3'],
+    '1.4.11': ['2.2.1'],                 # el mismo resultado de apariencia visual: contraste suficiente
     '1.4.12': ['2.2.1'],
     '1.4.13': ['2.4.5'],                # el contenido en hover/foco vive en Input operation
     '2.1.1': ['2.4.1'],

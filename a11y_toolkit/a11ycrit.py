@@ -147,11 +147,12 @@ _C = {
         'en': ('Images of Text', 'Except for logotypes, text is presented as real text, not images of text.', 'Headings or paragraphs rendered as PNG/JPG; banner text baked into hero images.', 'a11y_audit_url flags, as a low-severity review signal, images whose alt exceeds 120 characters: an alt that long usually means text rendered in the image. It does not see the image: every image with a src comes out as a question (questions, ACT rule 0va7u6) and a person or an agent with vision answers whether it shows text, with the logotype and essential-presentation exceptions; a11y_oracle records the answer with its evidence.'),
     }),
     '1.4.11': ('AA', {
-        # lo que el motor hace de verdad: NINGUNA señal mide 1.4.11 (el
-        # contraste que calcula el pase renderizado es el del TEXTO en estado
-        # focus, y se informa bajo 1.4.3). Queda el par suelto y la revisión.
-        'es': ('Contraste no textual', 'Componentes UI y objetos gráficos tienen al menos 3:1 contra colores adyacentes.', 'Botones-icono apenas visibles contra su fondo; indicadores de foco demasiado tenues.', 'Sin señal automatizada: el motor no mide el contraste del indicador de foco ni de los bordes de los componentes. a11y_contrast_pair devuelve el veredicto 3:1 de 1.4.11 para el par que le pases; a11y_suggest_color con objetivo 3.0 propone el color más cercano que pasa; a11y_forced_colors solo revisa los SVG con fill de color fijo en Windows High Contrast. El resto es revisión humana.'),
-        'en': ('Non-text Contrast', 'UI components and graphical objects have at least 3:1 contrast against adjacent colors.', 'Icon buttons barely visible against their background; focus indicators too faint to see.', 'No automated signal: the engine does not measure the contrast of the focus indicator or of component boundaries. a11y_contrast_pair returns the 1.4.11 3:1 verdict for a pair you choose; a11y_suggest_color with target 3.0 proposes the nearest passing color; a11y_forced_colors only reviews SVGs with a hardcoded colored fill under Windows High Contrast. Everything else is human review.'),
+        # lo que el motor hace de verdad: UNA señal mide 1.4.11 (el contraste
+        # del caret en el pase renderizado, 7-dic 2026); el contraste que
+        # calcula el pase renderizado para TEXTO en estado focus se informa
+        # bajo 1.4.3. El resto de componentes: par suelto y revisión.
+        'es': ('Contraste no textual', 'Componentes UI y objetos gráficos tienen al menos 3:1 contra colores adyacentes.', 'Botones-icono apenas visibles contra su fondo; indicadores de foco demasiado tenues.', 'Una señal: el contraste del caret de los campos se mide en el pase renderizado (caret_contrast_fail, 3:1 contra el fondo efectivo). Para el resto: a11y_contrast_pair devuelve el veredicto 3:1 de 1.4.11 para el par que le pases; a11y_suggest_color con objetivo 3.0 propone el color más cercano que pasa; a11y_forced_colors solo revisa los SVG con fill de color fijo en Windows High Contrast. Todo lo demás es revisión humana.'),
+        'en': ('Non-text Contrast', 'UI components and graphical objects have at least 3:1 contrast against adjacent colors.', 'Icon buttons barely visible against their background; focus indicators too faint to see.', 'One signal: the caret color of text fields is measured in the rendered pass (caret_contrast_fail, 3:1 against the effective background). For everything else: a11y_contrast_pair returns the 1.4.11 3:1 verdict for a pair you choose; a11y_suggest_color with target 3.0 proposes the nearest passing color; a11y_forced_colors only reviews SVGs with a hardcoded colored fill under Windows High Contrast. Everything else is human review.'),
     }),
     '3.2.6': ('A', {
         'es': ('Ayuda coherente — NUEVO en 2.2', 'Si hay ayuda en varias páginas, aparece en el mismo orden relativo.', 'Un enlace «Contacto» en la cabecera en unas páginas y en el pie en otras.', 'a11ytoolkit audit --pages N (deriva de enlaces de ayuda a nivel de sitio durante el crawl).'),
@@ -791,7 +792,7 @@ _EFFORT = {
     '1.4.1': ('MED', 'link-vs-text color ratio computed; verify visually.'),
     '1.4.5': ('MED', 'images-of-text candidates detected; judge logo and text exceptions.'),
     '1.4.10': ('MED', '320px reflow measured with real overflow; navigate the reflowed content.'),
-    '1.4.11': ('MED', 'no automated signal: measure the pairs you choose with a11y_contrast_pair (3:1) and review the rest visually.'),
+    '1.4.11': ('MED', 'one signal: caret color contrast measured in the rendered pass; measure the pairs you choose with a11y_contrast_pair (3:1) and review the rest visually.'),
     '1.4.12': ('MED', 'text-spacing overrides injected, clipping counted; verify.'),
     '1.4.13': ('MED', 'hover + Escape dismissibility tested; verify.'),
     '2.1.1': ('MED', 'click handlers on non-interactive elements detected; Tab the page.'),
@@ -953,6 +954,7 @@ MODES_BY_CRITERION = {
     '2.4.7': ('rendered', 'journey'),
     '2.4.11': ('rendered',),
     '2.5.8': ('rendered',),
+    '1.4.11': ('rendered',),
     '3.2.1': ('keyboard', 'site', 'static'),
     '3.2.2': ('keyboard', 'site', 'static'),
     '3.3.1': ('forms', 'journey'),
@@ -988,6 +990,10 @@ _SIGNAL_CRIT = {
     'base_select_unnamed': '4.1.2',
     'hidden_tab_stop': '2.4.3',
     'error_not_persistent': '3.3.1',
+    'dialog_unnamed': '4.1.2',
+    'caret_contrast_fail': '1.4.11',
+    'css_content_no_alt': '1.1.1',
+    'letter_split_text': '1.3.1',
     'aria_ref_missing': '4.1.2',
     'aria_value_invalid': '4.1.2',
     'aria_attr_unknown': '4.1.2',

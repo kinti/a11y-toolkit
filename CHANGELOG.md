@@ -1,5 +1,29 @@
 # Changelog
 
+## main — pendiente
+
+- **Six more checks from the same mining wave, now on the rendered and
+  pattern layers.** Unnamed dialogs are a real failure (4.1.2, high): unlike
+  live regions, dialogs REQUIRE an accessible name (aria-label,
+  aria-labelledby or title; they are not named from their content) — both
+  the static and the rendered pass flag visible role=dialog/alertdialog and
+  open native dialogs without one. A caret color below 3:1 against the
+  field's effective background is measured in the rendered pass (1.4.11,
+  that criterion's first automated signal — coverage moves to 50 of 55
+  A/AA, 91%; transparent carets keep their own 2.4.7 finding). CSS-generated
+  content without an alternative (1.1.1, low): url() without the / "alt"
+  syntax, or a letter-less symbol without / "", on an element with no text
+  of its own. Words split into one-character spans are flagged in the
+  rendered pass (1.3.1, low; runs of 4+, aria-hidden letters exempt).
+  Carousels get measured, not guessed (2.2.2, patterns layer): a two-second
+  mutation window detects auto-advance; if no pause-vocabulary control
+  exists it is a finding, and if one exists it is CLICKED and a second
+  window verifies the movement actually stops (a pause button that does
+  not pause is its own finding). The trace records a
+  duplicate_announcements datum when ariaNotify and a live region announce
+  the same text in the same step (the user hears it twice). TetraLogical
+  16/16 unchanged; the landing demo page still audits clean.
+
 ## 5.48.0 — 2026-12-07
 
 - **Nineteen new signals across the static, rendered and journey layers**

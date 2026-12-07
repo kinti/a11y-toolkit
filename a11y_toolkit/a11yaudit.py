@@ -2248,6 +2248,9 @@ class _Auditor(HTMLParser):
         self.popovers_no_role = []      # 4.1.2: popover sin rol explícito
         self.paste_blocks = []          # 3.3.8: onpaste que bloquea credenciales
         self.paste_block_elems = []
+        self.dialogs_no_name = []       # 4.1.2: diálogo sin nombre accesible
+        self.dialogs_no_name_elems = []
+        self._dialogs_pend = []         # decisión POST-parse (labelledby)
         self.live_hidden = []           # 4.1.3: región viva oculta
         self.live_hidden_elems = []
         self.audio_no_tr = []         # 1.2.1: <audio controls> sin pista/desc
@@ -3111,6 +3114,15 @@ class _Auditor(HTMLParser):
                 and not a.get('onclick') and not self._in_template \
                 and len(self.popover_targets_bad) < 6:
             self.popover_targets_bad.append(a)
+        # 4.1.2: diálogo sin nombre. Al CONTRARIO que las regiones vivas, los
+        # diálogos EXIGEN nombre accesible (aria-label/aria-labelledby/title;
+        # NO se nombran por su contenido). Solo visibles: un dialog nativo
+        # cerrado aún no está en el árbol. La decisión labelledby es POST-parse
+        if not self._in_template and not _hidden \
+                and ((a.get('role') or '').strip().lower() in ('dialog', 'alertdialog')
+                     or (tag == 'dialog' and 'open' in a)) \
+                and len(self._dialogs_pend) < 8:
+            self._dialogs_pend.append(a)
         # 4.1.2: popover sin rol explícito se expone como generic al abrirse
         # (HTML-AAM): el usuario no sabe qué es. dialog popover es nativo.
         if 'popover' in a and tag not in ('dialog', 'select') \
@@ -4319,6 +4331,15 @@ def audit_html(html_text, url='(html)', lang='en', standard=None, target=None):
                       for i in (a.get('aria-labelledby') or '').split()).strip()
         return lb, (a.get('aria-label') or '').strip(), (a.get('title') or '').strip()
 
+    # 4.1.2: diálogos sin nombre (visibles). El nombre del diálogo viene del
+    # autor: aria-label, aria-labelledby resuelto o title — nunca del contenido
+    for a in p._dialogs_pend:
+        lb, al, ti = _name_sources(a)
+        if not (lb or al or ti):
+            _dr = (a.get('role') or 'dialog').strip().lower()
+            p.dialogs_no_name.append(a.get('id') or ('(%s)' % _dr))
+            p.dialogs_no_name_elems.append(a)
+
     for a, hidden in p.imgs_all:
         # presentación/none = decorativo declarado; hidden (aria-hidden, hidden,
         # display:none) queda fuera de 23a2a8; alt="" exacto = decorativo.
@@ -4588,6 +4609,10 @@ def audit_html(html_text, url='(html)', lang='en', standard=None, target=None):
         _p_pnor = p._finding_paths(p.popovers_no_role)
         add_ej('low', '4.1.2', 'popover_no_role', _p_pnor,
                n=len(p.popovers_no_role), paths=_p_pnor)
+    if p.dialogs_no_name:
+        add('high', '4.1.2', 'dialog_unnamed',
+            n=len(p.dialogs_no_name), det=', '.join(p.dialogs_no_name[:3]),
+            paths=p._finding_paths(p.dialogs_no_name_elems))
     if p.fields_no_label:
         add_ej('high', '3.3.2', 'field_label',
                [f'{t} name={n or "(no name)"}' for t, n, _i in p.fields_no_label],

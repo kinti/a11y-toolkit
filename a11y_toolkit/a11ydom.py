@@ -609,7 +609,9 @@ _JS = r'''(maxEj) => {
                 main: false, skip: false, elements: 0, shadow_roots: 0,
                 colorOnly: [], orderInversions: 0, loopingAnims: 0,
                 focusProbe: [], scrollUnfocusable: [],
-                caretHidden: [], tableStripped: [], baseSelectUnnamed: [] };
+                caretHidden: [], tableStripped: [], baseSelectUnnamed: [],
+                caretContrast: [], unnamedDialogs: [], cssContentNoAlt: [],
+                letterSplit: [] };
   const fixed_els = [...document.querySelectorAll('*')].filter(el => {
     const s = getComputedStyle(el);
     return (s.position === 'fixed' || s.position === 'sticky') && s.display !== 'none'
@@ -1104,8 +1106,98 @@ _JS = r'''(maxEj) => {
     // regex voraz sobre «, 0)» cazaba el negro puro rgb(0,0,0)
     const _ccm = cc.match(/^rgba?\(([^)]+)\)$/);
     if (_ccm && _ccm[1].split(',').length === 4
-        && parseFloat(_ccm[1].split(',')[3]) === 0 && out.caretHidden.length < 12)
+        && parseFloat(_ccm[1].split(',')[3]) === 0 && out.caretHidden.length < 12) {
       out.caretHidden.push(path(el));
+      continue;
+    }
+    // caret de bajo contraste (1.4.11): color opaco contra el fondo
+    // efectivo (primer ancestro con background opaco; blanco si no hay)
+    if (_ccm) {
+      const parts = _ccm[1].split(',').map(s => parseFloat(s.trim()));
+      const alpha = parts.length === 4 ? parts[3] : 1;
+      if (alpha > 0 && out.caretContrast.length < 12) {
+        const __lum = (r, g, b) => {
+          const f = v => { v /= 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); };
+          return 0.2126 * f(r) + 0.7152 * f(g) + 0.0722 * f(b);
+        };
+        let bg = null, node = el;
+        while (node && node !== document.documentElement) {
+          const bc = getComputedStyle(node).backgroundColor;
+          const bm = bc && bc.match(/^rgba?\(([^)]+)\)$/);
+          if (bm) {
+            const bp = bm[1].split(',').map(s => parseFloat(s.trim()));
+            const ba = bp.length === 4 ? bp[3] : 1;
+            if (ba >= 0.95) { bg = bp; break; }
+          }
+          node = node.parentElement;
+        }
+        if (!bg) bg = [255, 255, 255, 1];
+        const l1 = __lum(parts[0], parts[1], parts[2]);
+        const l2 = __lum(bg[0], bg[1], bg[2]);
+        const ratio = (Math.max(l1, l2) + 0.05) / (Math.min(l1, l2) + 0.05);
+        if (ratio < 3) out.caretContrast.push(path(el) + ' (ratio ' + ratio.toFixed(2) + ')');
+      }
+    }
+  }
+  // diálogos sin nombre (4.1.2): el nombre del diálogo viene del AUTOR
+  // (aria-label/labelledby/title), nunca del contenido — al contrario que
+  // las regiones vivas, aquí exigir nombre NO fabrica falsos positivos
+  for (const el of deepQ('[role="dialog"], [role="alertdialog"], dialog[open]')) {
+    if (!vis(el) || el.closest('[aria-hidden="true"]')) continue;
+    const al = (el.getAttribute('aria-label') || '').trim();
+    const lbIds = (el.getAttribute('aria-labelledby') || '').split(/\s+/).filter(Boolean);
+    const lb = lbIds.map(id => {
+      const r = document.getElementById(id);
+      return r ? (r.getAttribute('aria-label') || r.textContent || '').trim() : '';
+    }).join(' ').trim();
+    const ti = (el.getAttribute('title') || '').trim();
+    if (!al && !lb && !ti && (out.unnamedDialogs || []).length < 12)
+      out.unnamedDialogs.push(path(el));
+  }
+  // contenido CSS generado sin alternativa (1.1.1): url() sin la sintaxis
+  // / "alt" o símbolo sin / "" en un elemento sin texto propio
+  for (const el of deepQ('body *')) {
+    if (!vis(el) || el.closest('[aria-hidden="true"]')) continue;
+    if ((el.innerText || '').trim()) continue;   // con texto propio: no acusa
+    if (out.cssContentNoAlt.length >= 12) break;
+    for (const pseudo of ['::before', '::after']) {
+      const c = getComputedStyle(el, pseudo).content || '';
+      if (c === 'none' || c === 'normal' || c === '""') continue;
+      const hasAlt = /\s\/\s*"/.test(c);
+      if (/url\(/.test(c)) {
+        if (!hasAlt) { out.cssContentNoAlt.push(path(el) + ' (' + pseudo + ' url sin alt)'); break; }
+      } else {
+        const m = c.match(/^"(.*)"$/s);
+        if (m && !hasAlt && !/\p{L}|\p{N}/u.test(m[1])) {
+          out.cssContentNoAlt.push(path(el) + ' (' + pseudo + ' símbolo sin alt)'); break;
+        }
+      }
+    }
+  }
+  // palabra troceada en spans de una letra (1.3.1): rompe traducción,
+  // label-in-name y lectura palabra a palabra
+  for (const el of deepQ('body *')) {
+    if (out.letterSplit.length >= 6) break;
+    if (!vis(el) || el.closest('[aria-hidden="true"]')) continue;
+    if ((el.childElementCount || 0) < 4) continue;
+    let run = 0, word = '', flagged = false;
+    let prevWasCandidate = false;
+    for (const node of el.childNodes) {
+      if (node.nodeType === 3) {
+        if ((node.nodeValue || '').trim()) { run = 0; word = ''; prevWasCandidate = false; }
+        continue;
+      }
+      if (node.nodeType !== 1) continue;
+      const t = (node.textContent || '').trim();
+      const isCandidate = t.length === 1 && node.getAttribute('aria-hidden') !== 'true'
+        && !node.querySelector('img,svg,br');
+      if (isCandidate) { run++; word += t; }
+      else { run = 0; word = ''; }
+      if (run >= 4 && !flagged) {
+        out.letterSplit.push(path(el) + ' («' + word.slice(0, 12) + '…»)');
+        flagged = true;
+      }
+    }
   }
   // tabla despellejada por CSS (1.3.1): display block/flex/grid sobre la
   // tabla entera (la semántica desaparece del AX tree) o sobre la mitad de
@@ -1625,6 +1717,27 @@ def audit_dom(data, url='(rendered)', lang='en', color_scheme='light'):
         _add(findings, lang, 'medium', '4.1.2', 'base_select_unnamed',
              examples=data['baseSelectUnnamed'], n=len(data['baseSelectUnnamed']),
              det=', '.join(data['baseSelectUnnamed'][:3]))
+    # diálogos sin nombre (4.1.2): al contrario que las regiones vivas,
+    # aquí exigir nombre NO fabrica falsos positivos
+    if data.get('unnamedDialogs'):
+        _add(findings, lang, 'high', '4.1.2', 'dialog_unnamed',
+             examples=data['unnamedDialogs'], n=len(data['unnamedDialogs']),
+             det=', '.join(data['unnamedDialogs'][:3]))
+    # caret de bajo contraste (1.4.11)
+    if data.get('caretContrast'):
+        _add(findings, lang, 'medium', '1.4.11', 'caret_contrast_fail',
+             examples=data['caretContrast'], n=len(data['caretContrast']),
+             det=', '.join(data['caretContrast'][:3]))
+    # contenido CSS generado sin alternativa (1.1.1): revisión honesta
+    if data.get('cssContentNoAlt'):
+        _add(findings, lang, 'low', '1.1.1', 'css_content_no_alt',
+             examples=data['cssContentNoAlt'], n=len(data['cssContentNoAlt']),
+             det=', '.join(data['cssContentNoAlt'][:3]))
+    # palabra troceada en spans de una letra (1.3.1)
+    if data.get('letterSplit'):
+        _add(findings, lang, 'low', '1.3.1', 'letter_split_text',
+             examples=data['letterSplit'], n=len(data['letterSplit']),
+             det=', '.join(data['letterSplit'][:3]))
     # 3d. 59br37 (1.4.4): líneas de texto cortadas por overflow hidden/clip al
     # 200 %. El JS devuelve DATOS ({e, x, y}); el texto nace aquí, del catálogo
     if data.get('textClippedZoom'):
@@ -2738,7 +2851,8 @@ def _probe_focus_pixels(nav, page, data):
 # claves de lista que se fusionan de iframes same-origin (con prefijo)
 _IFRAME_LISTS = ('contrast', 'contrastEnhanced', 'targets', 'unnamed', 'named', 'fields', 'imgs', 'iframes',
                   'headings', 'tabindex', 'ariaHidden', 'scrollUnfocusable',
-                  'caretHidden', 'tableStripped', 'baseSelectUnnamed')
+                  'caretHidden', 'tableStripped', 'baseSelectUnnamed',
+                  'caretContrast', 'unnamedDialogs', 'cssContentNoAlt', 'letterSplit')
 _IFRAME_COUNTERS = ('blank', 'videos', 'videoSubs', 'tables', 'tableTh',
                       'elements', 'contrastReview')
 

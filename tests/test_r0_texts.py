@@ -193,15 +193,17 @@ assert _C['2.1.4'][1]['es'][3] == 'Manual: teclea letras sueltas con el foco den
 assert _C['3.3.3'][1]['es'][3] == 'Manual/agente: provoca errores y lee los mensajes.'
 print('6a. _C: campos en ingles de 1.2.5/2.1.4/3.3.3 pasan al espanol ✓')
 
-# 1.4.11: ninguna senal lo mide; no se promete un calculo que no existe
-assert criterion('1.4.11')['toolkit_signals'] == []
+# 1.4.11: UNA señal lo mide desde el 7-dic-2026 (el caret, pase renderizado);
+# el resto del criterio sigue siendo par suelto + revisión
+assert 'caret_contrast_fail' in criterion('1.4.11')['toolkit_signals'], \
+    criterion('1.4.11')['toolkit_signals']
 for _lg in ('en', 'es'):
     _how = criterion('1.4.11', _lg)['how_to_check']
-    assert ('No automated signal' if _lg == 'en' else 'Sin señal automatizada') in _how, _how
+    assert ('One signal' if _lg == 'en' else 'Una señal') in _how, _how
     assert 'a11y_contrast_pair' in _how and 'a11y_suggest_color' in _how
     assert ('focus-indicator contrast' if _lg == 'en' else 'comprueba el contraste') not in _how, _how
 assert 'focus-indicator contrast computed' not in _EFFORT['1.4.11'][1]
-assert _EFFORT['1.4.11'][1].startswith('no automated signal') and _EFFORT['1.4.11'][0] == 'MED'
+assert _EFFORT['1.4.11'][1].startswith('one signal') and _EFFORT['1.4.11'][0] == 'MED'
 # 1.4.5: solo la heuristica de alt largo; nada de imagenes dentro de encabezados
 # image_no_text solo pregunta: su resultado lo da el oráculo; images_of_text sigue siendo el único hallazgo de 1.4.5
 assert criterion('1.4.5')['toolkit_signals'] == ['image_no_text', 'images_of_text']

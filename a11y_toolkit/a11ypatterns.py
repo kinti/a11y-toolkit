@@ -379,6 +379,75 @@ def _test_sliders(page, findings, lang, cap=3):
             continue
 
 
+# 2.2.2: carrusel con auto-avance. La detección es MEDIDA (ventana de
+# mutaciones), no estructural: un carrusel que solo cambia con interacción
+# no dispara. El control de pausa se IDENTIFICA por vocabulario y se CLICA:
+# un botón que no para nada es la mitad de la promesa rota.
+_JS_CAROUSEL_WATCH = r"""(ms) => {
+  const SEL = '[aria-roledescription="carousel" i], .carousel, .slider, '
+            + '[data-carousel], [class*="carousel" i]';
+  const nodes = [...new Set(document.querySelectorAll(SEL))]
+    .filter(el => el.getClientRects().length > 0).slice(0, 2);
+  return (async () => {
+    const found = [];
+    for (const el of nodes) {
+      let muts = 0;
+      const obs = new MutationObserver(() => { muts++; });
+      obs.observe(el, { childList: true, characterData: true, subtree: true });
+      await new Promise(r => setTimeout(r, ms));
+      obs.disconnect();
+      found.push({ sel: el.tagName.toLowerCase() + (el.id ? '#' + el.id : ''),
+                   muts, id: el.id || '' });
+    }
+    return found;
+  })();
+}"""
+_PAUSE_RX = 'paus|stop|detener|parar|halt'
+
+
+def _pause_control(page, car_id):
+    """Busca el botón de pausa (vocabulario) y lo CLICA; devuelve bool.
+    El clic vive en el mismo JS: un evaluate no devuelve nodos utilizables."""
+    _js = r"""(rx) => {
+  const RX = new RegExp(rx, 'i');
+  const named = b => ((b.getAttribute('aria-label') || '') + ' '
+    + (b.innerText || '')).trim();
+  const buttons = [...document.querySelectorAll('button, [role="button"]')]
+    .filter(b => b.getClientRects().length > 0);
+  const b = buttons.find(b => RX.test(named(b)));
+  if (!b) return false;
+  try { b.click(); } catch (e) { return false; }
+  return true;
+}"""
+    try:
+        return page.evaluate(_js, _PAUSE_RX)
+    except Exception:  # noqa: BLE001
+        return False
+
+
+def _test_carousels(page, findings, lang, cap=2, window_ms=2000):
+    """Auto-avance medido; pausa identificada por vocabulario y VERIFICADA."""
+    try:
+        cars = page.evaluate(_JS_CAROUSEL_WATCH, window_ms) or []
+    except Exception:  # noqa: BLE001 — página que reacciona mal: sin dato
+        return
+    for car in cars[:cap]:
+        if (car.get('muts') or 0) < 2:
+            continue   # sin auto-avance observado: nada que acusar
+        btn = _pause_control(page, car.get('id') or '')
+        if not btn:
+            _finding(findings, lang, 'medium', '2.2.2', 'carousel_autoplay_no_pause')
+            continue
+        # clic real ya hecho por _pause_control: segunda ventana de mutaciones
+        try:
+            after = page.evaluate(_JS_CAROUSEL_WATCH, window_ms) or []
+            same = next((c for c in after if c.get('sel') == car.get('sel')), None)
+        except Exception:  # noqa: BLE001
+            same = None
+        if same is None or (same.get('muts') or 0) >= 2:
+            _finding(findings, lang, 'medium', '2.2.2', 'carousel_pause_ineffective')
+
+
 def audit_patterns(url, timeout=45, lang='en', auth_state=None, browser='auto'):
     """One url → widget patterns found + contract findings (filter, not verdict)."""
     from .a11ydom import _get_browser, _load_error, _load_page, _pooled_page
@@ -400,6 +469,7 @@ def audit_patterns(url, timeout=45, lang='en', auth_state=None, browser='auto'):
         _test_comboboxes(page, findings, lang)
         _test_menu_buttons(page, findings, lang)
         _test_sliders(page, findings, lang)
+        _test_carousels(page, findings, lang)
     finally:
         close_page()
 

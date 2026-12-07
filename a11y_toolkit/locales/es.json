@@ -308,7 +308,15 @@
   "base_select_unnamed": "{n} opciones sin nombre en un select personalizable (appearance: base-select): la opción es un fantasma en la lista. {det}",
   "base_select_unnamed_rem": "Toda opción necesita texto (o alt en su imagen): una opción de solo icono no se anuncia al recorrer la lista.",
   "hidden_tab_stop": "{n} paradas de Tab invisibles (tamaño ~0 u opacidad ~0 al recibir el foco): el foco viaja a donde nadie lo ve. {example}",
-  "hidden_tab_stop_rem": "Si el elemento debe ser enfocable, hazlo visible al menos al recibir foco (:focus con tamaño real); si es decorativo u oculto a propósito, sácalo del orden de tabulación (tabindex=\"-1\" o display:none)."
+  "hidden_tab_stop_rem": "Si el elemento debe ser enfocable, hazlo visible al menos al recibir foco (:focus con tamaño real); si es decorativo u oculto a propósito, sácalo del orden de tabulación (tabindex=\"-1\" o display:none).",
+  "dialog_unnamed": "{n} diálogos sin nombre accesible (aria-label, aria-labelledby o title): quien usa lector de pantalla entra en una caja sin título. {det}",
+  "dialog_unnamed_rem": "Ponle nombre al diálogo (aria-label=\"Confirmar borrado\" o aria-labelledby apuntando a su encabezado): es la primera cosa que anuncia el lector al abrirlo.",
+  "caret_contrast_fail": "{n} campos con el caret de bajo contraste (menos de 3:1 contra el fondo): el indicador de posición casi no se ve al escribir. {det}",
+  "caret_contrast_fail_rem": "Sube el contraste del caret a 3:1 mínimo (1.4.11): caret-color con un color legible contra el fondo del campo.",
+  "css_content_no_alt": "{n} contenidos generados por CSS sin alternativa: una imagen url() sin la sintaxis / \"alt\" o un símbolo sin / \"\" que solo existe para quien ve. {det}",
+  "css_content_no_alt_rem": "Añade la alternativa: content: url(x.png) / \"Descripción\" para imágenes y content: \"\\2192\" / \"\" para decoración. Sin ella, el contenido no existe para un lector.",
+  "letter_split_text": "{n} palabras troceadas en un elemento por letra (spans de un carácter): rompe la lectura palabra a palabra, la traducción y la coincidencia etiqueta-nombre. {det}",
+  "letter_split_text_rem": "Escribe la palabra completa y decórala con CSS (letter-spacing, animaciones por letra vía aria-hidden + texto real): el árbol necesita palabras, no letras sueltas."
  },
  "badge": {
   "name": "a11y-toolkit",
@@ -626,7 +634,11 @@
   "pattern_slider_no_state": "A un slider le falta el trío de valor (aria-valuenow / valuemin / valuemax).",
   "pattern_slider_no_state_rem": "Expón aria-valuenow, aria-valuemin y aria-valuemax (más aria-valuetext cuando la unidad no sea evidente).",
   "pattern_dialog_no_focus_return": "Al cerrar el diálogo con Escape el foco no vuelve al control que lo abrió: queda perdido en la página.",
-  "pattern_dialog_no_focus_return_rem": "Devuelve el foco al lanzador al cerrar (launcher.focus() en el handler de cierre): es la única manera de que quien usa teclado no pierda su sitio."
+  "pattern_dialog_no_focus_return_rem": "Devuelve el foco al lanzador al cerrar (launcher.focus() en el handler de cierre): es la única manera de que quien usa teclado no pierda su sitio.",
+  "carousel_autoplay_no_pause": "Carrusel con auto-avance medido y sin control de pausa identificable (2.2.2): el contenido en movimiento no se puede parar.",
+  "carousel_autoplay_no_pause_rem": "Añade un botón de pausa real (vocabulario «pausar/parar» en su nombre accesible) junto al carrusel en movimiento.",
+  "carousel_pause_ineffective": "El control de pausa del carrusel existe pero NO para el movimiento: tras clicarlo, el contenido sigue cambiando (2.2.2).",
+  "carousel_pause_ineffective_rem": "Haz que el botón pare de verdad el intervalo de avance (clearInterval o equivalent), no solo la animación CSS."
  },
  "pdf": {
   "limits": "Cribado estructural zero-dep: la conformidad PDF/UA completa exige un validador de especificación (veraPDF). Este cribado encuentra lo que hace inútil la validación completa.",
