@@ -207,6 +207,11 @@ class _Table:
         self.has_th = False
         self.header_ids = set()
         self.references = []
+        # tabla compleja (1.3.1): cabeceras en 2+ filas sin scope/headers
+        self.th_rows = set()
+        self.th_count = 0
+        self.row_now = 0
+        self.any_assoc = False
 
 
 # roles que convierten cualquier elemento en campo etiquetable (e086e5).
@@ -2180,6 +2185,8 @@ class _Auditor(HTMLParser):
         self.tables_with_th = 0
         self._table_stack = []
         self.tables_no_th_elems = []
+        self.tables_complex_unassoc = []       # 1.3.1: multidimensional sin scope/headers
+        self.tables_complex_unassoc_elems = []
         self.blank_no_warning = 0
         self.blank_total = 0
         self.hay_main = False
@@ -2935,6 +2942,8 @@ class _Auditor(HTMLParser):
                 (a.get('role') or '').strip().lower() not in ('presentation', 'none'))
             self._table_stack.append(_Table(a, counted, _hidden))
             self.tables += int(counted)
+        elif tag == 'tr' and self._table_stack:
+            self._table_stack[-1].row_now += 1
         elif tag in ('th', 'td', 'caption') and self._table_stack and not self._in_template:
             table = self._table_stack[-1]
             if table.counted:
@@ -2942,8 +2951,13 @@ class _Auditor(HTMLParser):
                     table.data = True
                 else:
                     table.has_th |= tag == 'th'
-                    if tag == 'td' and ('scope' in a or 'headers' in a):
-                        table.data = True
+                    if tag == 'th':
+                        table.th_rows.add(table.row_now)
+                        table.th_count += 1
+                    if 'scope' in a or 'headers' in a:
+                        table.any_assoc = True
+                        if tag == 'td':
+                            table.data = True
                     cell_id = a.get('id')
                     role = (a.get('role') or '').strip().lower()
                     if cell_id and (tag == 'th' or role in ('columnheader', 'rowheader')):
@@ -3706,6 +3720,13 @@ class _Auditor(HTMLParser):
                 if token not in table.header_ids or token == cell.get('id'):
                     self.headers_bad.append((token, cell))
                     break
+        # 1.3.1: tabla multidimensional (cabeceras en 2+ filas, 3+ th) sin
+        # scope/headers en NINGUNA celda: los lectores no pueden resolver el
+        # cruce fila-columna. Revisión honesta: una asociación suelta exime
+        if (len(table.th_rows) >= 2 and table.th_count >= 3
+                and not table.any_assoc and not table.suspect_layout):
+            self.tables_complex_unassoc.append(table.attrs)
+            self.tables_complex_unassoc_elems.append(table.attrs)
 
     def close(self):
         super().close()
@@ -4906,6 +4927,11 @@ def audit_html(html_text, url='(html)', lang='en', standard=None, target=None):
     if p.tables and p.tables_with_th < p.tables:
         add('medium', '1.3.1', 'table_no_th', n=p.tables - p.tables_with_th,
             paths=p._finding_paths(p.tables_no_th_elems))
+    if p.tables_complex_unassoc:
+        _p_tcx = p._finding_paths(p.tables_complex_unassoc_elems)
+        add_ej('low', '1.3.1', 'table_complex_no_assoc', _p_tcx,
+               n=len(p.tables_complex_unassoc), paths=_p_tcx,
+               det=', '.join(_p_tcx[:3]))
     if p.blank_no_warning:
         add('low', '3.2.5', 'blank_no_warning', n=p.blank_no_warning,
             paths=p._finding_paths(p.blank_no_warning_elems))

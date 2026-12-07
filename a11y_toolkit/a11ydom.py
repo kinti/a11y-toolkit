@@ -374,7 +374,9 @@ _JS_NAMEOF = r'''
     // nombre. Con un descendiente oculto innerText no sirve (lo pinta): se lee
     // del árbol.
     const hiddenKid = '[aria-hidden="true" i]';
-    if (!el.querySelector(hiddenKid)) {
+    // innerText NO lleva los VALORES de los controles: con un control
+    // embebido se lee del árbol (accname paso 2F), igual que con ocultos
+    if (!el.querySelector(hiddenKid) && !el.querySelector('input, select, textarea')) {
       const painted = (el.innerText || '').trim();
       if (painted) return painted;
     }
@@ -395,6 +397,22 @@ _JS_NAMEOF = r'''
           const asg = (c.assignedNodes && c.assignedNodes({ flatten: false })) || [];
           if (asg.length) for (const n2 of asg) walk(n2);
           else walk(c);
+          continue;
+        }
+        // accname paso 2F: un control embebido en el subárbol nombrado
+        // aporta su VALOR (el texto de la opción elegida en un select, el
+        // valor de un input de texto). Era la clase de fallo mayor de la
+        // calibración fase 2b contra el corpus accname del W3C
+        if (c.matches && c.matches('input, select, textarea')) {
+          if (c.tagName === 'SELECT') {
+            const opt = c.selectedOptions && c.selectedOptions[0];
+            if (opt) parts.push(opt.innerText || opt.textContent || '');
+          } else {
+            const t = (c.type || '').toLowerCase();
+            if (!['password', 'hidden', 'file', 'submit', 'button', 'reset',
+                  'image', 'checkbox', 'radio'].includes(t) && (c.value || '').trim())
+              parts.push(c.value);
+          }
           continue;
         }
         walk(c);
@@ -611,7 +629,7 @@ _JS = r'''(maxEj) => {
                 focusProbe: [], scrollUnfocusable: [],
                 caretHidden: [], tableStripped: [], baseSelectUnnamed: [],
                 caretContrast: [], unnamedDialogs: [], cssContentNoAlt: [],
-                letterSplit: [] };
+                letterSplit: [], lineClampTrunc: [] };
   const fixed_els = [...document.querySelectorAll('*')].filter(el => {
     const s = getComputedStyle(el);
     return (s.position === 'fixed' || s.position === 'sticky') && s.display !== 'none'
@@ -1071,11 +1089,13 @@ _JS = r'''(maxEj) => {
 
   // ---- nombres accesibles renderizados ----
   /*__NAMEOF__*/
+  // Primer pase: controles y elementos con rol (la cobertura histórica).
+  const namedSeen = new Set();
   for (const el of deepQ('a[href], button, summary, [role="button"], [role="link"], [role]')) {
     if (!vis(el) || el.closest('[aria-hidden="true"]')) continue;
     const rv = (el.getAttribute('role') || '').toLowerCase();
     const esControl = el.matches('a[href], button, summary, [role="button"], [role="link"]');
-    // role=presentation/none y sin rol: fuera del escáner extendido
+    // role=presentation/none y sin rol: fuera del escáner histórico
     if (!esControl && (rv === 'presentation' || rv === 'none' || !rv)) continue;
     const nm = nameOf(el);
     if (!nm) {
@@ -1084,10 +1104,23 @@ _JS = r'''(maxEj) => {
       // falsos positivos (medido sobre los fixtures del interop)
       if (esControl && out.unnamed.length < 30) out.unnamed.push(path(el));
     } else if (out.named.length < 200) {
-      // fase 2b de calibración WPT: el nombre CALCULADO por elemento con
-      // rol, para medir el texto exacto contra las expectativas accname.
-      // Diagnóstico, no hallazgo.
       out.named.push({ target: path(el), name: nm });
+      namedSeen.add(path(el));
+    }
+  }
+  // Segundo pase (roadmap accname completo, medido en la fase 2b: el corpus
+  // del W3C espera nombres en elementos planos): TODO elemento visible entra
+  // en el cómputo. Diagnóstico, no hallazgo; los controles tienen prioridad
+  for (const el of deepQ('body *')) {
+    if (out.named.length >= 200) break;
+    if (!vis(el) || el.closest('[aria-hidden="true"]')) continue;
+    const rv = (el.getAttribute('role') || '').toLowerCase();
+    if (rv === 'presentation' || rv === 'none') continue;
+    if (el.matches('a[href], button, summary, input, select, textarea')) continue;
+    const nm = nameOf(el);
+    if (nm) {
+      const p_ = path(el);
+      if (!namedSeen.has(p_)) { out.named.push({ target: p_, name: nm }); namedSeen.add(p_); }
     }
   }
   for (const el of deepQ('input, select, textarea')) {
@@ -1198,6 +1231,21 @@ _JS = r'''(maxEj) => {
         flagged = true;
       }
     }
+  }
+  // line-clamp que CORTA de verdad (1.4.10, revisión): contenido que no
+  // cabe y se oculta sin ninguna salida. Solo cuando el texto desborda
+  // (scrollHeight claramente mayor que el corte): un clamp decorativo en
+  // dos líneas que no esconde nada no acusa
+  for (const el of deepQ('body *')) {
+    if (out.lineClampTrunc.length >= 12) break;
+    if (!vis(el)) continue;
+    const s = getComputedStyle(el);
+    const clamp = parseInt((s.webkitLineClamp || s['-webkit-line-clamp'] || 'none'), 10);
+    if (!clamp || clamp < 1) continue;
+    if (s.overflow !== 'hidden' && s.overflow !== 'clip') continue;
+    const lost = el.scrollHeight - el.clientHeight;
+    if (lost > el.clientHeight * 0.3)
+      out.lineClampTrunc.push(path(el) + ' (+' + Math.round(lost) + 'px ocultos)');
   }
   // tabla despellejada por CSS (1.3.1): display block/flex/grid sobre la
   // tabla entera (la semántica desaparece del AX tree) o sobre la mitad de
@@ -1738,6 +1786,11 @@ def audit_dom(data, url='(rendered)', lang='en', color_scheme='light'):
         _add(findings, lang, 'low', '1.3.1', 'letter_split_text',
              examples=data['letterSplit'], n=len(data['letterSplit']),
              det=', '.join(data['letterSplit'][:3]))
+    # line-clamp que corta contenido real (1.4.10, revisión)
+    if data.get('lineClampTrunc'):
+        _add(findings, lang, 'low', '1.4.10', 'line_clamp_truncation',
+             examples=data['lineClampTrunc'], n=len(data['lineClampTrunc']),
+             det=', '.join(data['lineClampTrunc'][:3]))
     # 3d. 59br37 (1.4.4): líneas de texto cortadas por overflow hidden/clip al
     # 200 %. El JS devuelve DATOS ({e, x, y}); el texto nace aquí, del catálogo
     if data.get('textClippedZoom'):
@@ -2852,7 +2905,8 @@ def _probe_focus_pixels(nav, page, data):
 _IFRAME_LISTS = ('contrast', 'contrastEnhanced', 'targets', 'unnamed', 'named', 'fields', 'imgs', 'iframes',
                   'headings', 'tabindex', 'ariaHidden', 'scrollUnfocusable',
                   'caretHidden', 'tableStripped', 'baseSelectUnnamed',
-                  'caretContrast', 'unnamedDialogs', 'cssContentNoAlt', 'letterSplit')
+                  'caretContrast', 'unnamedDialogs', 'cssContentNoAlt', 'letterSplit',
+                  'lineClampTrunc')
 _IFRAME_COUNTERS = ('blank', 'videos', 'videoSubs', 'tables', 'tableTh',
                       'elements', 'contrastReview')
 

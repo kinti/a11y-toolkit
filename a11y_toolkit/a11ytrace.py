@@ -423,6 +423,7 @@ def trace(url, steps=25, output=None, auth_state=None, timeout=45, script=None, 
     # texto en el mismo paso — el usuario lo oye dos veces; el autor elige
     # un solo canal
     duplicate_announcements = []
+    announcement_storms = []
     for s in walk:
         _texts = [(a.get('role') == 'ariaNotify', ' '.join(str(a.get('text') or '').split()))
                   for a in (s.get('announcements') or [])]
@@ -430,6 +431,19 @@ def trace(url, steps=25, output=None, auth_state=None, timeout=45, script=None, 
         _live = {t for is_n, t in _texts if not is_n and t}
         for t in sorted(_notify & _live):
             duplicate_announcements.append({'step': s['step'], 'text': t[:120]})
+    # tormenta de anuncios (dato): una misma región soltando >=8 anuncios en
+    # el viaje: el patrón del chat en streaming (token a token) que convierte
+    # 4.1.3 en ruido insoportable para un lector. Por región y viaje entero:
+    # el drenaje por paso trocea el flujo y un umbral por paso lo perdía
+    _per_target = {}
+    for s in walk:
+        for a in (s.get('announcements') or []):
+            _tg = a.get('target') or ''
+            _per_target.setdefault(_tg, []).append(s['step'])
+    for _tg, _steps in _per_target.items():
+        if len(_steps) >= 8:
+            announcement_storms.append({'target': _tg, 'count': len(_steps),
+                                        'steps': sorted(set(_steps))[:8]})
     # 3.3.7 (dato, candidatura a confirmación humana): el MISMO campo
     # rellenado en dos tramos separados por un envío — pedir dos veces lo
     # ya dado es entrada redundante
@@ -451,6 +465,8 @@ def trace(url, steps=25, output=None, auth_state=None, timeout=45, script=None, 
             **({'silent_routes': silent_routes} if silent_routes else {}),
             **({'duplicate_announcements': duplicate_announcements}
                if duplicate_announcements else {}),
+            **({'announcement_storm': announcement_storms}
+               if announcement_storms else {}),
             **({'redundant_entries': redundant_entries} if redundant_entries else {}),
             'summary': {'steps_taken': len(walk),
                         'failed_actions': sum(s.get('action_succeeded') is False for s in walk),

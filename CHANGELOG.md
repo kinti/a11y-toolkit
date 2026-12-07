@@ -1,5 +1,34 @@
 # Changelog
 
+## main — pendiente
+
+- **Accessible names now cover every visible element, and the biggest
+  measured accname gap is closed.** The rendered computed-names diagnostic
+  runs in two passes: controls and role-bearing elements first (unchanged
+  behavior and priority), then every other visible element until the cap —
+  the WPT accname corpus expects names on plain elements (headings, divs,
+  labels), and phase 2b showed the engine had nothing to compare for most
+  of them. The name computation itself now follows accname step 2F for
+  EMBEDDED CONTROLS: a labelled subtree containing an input or a select
+  contributes its value (the selected option's text for selects, the value
+  for text-like inputs; password/hidden/file/button-ish types excluded) —
+  innerText never carries control values, so the painted-text shortcut is
+  skipped for subtrees containing a control. Measured against the W3C accname
+  corpus (data-expectedlabel fixtures, pairs where Chromium agrees with the
+  spec): the engine now matches 100 of 344 decidible pairs (29%), up from
+  54 of 265 (20%) at the phase-2b baseline, and out-of-coverage collapses
+  from 87 to 8 — the remaining gap is the accname long tail (tooltips,
+  display:contents, host-language edge cases). Three more checks:
+  line-clamp that cuts REAL content — text overflowing and hidden with no
+  way out (1.4.10, low review; only when scrollHeight clearly exceeds the
+  clamp box) — is the 100%-zoom sibling of text_clipped_zoom (interop
+  #243); a multi-dimensional table (headers in 2+ rows) with no
+  scope/headers anywhere is flagged as review (1.3.1, low: readers cannot
+  resolve row-column crossings; any single association exempts); and the
+  trace records an announcement_storm datum when one live region emits 8+
+  announcements across the journey — the streaming-chat pattern that turns
+  4.1.3 into unusable noise. TetraLogical 16/16 unchanged.
+
 ## 5.49.0 — 2026-12-07
 
 - **Six more checks from the same mining wave, now on the rendered and
