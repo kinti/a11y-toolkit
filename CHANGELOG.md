@@ -1,6 +1,6 @@
 # Changelog
 
-## main — pendiente
+## 5.49.0 — 2026-12-07
 
 - **Six more checks from the same mining wave, now on the rendered and
   pattern layers.** Unnamed dialogs are a real failure (4.1.2, high): unlike
