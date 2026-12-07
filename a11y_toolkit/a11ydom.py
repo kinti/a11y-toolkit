@@ -608,7 +608,8 @@ _JS = r'''(maxEj) => {
                 ids: {}, lang: null, title: '', viewport: null, refresh: null,
                 main: false, skip: false, elements: 0, shadow_roots: 0,
                 colorOnly: [], orderInversions: 0, loopingAnims: 0,
-                focusProbe: [], scrollUnfocusable: [] };
+                focusProbe: [], scrollUnfocusable: [],
+                caretHidden: [], tableStripped: [], baseSelectUnnamed: [] };
   const fixed_els = [...document.querySelectorAll('*')].filter(el => {
     const s = getComputedStyle(el);
     return (s.position === 'fixed' || s.position === 'sticky') && s.display !== 'none'
@@ -1092,6 +1093,51 @@ _JS = r'''(maxEj) => {
     if (!vis(el)) continue;
     if (!nameOf(el) && out.fields.length < 30) out.fields.push(path(el));
   }
+  // caret oculto (2.4.7): caret-color transparente — quien teclea no ve
+  // dónde cae lo que escribe. El color se computa a rgba(...,0)
+  for (const el of deepQ('input, textarea, [contenteditable=""], [contenteditable="true"]')) {
+    if (el.tagName === 'INPUT' && ['checkbox', 'radio', 'button', 'submit',
+        'reset', 'file', 'range', 'color', 'image', 'hidden'].includes(el.type)) continue;
+    if (!vis(el)) continue;
+    const cc = getComputedStyle(el).caretColor;
+    // solo rgba con alpha 0 («transparent» computa a rgba(0,0,0,0)); un
+    // regex voraz sobre «, 0)» cazaba el negro puro rgb(0,0,0)
+    const _ccm = cc.match(/^rgba?\(([^)]+)\)$/);
+    if (_ccm && _ccm[1].split(',').length === 4
+        && parseFloat(_ccm[1].split(',')[3]) === 0 && out.caretHidden.length < 12)
+      out.caretHidden.push(path(el));
+  }
+  // tabla despellejada por CSS (1.3.1): display block/flex/grid sobre la
+  // tabla entera (la semántica desaparece del AX tree) o sobre la mitad de
+  // sus celdas (el patrón «tabla apilada» responsive). role=table/grid
+  // explícito = el autor re-declaró la semántica: exento
+  for (const t of deepQ('table')) {
+    if (t.getAttribute('role') || !vis(t)) continue;
+    const td = getComputedStyle(t).display;
+    if (td !== 'table' && td !== 'inline-table') {
+      if (out.tableStripped.length < 12) out.tableStripped.push(path(t) + ' (display:' + td + ')');
+      continue;
+    }
+    const cells = t.querySelectorAll('tr > td, tr > th');
+    if (cells.length >= 3) {
+      let stripped = 0;
+      for (const c of cells) {
+        const cd = getComputedStyle(c).display;
+        if (cd === 'block' || cd === 'flex' || cd === 'grid') stripped++;
+      }
+      if (stripped >= Math.max(3, Math.ceil(cells.length / 2)) && out.tableStripped.length < 12)
+        out.tableStripped.push(path(t) + ' (' + stripped + '/' + cells.length + ' celdas block)');
+    }
+  }
+  // base-select (4.1.2): opciones del select personalizable sin nombre
+  // (solo icono): la opción es un fantasma en la lista
+  for (const sel of deepQ('select')) {
+    if (getComputedStyle(sel).appearance !== 'base-select') continue;
+    for (const opt of sel.querySelectorAll('option')) {
+      if (!nameOf(opt) && out.baseSelectUnnamed.length < 12)
+        out.baseSelectUnnamed.push(path(opt));
+    }
+  }
   // img_no_alt con las reglas del ESTÁTICO (a11yaudit.py, imgs_all): oculto,
   // presentation/none (salvo img enfocable: sigue en el orden de tab y
   // necesita nombre), alt presente (con texto = nombre; exactamente "" =
@@ -1564,6 +1610,21 @@ def audit_dom(data, url='(rendered)', lang='en', color_scheme='light'):
         _add(findings, lang, 'medium', '2.1.1', 'scroll_region_unfocusable',
              examples=data['scrollUnfocusable'], n=len(data['scrollUnfocusable']),
              det=', '.join(data['scrollUnfocusable'][:3]))
+    # caret oculto (2.4.7): quien teclea no ve el indicador de escritura
+    if data.get('caretHidden'):
+        _add(findings, lang, 'medium', '2.4.7', 'caret_hidden',
+             examples=data['caretHidden'], n=len(data['caretHidden']),
+             det=', '.join(data['caretHidden'][:3]))
+    # tabla despellejada por CSS (1.3.1): display mata la semántica de tabla
+    if data.get('tableStripped'):
+        _add(findings, lang, 'medium', '1.3.1', 'table_display_stripped',
+             examples=data['tableStripped'], n=len(data['tableStripped']),
+             det=', '.join(data['tableStripped'][:3]))
+    # opciones sin nombre en select personalizable (4.1.2)
+    if data.get('baseSelectUnnamed'):
+        _add(findings, lang, 'medium', '4.1.2', 'base_select_unnamed',
+             examples=data['baseSelectUnnamed'], n=len(data['baseSelectUnnamed']),
+             det=', '.join(data['baseSelectUnnamed'][:3]))
     # 3d. 59br37 (1.4.4): líneas de texto cortadas por overflow hidden/clip al
     # 200 %. El JS devuelve DATOS ({e, x, y}); el texto nace aquí, del catálogo
     if data.get('textClippedZoom'):
@@ -1738,6 +1799,45 @@ _JS_FORM_PRE = r'''() => {
   return pre;
 }'''
 
+_JS_FORM_BLUR = r'''() => {
+  // 3.3.1: campos con error identificado (texto vía aria-describedby) cuyo
+  // aviso DESAPARECE al perder el foco. Cap 6 campos, 250 ms de espera por
+  // blur: el presupuesto del tool no se lo come un formulario enorme
+  const RX_ERR = /(error|invalid|required|obligatorio|requerido|inv[áa]lido|incorrecto|falta|requerid)/i;
+  const FIELDS = 'input:not([type=hidden]):not([type=submit]):not([type=button])'
+               + ':not([type=reset]):not([type=image]), select, textarea';
+  const evid = el => {
+    const db = el.getAttribute('aria-describedby');
+    if (!db) return '';
+    // innerText de un elemento NO renderizado cae a textContent (spec):
+    // el «desaparecido» seguiría leyéndose. Renderizado antes de leer
+    return db.split(/\s+/).map(id => {
+      const r = document.getElementById(id);
+      if (!r) return '';
+      const s = getComputedStyle(r);
+      if (r.hidden || s.display === 'none' || s.visibility === 'hidden') return '';
+      return (r.innerText || '').trim();
+    }).join(' ').trim();
+  };
+  const cand = [...document.querySelectorAll(FIELDS)].filter(el => {
+    if (el.disabled) return false;
+    const t = evid(el);
+    return t && RX_ERR.test(t);
+  }).slice(0, 6);
+  return (async () => {
+    const lost = [];
+    for (const el of cand) {
+      const before = evid(el);
+      try { el.focus(); } catch (e) { continue; }
+      await new Promise(r => setTimeout(r, 120));
+      try { el.blur(); } catch (e) { continue; }
+      await new Promise(r => setTimeout(r, 250));
+      if (before && !evid(el)) lost.push(el.name || el.id || el.type);
+    }
+    return lost;
+  })();
+}'''
+
 _JS_FORM_STATE = r'''(pre) => {
   // After submit: how were errors identified and announced?
   // Identificación = lo NUEVO tras el envío (aria-invalid, text_ cambiado en
@@ -1855,6 +1955,17 @@ def audit_forms(url, timeout=45, lang='en', auth_state=None, browser='auto'):
         page.wait_for_timeout(900)
         navigated = page.url.split('#')[0] != url_before.split('#')[0]
         state = None if navigated else page.evaluate(_JS_FORM_STATE, pre)
+        # 3.3.1: ¿el error PERSISTE al salir del campo? (el bug clásico de
+        # plugins de formularios: el aviso vivía solo mientras el foco
+        # estaba en el campo). Solo campos con TEXTO de error vía
+        # aria-describedby: que el texto DESAPAREZCA tras el blur es medible;
+        # aria-invalid solo no basta para afirmar pérdida
+        error_vanished = []
+        if state is not None and any(f['identified'] for f in state['forms']):
+            try:
+                error_vanished = page.evaluate(_JS_FORM_BLUR) or []
+            except Exception:  # noqa: BLE001 — página viva que reacciona mal: sin dato
+                error_vanished = []
     finally:
         close_page()
 
@@ -1877,6 +1988,9 @@ def audit_forms(url, timeout=45, lang='en', auth_state=None, browser='auto'):
         suggested_fields = sum(f['suggested'] for f in state['forms'])
         if error_fields > 0 and suggested_fields == 0:
             add('low', '3.3.3', 'form_error_no_suggestion', n=error_fields)
+        if error_vanished:
+            add('medium', '3.3.1', 'error_not_persistent',
+                n=len(error_vanished), example=', '.join(error_vanished[:3]))
     elif not touched and state is not None and state['forms']:
         # alcance declarado (revisión externa, 3ª pasada): un formulario sin
         # NINGÚN campo rellenable con dato inválido (solo casillas/radios)
@@ -2623,7 +2737,8 @@ def _probe_focus_pixels(nav, page, data):
 
 # claves de lista que se fusionan de iframes same-origin (con prefijo)
 _IFRAME_LISTS = ('contrast', 'contrastEnhanced', 'targets', 'unnamed', 'named', 'fields', 'imgs', 'iframes',
-                  'headings', 'tabindex', 'ariaHidden', 'scrollUnfocusable')
+                  'headings', 'tabindex', 'ariaHidden', 'scrollUnfocusable',
+                  'caretHidden', 'tableStripped', 'baseSelectUnnamed')
 _IFRAME_COUNTERS = ('blank', 'videos', 'videoSubs', 'tables', 'tableTh',
                       'elements', 'contrastReview')
 
@@ -2730,6 +2845,14 @@ _JS_STOP = r"""(i) => {
     const ruta = a.tagName.toLowerCase() + (a.id ? '#' + a.id : '')
       + (a.innerText && a.innerText.trim() ? ' "' + a.innerText.trim().slice(0, 24) + '"' : '');
     a.setAttribute('data-a11yruta', ruta);
+    // 2.4.3: parada INVISIBLE en el momento del foco (rect ~0 u opacidad
+    // ~0). Un skip link correcto se hace visible AL recibir foco (:focus
+    // ya aplica aquí), así que medir EN el foco no lo acusa por error
+    const r = a.getBoundingClientRect();
+    const op = parseFloat(getComputedStyle(a).opacity);
+    if (((r.width < 2 && r.height < 2) || op < 0.05)
+        && (window.__a11yHiddenStops = window.__a11yHiddenStops || []).length < 12)
+      window.__a11yHiddenStops.push(ruta);
   }
   return parseInt(a.getAttribute('data-a11ystop'), 10);
 }"""
@@ -2808,6 +2931,7 @@ def audit_keyboard(url, max_steps=60, lang='en', timeout=45, auth_state=None, br
 
         page.evaluate("document.querySelectorAll('[data-a11ystop]').forEach(e => {"
                       " e.removeAttribute('data-a11ystop'); e.removeAttribute('data-a11yruta'); })")
+        page.evaluate("window.__a11yHiddenStops = []")
         url_before = page.url
         seq = []
         paths = {}
@@ -2842,6 +2966,11 @@ def audit_keyboard(url, max_steps=60, lang='en', timeout=45, auth_state=None, br
         # presupuesto agotado sin círculo completo: el veredicto de trampa es
         # INDECISO, no «sin trampa» — se declara
         budget_exhausted = (cycle is None and len(seq) >= max_steps)
+        # 2.4.3: paradas invisibles registradas por _JS_STOP al vuelo
+        try:
+            hidden_stops = page.evaluate('window.__a11yHiddenStops || []')
+        except Exception:  # noqa: BLE001 — contexto destruido (navegación): sin dato
+            hidden_stops = []
 
         # 3.2.1: ¿el foco provocó navegación? (context destroyed = navegación)
         focus_navigated = None
@@ -2970,6 +3099,14 @@ def audit_keyboard(url, max_steps=60, lang='en', timeout=45, auth_state=None, br
             'issue': _t(lang, 'skip_target_hidden').format(
                 label=skip.get('label') or 'skip link', id=', '.join(skip['broken'])),
             'remediation': _t(lang, 'skip_target_hidden_rem')})
+    if hidden_stops:
+        findings.append({
+            'severity': 'medium', 'criterion': CRIT.get(lang, CRIT['es']).get('2.4.3', '2.4.3'),
+            'signal': 'hidden_tab_stop',
+            'issue': _t(lang, 'hidden_tab_stop').format(
+                n=len(hidden_stops), example=', '.join(hidden_stops[:3])),
+            'remediation': _t(lang, 'hidden_tab_stop_rem'),
+            'examples': hidden_stops[:5]})
     from .a11yaudit import compute_score
     return {
         'url': url,

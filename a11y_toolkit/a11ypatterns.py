@@ -97,38 +97,24 @@ def _test_dialogs(page, findings, lang, cap=3):
     for d in handles:
         if d is None:
             continue
+        # lanzador identificable (para el retorno de foco tras cerrar):
+        # el control que apunta al diálogo por cualquiera de las vías
+        # declarativas. Sin lanzador identificable no se juzga el retorno
+        try:
+            _launch_sel = d.evaluate(
+                'el => el.id ? `[aria-controls="${el.id}"],'
+                ' [popovertarget="${el.id}"], [commandfor="${el.id}"]` : null')
+            launcher = page.query_selector(_launch_sel) if _launch_sel else None
+        except Exception:  # noqa: BLE001
+            launcher = None
         try:
             d.evaluate('el => (el.querySelector("a[href],button,input,select,textarea,[tabindex]") '
                        '|| el).focus()')
         except Exception:  # noqa: BLE001
             continue
-        is_modal = (d.get_attribute('aria-modal') or '').lower() == 'true'
-        if is_modal:
-            stops = d.evaluate(
-                'el => el.querySelectorAll('
-                '"a[href],button,input,select,textarea,[tabindex]").length')
-            leaked = False
-            for _step in range(min(stops * 2 + 3, 12)):
-                page.keyboard.press('Tab')
-                page.wait_for_timeout(90)
-                try:
-                    inside = page.evaluate(_inside_js, d)
-                except Exception:  # noqa: BLE001
-                    inside = True
-                if not inside:
-                    leaked = True
-            if not leaked:
-                for _step in range(3):
-                    page.keyboard.press('Shift+Tab')
-                    page.wait_for_timeout(90)
-                    try:
-                        inside = page.evaluate(_inside_js, d)
-                    except Exception:  # noqa: BLE001
-                        inside = True
-                    if not inside:
-                        leaked = True
-            if leaked:
-                _finding(findings, lang, 'medium', '2.4.3', 'pattern_modal_focus_escapes')
+        # primero Escape con el foco DENTRO (estado limpio): cierre y
+        # retorno. El walk de contención vendría después y movería el foco
+        # por la página, contaminando la lectura del retorno
         page.keyboard.press('Escape')
         page.wait_for_timeout(250)
         try:
@@ -136,7 +122,46 @@ def _test_dialogs(page, findings, lang, cap=3):
         except Exception:  # noqa: BLE001
             still_open = False
         if still_open:
+            is_modal = (d.get_attribute('aria-modal') or '').lower() == 'true'
+            if is_modal:
+                stops = d.evaluate(
+                    'el => el.querySelectorAll('
+                    '"a[href],button,input,select,textarea,[tabindex]").length')
+                leaked = False
+                for _step in range(min(stops * 2 + 3, 12)):
+                    page.keyboard.press('Tab')
+                    page.wait_for_timeout(90)
+                    try:
+                        inside = page.evaluate(_inside_js, d)
+                    except Exception:  # noqa: BLE001
+                        inside = True
+                    if not inside:
+                        leaked = True
+                if not leaked:
+                    for _step in range(3):
+                        page.keyboard.press('Shift+Tab')
+                        page.wait_for_timeout(90)
+                        try:
+                            inside = page.evaluate(_inside_js, d)
+                        except Exception:  # noqa: BLE001
+                            inside = True
+                        if not inside:
+                            leaked = True
+                if leaked:
+                    _finding(findings, lang, 'medium', '2.4.3', 'pattern_modal_focus_escapes')
             _finding(findings, lang, 'high', '2.1.2', 'pattern_dialog_esc_no_close')
+        elif launcher is not None:
+            # 2.4.3: cerrado con Escape, el foco vuelve al lanzador (APG).
+            # El foco perdido en <body> es el fallo clásico del cierre
+            try:
+                back = launcher.evaluate(
+                    'l => { const a = document.activeElement;'
+                    ' return a === l || l.contains(a); }')
+            except Exception:  # noqa: BLE001
+                back = None
+            if back is False:
+                _finding(findings, lang, 'medium', '2.4.3',
+                         'pattern_dialog_no_focus_return')
 
 
 def _test_tablists(page, findings, lang, cap=3):

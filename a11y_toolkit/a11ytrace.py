@@ -31,6 +31,7 @@ Script file: a JSON list of actions — {"kind":"click","selector":"#pay"},
 
 import argparse
 import json
+import re
 import sys
 from datetime import datetime, timezone
 
@@ -76,6 +77,23 @@ _COLLECTOR = r'''() => {
     watch(n);
     if (n.querySelectorAll) n.querySelectorAll(SEL).forEach(watch);
   }))).observe(document.body, { childList: true, subtree: true });
+  // ariaNotify (Chromium 134+): los anuncios hechos con la API NO pasan por
+  // el DOM — sin este gancho, el viaje sería ciego a toda una vía de
+  // anuncios. Se registra la llamada y se deja pasar a la original
+  if (typeof Element !== 'undefined' && Element.prototype.ariaNotify
+      && !Element.prototype.__a11yNotifyHooked) {
+    const __orig = Element.prototype.ariaNotify;
+    Element.prototype.ariaNotify = function(text, opts) {
+      if (log.length < 500) log.push({
+        politeness: (opts && opts.politeness) || 'polite',
+        role: 'ariaNotify',
+        target: target(this),
+        text: String(text == null ? '' : text).trim().slice(0, 220),
+        reason: 'ariaNotify' });
+      return __orig.call(this, text, opts);
+    };
+    Element.prototype.__a11yNotifyHooked = true;
+  }
   window.__a11yTraceDrain = () => log.splice(0);
   return [];
 }'''
@@ -255,11 +273,22 @@ def _run_script(page, script, dialog_state=False, check_navigation=None):
             check_navigation()
         info = page.evaluate(a11ydiff.FOCUS_KEY_JS)
         anns = page.evaluate(_DRAIN)
+        full_nav = False
         if page.url != url_now:
             navigations += 1
+            # ¿murió el contexto JS? = navegación COMPLETA (no ruta SPA):
+            # el colector de anuncios quedó destruido — se re-arma para que
+            # el RESTO del viaje siga capturando, y el paso se marca para
+            # no confundir «silencio» con «contexto nuevo»
+            if not page.evaluate('() => !!window.__a11yTraceDrain'):
+                full_nav = True
+                try:
+                    page.evaluate(_COLLECTOR)
+                except Exception:  # noqa: BLE001
+                    pass
             url_now = page.url
         step = {'step': i + 1, 'action': label, 'action_succeeded': succeeded, 'focus': info,
-                'announcements': anns, 'url': page.url}
+                'announcements': anns, 'url': page.url, 'full_nav': full_nav}
         if expect_sel:
             # juzgada AQUÍ, sobre lo que este paso anunció de verdad
             step['expectation'] = _judge_expectation(
@@ -325,6 +354,12 @@ def trace(url, steps=25, output=None, auth_state=None, timeout=45, script=None, 
         walk = []
         navigations = 0
         url_now = page.url
+        # estado PRE-script: la primera acción se compara contra esto
+        pre_url = url_now
+        try:
+            pre_focus = page.evaluate(a11ydiff.FOCUS_KEY_JS)
+        except Exception:  # noqa: BLE001
+            pre_focus = None
         if script:
             ended_by = 'script_done'
             walk, navigations = _run_script(page, script, dialog_state=capture_dialog_state,
@@ -367,10 +402,43 @@ def trace(url, steps=25, output=None, auth_state=None, timeout=45, script=None, 
         close_page()
 
     judged = [s['expectation'] for s in walk if isinstance(s.get('expectation'), dict)]
+    # 4.1.3 (dato): rutas SPA silenciosas — la URL cambió sin navegación
+    # completa, NADA se anunció y el foco no se movió: el cambio de vista es
+    # invisible para quien no la ve. La primera acción se compara contra el
+    # estado PRE-script (url y foco capturados antes del bucle)
+    _prev = {'url': pre_url, 'focus': pre_focus}
+    silent_routes = []
+    for s in walk:
+        _act = str(s.get('action') or '')
+        # selector del propio paso ('click:#nav'): que el foco quede en el
+        # elemento actuado NO es mover el foco a la vista nueva
+        _own = ':' in _act and s.get('focus') == _act.split(':', 1)[1].split(' ')[0]
+        if (s.get('action_succeeded') is not False
+                and s.get('url') != _prev.get('url')
+                and not s.get('full_nav') and not (s.get('announcements') or [])
+                and (s.get('focus') == _prev.get('focus') or _own)):
+            silent_routes.append(s['step'])
+        _prev = s
+    # 3.3.7 (dato, candidatura a confirmación humana): el MISMO campo
+    # rellenado en dos tramos separados por un envío — pedir dos veces lo
+    # ya dado es entrada redundante
+    _submit_rx = re.compile(r'submit|next|siguiente|enviar|send|continue|continuar', re.I)
+    segments = [set()]
+    for s in walk:
+        act = str(s.get('action') or '')
+        if act.startswith('click') and _submit_rx.search(act):
+            segments.append(set())
+        elif act.startswith('fill:'):
+            segments[-1].add(act.split(':', 1)[1].split(' ')[0])
+    redundant_entries = [{'field': f, 'fills': sum(f in seg for seg in segments)}
+                         for f in sorted({f for seg in segments for f in seg})
+                         if sum(f in seg for seg in segments) >= 2]
     data = {'mode': 'trace', 'url': url,
             'ts': datetime.now(timezone.utc).isoformat(),
             **({'dialog_state_captured': True} if capture_dialog_state else {}),
             'steps': walk,
+            **({'silent_routes': silent_routes} if silent_routes else {}),
+            **({'redundant_entries': redundant_entries} if redundant_entries else {}),
             'summary': {'steps_taken': len(walk),
                         'failed_actions': sum(s.get('action_succeeded') is False for s in walk),
                         'announcements': sum(len(s.get('announcements') or [])

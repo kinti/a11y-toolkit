@@ -2,6 +2,49 @@
 
 ## main — pendiente
 
+- **Nineteen new signals across the static, rendered and journey layers**
+  (coverage of A/AA criteria moves to 49 of 55: audio without transcript
+  lifts 1.2.1 out of the manual-only set). Static: paste blocked on
+  credential fields (3.3.8 — password managers paste, typing from memory
+  is exactly the cognitive test the criterion forbids), literal junk alt
+  text like `null`/`undefined`/`none` (1.1.1 — template artifacts that pass
+  every presence check), `popovertarget` on elements that are not
+  button/input, where declarative invocation does not exist (4.1.2),
+  popovers without an explicit role (4.1.2 — exposed as generic when they
+  open), an invoker command on a submit/reset button, which WHATWG HTML
+  forbids for form owners (4.1.2 — the command is a silent no-op),
+  accessible names made only of icon-font private-use glyphs (4.1.2 —
+  non-empty but meaningless in every reader), `aria-hidden="true"` on
+  html/body (1.3.1 — the whole document leaves the tree), audio players
+  with no track or associated description (1.2.1, honest low: the
+  transcript may live on another page), hidden live regions (4.1.3 —
+  hidden regions announce in no measured reader) and View Transitions
+  with no reduced-motion override (2.3.3, AAA — the API ignores
+  `prefers-reduced-motion` by design). Rendered: transparent caret color
+  on inputs (2.4.7), tables whose semantics CSS strips away — display
+  block on the table or half its cells, the stacked-table responsive
+  pattern (1.3.1, an explicit role re-declaring the semantics exempts),
+  nameless options in a customizable select (4.1.2), invisible Tab stops
+  measured at the moment of focus on the real keyboard walk (2.4.3 —
+  correct skip links reveal themselves on focus, so they are not hit),
+  and the dialog pattern now checks that Escape returns focus to its
+  identifiable launcher (2.4.3, APG contract; only judged when the
+  launcher is declaratively identifiable). Journeys: volatile error
+  messages that vanish when the field loses focus (3.3.1, forms layer),
+  silent SPA route changes (4.1.3, trace data — URL changed, nothing
+  announced, focus untouched), the same field filled twice across a
+  submission (3.3.7, trace data — redundancy candidates for human
+  confirmation), and the trace announcement collector now records
+  `ariaNotify()` calls (the platform announcement API bypasses live
+  regions entirely; without the hook a journey is blind to that channel).
+  Also: WAI-ARIA 1.3 role vocabulary (`sectionheader`/`sectionfooter` no
+  longer unknown) and multi-id `aria-details` reference validation.
+  Findings and scores change only on pages exhibiting these conditions.
+  Does NOT do: full accname computation (embedded control values,
+  tooltips — measured roadmap item), CSS carousel scroll-marker naming
+  (spec and interop still moving), drag-alternative judgment (2.5.7
+  stays with the human oracle).
+
 ## 5.47.0 — 2026-12-07
 
 - **Rendered pass: name computation extended to all elements with an

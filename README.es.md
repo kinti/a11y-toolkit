@@ -311,8 +311,8 @@ de pruebas o en un entorno preparado para recibir esos envíos.
 
 ## 📊 Cobertura y validación
 
-**48 de los 55 criterios A/AA de WCAG 2.2 cuentan con al menos una señal
-automatizada (87 %)** en los modos de comprobación disponibles. Una señal
+**49 de los 55 criterios A/AA de WCAG 2.2 cuentan con al menos una señal
+automatizada (89 %)** en los modos de comprobación disponibles. Una señal
 cubre una condición concreta dentro de un criterio. Cuenta cualquier señal,
 incluso las parciales: un criterio entra en este recuento en cuanto se
 comprueba una de sus condiciones, y eso no dice nada sobre las demás. La

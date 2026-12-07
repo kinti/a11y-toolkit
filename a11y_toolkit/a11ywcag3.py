@@ -89,6 +89,7 @@ _OUTCOMES = {
 # no la que se le parece.
 _CRIT_OUTCOME = {
     '1.1.1': ['2.1.1', '2.1.3'],        # alt texto / alternativas no textuales
+    '1.2.1': ['2.1.4'],                 # transcripciones (solo audio / solo vídeo)
     '1.2.2': ['2.1.5'],
     '1.2.3': ['2.1.6', '2.1.4'],
     '1.2.4': ['2.1.5'],
@@ -113,6 +114,7 @@ _CRIT_OUTCOME = {
     '2.2.1': ['2.9.2'],
     '2.2.2': ['2.6.1'],                 # pausar/parar/ocultar = "No visual motion" (daño físico)
     '2.3.1': ['2.6.1'],                 # sin señal hoy; la vía del daño físico
+    '2.3.3': ['2.6.1'],                 # movimiento reducido = mismo resultado «sin movimiento visual»
     '2.4.1': ['2.7.3', '2.3.3'],        # bloques identificables (Structure) + foco sin bloques repetidos
     '2.4.2': ['2.7.2'],
     '2.4.3': ['2.3.3'],

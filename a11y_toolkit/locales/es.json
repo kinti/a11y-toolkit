@@ -283,7 +283,32 @@
   "select_auto_focus": "{n} select con autofocus ejecutan un script que cambia el contexto en cuanto reciben el foco ({example}). La página carga con el foco ya en el control, así que la navegación, la ventana nueva, el envío o el cambio de foco se dispara sin que el usuario haya hecho nada (3.2.1).",
   "select_auto_focus_rem": "Quita el autofocus del select, o consérvalo y ejecuta el script al activar (un botón Ir) en vez de al recibir el foco.",
   "select_auto_focus_input": "{n} select con autofocus contienen un script que puede cambiar el contexto al cambiar la opción o al pulsar una tecla ({example}). Comprueba el comportamiento y que el usuario recibe un aviso antes de usar el control (3.2.2).",
-  "select_auto_focus_input_rem": "Avisa al usuario antes de que use el control de que cambiar la opción ejecuta la acción, o proporciona un botón Ir explícito."
+  "select_auto_focus_input_rem": "Avisa al usuario antes de que use el control de que cambiar la opción ejecuta la acción, o proporciona un botón Ir explícito.",
+  "icon_font_name": "{n} controles cuyo «nombre» son glifos de icon font (caracteres Unicode de uso privado): el lector anuncia el glifo o nada.",
+  "icon_font_name_rem": "Añade texto humano junto al glifo (o aria-label con palabras) y deja el glifo en un span aria-hidden=\"true\": el nombre debe ser lenguaje, no tipografía.",
+  "popover_target_bad": "{n} popovertarget en elementos que no son button/input: la invocación declarativa no existe ahí y el popover jamás abrirá con ese control.",
+  "popover_target_bad_rem": "Usa un <button popovertarget=\"…\"> real, o abre el popover con JavaScript desde ese elemento.",
+  "popover_no_role": "{n} popover sin rol explícito: al abrirse se expone como «genérico» y el usuario no sabe qué es (diálogo, menú, nota).",
+  "popover_no_role_rem": "Declara el rol que es: role=\"dialog\" aria-label=\"…\" para diálogos, role=\"menu\", role=\"note\"… Un popover sin rol es una caja sin identidad.",
+  "invoker_dead_submit_nota": "button type=\"{t}\" con commandfor: un botón submit/reset con dueño de formulario no puede invocar comandos (el envío manda) y el comando es un no-op silencioso.",
+  "aria_hidden_document": "aria-hidden=\"true\" en <{tag}>: el documento entero desaparece del árbol de accesibilidad. Suele ser un resto de depuración.",
+  "aria_hidden_document_rem": "Quita el aria-hidden del elemento raíz. Para contenido revelable existe aria-hidden=\"until-found\".",
+  "paste_block": "{n} campos de credencial con el pegado bloqueado (onpaste que devuelve false o llama a preventDefault): obligar a teclear la contraseña de memoria es un test de función cognitiva.",
+  "paste_block_rem": "Permite pegar en los campos de contraseña: los gestores de contraseñas pegan, y memorizar es exactamente lo que 3.3.8 prohíbe exigir.",
+  "audio_no_transcript": "{n} <audio> con reproductor visible y sin pista ni descripción asociada (1.2.1): sin transcripción textual, el contenido solo existe para quien oye.",
+  "audio_no_transcript_rem": "Publica una transcripción y asóciala (aria-describedby o un enlace visible junto al reproductor), o añade un <track> con el texto.",
+  "live_region_hidden": "{n} regiones vivas ocultas (aria-live/role con hidden, aria-hidden o display:none): ocultas no anuncian en ningún lector medido; el mensaje será silencio.",
+  "live_region_hidden_rem": "La región viva debe estar en el DOM y visible (aunque estilísticamente discreta) antes de recibir el mensaje: muévela fuera del contenedor oculto.",
+  "view_transitions_motion": "La página usa View Transitions ({where}) sin anular el movimiento para quien pidió reducirlo: la API no respeta prefers-reduced-motion por diseño.",
+  "view_transitions_motion_rem": "Añade la anulación: @media (prefers-reduced-motion: reduce) {{ ::view-transition-group(*) {{ animation: none; }} }} o comprueba matchMedia antes de llamar a startViewTransition.",
+  "caret_hidden": "{n} campos con el caret invisible (caret-color transparente): quien teclea no ve dónde cae lo que escribe. {det}",
+  "caret_hidden_rem": "Devuelve el color del indicador: caret-color con un color real (o quita la regla). El caret es el único feedback de posición al escribir.",
+  "table_display_stripped": "{n} tablas despellejadas por CSS (display block/flex/grid sobre la tabla o sobre la mitad de sus celdas): la semántica de tabla desaparece del árbol de accesibilidad. {det}",
+  "table_display_stripped_rem": "Si apilas la tabla en móvil, re-declara la semántica: role=\"table\" en la tabla y role=\"row\"/\"cell\" (o usa el patrón de definición dl), o elige una maquetación que no mute table/tr/td.",
+  "base_select_unnamed": "{n} opciones sin nombre en un select personalizable (appearance: base-select): la opción es un fantasma en la lista. {det}",
+  "base_select_unnamed_rem": "Toda opción necesita texto (o alt en su imagen): una opción de solo icono no se anuncia al recorrer la lista.",
+  "hidden_tab_stop": "{n} paradas de Tab invisibles (tamaño ~0 u opacidad ~0 al recibir el foco): el foco viaja a donde nadie lo ve. {example}",
+  "hidden_tab_stop_rem": "Si el elemento debe ser enfocable, hazlo visible al menos al recibir foco (:focus con tamaño real); si es decorativo u oculto a propósito, sácalo del orden de tabulación (tabindex=\"-1\" o display:none)."
  },
  "badge": {
   "name": "a11y-toolkit",
@@ -412,7 +437,9 @@
   "state_contrast": "{n} controles con contraste insuficiente en estado :focus/:hover (4.5:1 texto normal, 3:1 texto grande/UI): {det}. Revisar.",
   "state_contrast_rem": "El texto del control también necesita contraste cuando está enfocado o con el puntero encima (1.4.3); los controles DESACTIVADOS están exentos por WCAG. Ajusta los colores de :focus y :hover.",
   "target_small": "{n} controles con área de toque menor de 24×24 px (WCAG 2.2, 2.5.8): {det}.",
-  "target_small_rem": "Da a los controles al menos 24×24 px CSS (mejor 44×44) con padding o min-width/min-height. Excepciones: enlaces inline equivalentes y espaciado suficiente alrededor."
+  "target_small_rem": "Da a los controles al menos 24×24 px CSS (mejor 44×44) con padding o min-width/min-height. Excepciones: enlaces inline equivalentes y espaciado suficiente alrededor.",
+  "error_not_persistent": "{n} mensajes de error que desaparecen al salir del campo (blur): quien vuelve atrás ya no ve qué fallaba. {example}",
+  "error_not_persistent_rem": "El mensaje de error debe persistir mientras el error exista, no solo mientras el campo tiene el foco: no lo borres en el blur."
  },
  "evidence": {
   "manual_remaining": "revisión humana pendiente, agrupada por clase de esfuerzo",
@@ -597,7 +624,9 @@
   "pattern_slider_arrows_dead": "Un slider ignora las flechas: aria-valuenow nunca cambia.",
   "pattern_slider_arrows_dead_rem": "Cambia el valor con ArrowRight/Up y ArrowLeft/Down (Home/End para los límites) y mantiene aria-valuenow sincronizado.",
   "pattern_slider_no_state": "A un slider le falta el trío de valor (aria-valuenow / valuemin / valuemax).",
-  "pattern_slider_no_state_rem": "Expón aria-valuenow, aria-valuemin y aria-valuemax (más aria-valuetext cuando la unidad no sea evidente)."
+  "pattern_slider_no_state_rem": "Expón aria-valuenow, aria-valuemin y aria-valuemax (más aria-valuetext cuando la unidad no sea evidente).",
+  "pattern_dialog_no_focus_return": "Al cerrar el diálogo con Escape el foco no vuelve al control que lo abrió: queda perdido en la página.",
+  "pattern_dialog_no_focus_return_rem": "Devuelve el foco al lanzador al cerrar (launcher.focus() en el handler de cierre): es la única manera de que quien usa teclado no pierda su sitio."
  },
  "pdf": {
   "limits": "Cribado estructural zero-dep: la conformidad PDF/UA completa exige un validador de especificación (veraPDF). Este cribado encuentra lo que hace inútil la validación completa.",

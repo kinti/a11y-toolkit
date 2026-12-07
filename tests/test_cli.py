@@ -186,9 +186,9 @@ from a11y_toolkit.a11ycrit import _C  # noqa: E402
 # 1.4.12 fantasma (listado sin señal) durante semanas.
 _aa = {k for k, v in _C.items() if v[0] in ('A', 'AA')}
 _cubiertos = set(CRIT['es']) & _aa
-assert len(_aa) == 55 and len(_cubiertos) == 51 and len(_aa - _cubiertos) == 4, \
+assert len(_aa) == 55 and len(_cubiertos) == 52 and len(_aa - _cubiertos) == 3, \
     f'partición A/AA: 55={len(_aa)}, cubiertos={len(_cubiertos)}, faltan={sorted(_aa - _cubiertos)}'
-assert len(CRIT['es']) == 52, f'CRIT perdió el bonus AAA 3.2.5: {len(CRIT["es"])}'
+assert len(CRIT['es']) == 54, f'CRIT perdió el bonus AAA (3.2.5 + 2.3.3): {len(CRIT["es"])}'
 
 print('CLI SMOKE OK ✓ (todos los subcomandos, inyección bloqueada, 26 criterios verificados)')
 

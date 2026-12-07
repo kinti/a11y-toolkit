@@ -41,7 +41,17 @@ _ALT_GENERIC = {
     'icon', 'icono', 'logo', 'logotipo', 'spacer', 'banner', 'avatar',
     'drawing', 'dibujo', 'figure', 'figura', 'media', 'button', 'botón',
     'boton', 'link', 'enlace', 'svg', 'png', 'jpg', 'jpeg',
+    # artefactos de plantilla JS: «pasan» el chequeo de presencia de alt y
+    # no describen nada en ningún idioma
+    'null', 'undefined', 'none', 'n/a', 'nan', 'nil', 'string',
 }
+
+# icon_font_name (4.1.2): glifos del Área de Uso Privado Unicode
+# (U+E000–U+F8FF y los planos 15/16). Las icon fonts mapean ahí sus
+# pictogramas: un «nombre» de glifos privados no significa nada para
+# ningún lector (anuncia el glifo, o nada). También vale para alt.
+_PUA_RX = re.compile(
+    r'^[\ue000-\uf8ff\U000F0000-\U000FFFFD\U00100000-\U0010FFFD]+$')
 
 # Campos de formulario que necesitan etiqueta visible o nombre accesible
 _FIELDS = {'text', 'email', 'tel', 'url', 'search', 'password', 'number',
@@ -814,7 +824,7 @@ directory document emphasis feed figure form generic grid gridcell group heading
 input insertion link list listbox listitem log main mark marquee math menu menubar menuitem
 menuitemcheckbox menuitemradio meter navigation none note option paragraph presentation
 progressbar radio radiogroup region row rowgroup rowheader scrollbar search searchbox
-section sectionhead select separator slider spinbutton status strong subscript superscript
+section sectionhead sectionheader sectionfooter select separator slider spinbutton status strong subscript superscript
 switch tab table tablist tabpanel term textbox time timer toolbar tooltip tree treegrid
 searchfield comment suggestion blockquote
 treeitem'''.split())
@@ -916,7 +926,8 @@ _ARIA_TOKENS = {
     'aria-orientation': {'horizontal', 'vertical', 'undefined'},
     'aria-relevant': {'additions', 'removals', 'text', 'all'},   # lista: se valida token a token
 }
-_ARIA_IDREFS = {'aria-labelledby', 'aria-describedby', 'aria-controls', 'aria-errormessage'}
+_ARIA_IDREFS = {'aria-labelledby', 'aria-describedby', 'aria-controls',
+                'aria-errormessage', 'aria-details'}
 # atributos cuyo tipo tristate aún incluye 'undefined' en ARIA (casos 6a7281)
 _ARIA_BOOL_UNDEFINED = {'aria-expanded', 'aria-selected', 'aria-grabbed'}
 
@@ -1477,6 +1488,7 @@ def _orientation_css_locks(css, root_attrs):
 CRIT = {
     'es': {
         '1.1.1': '1.1.1 Contenido no textual',
+        '1.2.1': '1.2.1 Solo audio y solo vídeo (pregrabado)',
         '1.2.2': '1.2.2 Subtítulos (pregrabado)',
         '1.3.1': '1.3.1 Información y relaciones',
         '1.4.4': '1.4.4 Cambio de tamaño del texto',
@@ -1531,9 +1543,11 @@ CRIT = {
         '1.4.10': '1.4.10 Reflujo',
         '2.1.2': '2.1.2 Sin trampa de teclado',
         '2.4.11': '2.4.11 Foco no ocultado (mínimo)',
+        '2.3.3': '2.3.3 Animación de interacciones',
     },
     'en': {
         '1.1.1': '1.1.1 Non-text Content',
+        '1.2.1': '1.2.1 Audio-only and Video-only (Prerecorded)',
         '1.2.2': '1.2.2 Captions (Prerecorded)',
         '1.3.1': '1.3.1 Info and Relationships',
         '1.4.4': '1.4.4 Resize Text',
@@ -1586,6 +1600,7 @@ CRIT = {
         '1.4.10': '1.4.10 Reflow',
         '2.1.2': '2.1.2 No Keyboard Trap',
         '2.4.11': '2.4.11 Focus Not Obscured (Minimum)',
+        '2.3.3': '2.3.3 Animation from Interactions',
     },
 }
 
@@ -2225,8 +2240,20 @@ class _Auditor(HTMLParser):
         self._ctx_of_id = {}            # id → contexto de sus hijos (raíz sombra en script)
         self.invoker_bad = []           # 4.1.2: commandfor sin destino o tipo erróneo
         self.aria_level_gt6 = []        # 1.3.1: aria-level>6 (los lectores lo degradan)
-        self._invokers = []             # (idref, command) pendientes de validar
+        self._invokers = []             # (idref, command, type, dueño_de_form)
         self._id_tag = {}               # id → (tag, popover?) para validar invokers
+        self._form_depth = 0            # form abierto (invokers submit/reset)
+        self.icon_fonts = []            # 4.1.2: nombre solo glifos de uso privado
+        self.popover_targets_bad = []   # 4.1.2: popovertarget fuera de button/input
+        self.popovers_no_role = []      # 4.1.2: popover sin rol explícito
+        self.paste_blocks = []          # 3.3.8: onpaste que bloquea credenciales
+        self.paste_block_elems = []
+        self.live_hidden = []           # 4.1.3: región viva oculta
+        self.live_hidden_elems = []
+        self.audio_no_tr = []         # 1.2.1: <audio controls> sin pista/desc
+        self.audio_no_tr_elems = []
+        self.aria_hidden_doc = ''       # 1.3.1: aria-hidden=true en html/body
+        self._audio_stack = []          # [attrs, track?] por <audio controls>
         self._p_bullets = None           # contador de viñetas del <p> abierto
         self._p_brs = 0
         self.links = {}         # nombre normalizado → set de hrefs
@@ -2340,6 +2367,16 @@ class _Auditor(HTMLParser):
         if not c.get('unnamed_ok'):
             self.controls_raw.append((c.get('kind') or tag, a, text, c.get('img_attrs', []),
                                       c.get('hidden', False)))
+        # 4.1.2: icon fonts — el nombre son glifos de uso privado Unicode:
+        # no vacío pero sin significado en ningún lector. aria-label manda
+        # (precedencia accname): PUA ahí también es veneno; con
+        # aria-labelledby el nombre se resuelve POST-parse y no se juzga aquí
+        if not c.get('hidden') and len(self.icon_fonts) < 6:
+            _al_if = (a.get('aria-label') or '').strip()
+            _lb_if = (a.get('aria-labelledby') or '').strip()
+            _cand_if = _al_if if _al_if else ('' if _lb_if else (text or '').strip())
+            if _cand_if and _PUA_RX.fullmatch(_cand_if):
+                self.icon_fonts.append(a)
         # 2.5.3 label in name — el VEREDICTO se decide POST-parse (los ids de
         # aria-labelledby pueden declararse después del control). Aquí solo se
         # registra lo crudo; el algoritmo vive abajo, sobre el nombre EFECTIVO
@@ -2861,6 +2898,8 @@ class _Auditor(HTMLParser):
                     self._video_caps_stack[-1][2] = True
                 elif kind in ('captions', 'subtitles'):
                     self._video_caps_stack[-1][1] = True
+            if self._audio_stack:
+                self._audio_stack[-1][1] = True
         elif tag in ('video', 'audio'):
             if tag == 'video' and 'muted' not in a:
                 # muted = el hero de fondo sin pista audible: 1.2.2/1.2.3
@@ -2868,6 +2907,10 @@ class _Auditor(HTMLParser):
                 self.videos += 1
                 self._in_video = True
                 self._video_caps_stack.append([a, False, False])
+            # 1.2.1: audio con reproductor visible — necesita pista asociada
+            # o descripción (transcripción). La decisión es del endtag.
+            if tag == 'audio' and 'controls' in a:
+                self._audio_stack.append([a, False])
             # 1.4.2 aplica a audio QUE SUENA sin control: muted = nada audible;
             # controls = el usuario puede pararlo — ambos pasan (el hero-video
             # muted de toda landing no es un fallo de Audio Control)
@@ -2986,6 +3029,7 @@ class _Auditor(HTMLParser):
             self.focus_blur_elems.append(a)
         # forms: placeholder-only, required sin indicio, financial
         if tag == 'form':
+            self._form_depth += 1
             self._financial_form = False
             self._confirm_form = False
             self._form_captchas = []
@@ -3043,8 +3087,51 @@ class _Auditor(HTMLParser):
             if not a.get('onclick') and tag not in ('input', 'button'):
                 self.drag_handlers.append(f'{tag}[draggable]')
         if a.get('aria-live') or (a.get('role') or '').lower() in ('status', 'alert', 'log'):
+            # 4.1.3: región viva OCULTA. Oculta no anuncia en ninguna
+            # combinación AT medida por las matrices públicas de soporte; si
+            # recibe contenido antes de mostrarse, el cambio es silencio.
+            # aria-live="off" es el autor diciendo «no anuncies esto».
+            if not self._in_template and _hidden \
+                    and (a.get('aria-live') or '').strip().lower() != 'off' \
+                    and len(self.live_hidden) < 6:
+                _lr = (a.get('role') or 'aria-live=' + (a.get('aria-live') or '').strip())
+                self.live_hidden.append(tag + '[' + _lr + ']')
+                self.live_hidden_elems.append(a)
             if not self._in_template:
                 self.status_regions += 1
+        # 1.3.1: aria-hidden="true" en el documento entero — la página
+        # desaparece del árbol de accesibilidad (resto de depuración casi
+        # siempre). "until-found" es legal: contenido revelable.
+        if tag in ('html', 'body') and (a.get('aria-hidden') or '').strip() == 'true':
+            self.aria_hidden_doc = tag
+        # 4.1.2: popovertarget solo actúa en button/input; en cualquier otro
+        # elemento la invocación declarativa jamás dispara. Con onclick el
+        # autor puede abrir el popover por JS: fuera.
+        if 'popovertarget' in a and tag not in ('button', 'input') \
+                and not a.get('onclick') and not self._in_template \
+                and len(self.popover_targets_bad) < 6:
+            self.popover_targets_bad.append(a)
+        # 4.1.2: popover sin rol explícito se expone como generic al abrirse
+        # (HTML-AAM): el usuario no sabe qué es. dialog popover es nativo.
+        if 'popover' in a and tag not in ('dialog', 'select') \
+                and not (a.get('role') or '').strip() \
+                and not self._in_template and len(self.popovers_no_role) < 6:
+            self.popovers_no_role.append(a)
+        # 3.3.8: bloquear PEGAR en un campo de credencial obliga a escribir
+        # la contraseña de memoria (test de función cognitiva); los gestores
+        # pegan. Solo credenciales: el bloqueo en editores rich-text suele
+        # ser sanitización, no un test.
+        if tag in ('input', 'textarea') and a.get('onpaste') \
+                and not self._in_template:
+            _op = a['onpaste'].lower()
+            _cred = 'password' in (
+                (a.get('type') or '') + ' ' + (a.get('autocomplete') or '')
+                + ' ' + (a.get('name') or '') + ' ' + (a.get('id') or '')
+                + ' ' + (a.get('autocomplete') or '')).lower()
+            if _cred and ('return false' in _op or 'preventdefault' in _op) \
+                    and len(self.paste_blocks) < 6:
+                self.paste_blocks.append(f'{tag}[{a.get("type", "")} onpaste]')
+                self.paste_block_elems.append(a)
         # v3.12: 2.5.4 motion actuation handlers
         for _ma in ('ondeviceorientation', 'ondevicemotion'):
             if a.get(_ma):
@@ -3350,8 +3437,16 @@ class _Auditor(HTMLParser):
         # popover). Se valida POST-parse (el destino puede venir después)
         if tag == 'button' and a.get('commandfor'):
             if len(self._invokers) < 8:
+                # WHATWG 2025: un botón submit/reset con dueño de form NO
+                # puede invocar comandos (el submit manda). Sin type dentro
+                # de un form es submit implícito (HTML).
+                _bt = (a.get('type') or '').strip().lower()
+                _owner = self._form_depth > 0 or bool(a.get('form'))
+                if not _bt and _owner:
+                    _bt = 'submit'
                 self._invokers.append(((a.get('commandfor') or '').strip(),
-                                        (a.get('command') or '').strip().lower()))
+                                        (a.get('command') or '').strip().lower(),
+                                        _bt, _owner))
         # ── patrones de estructura y de estado ──
         if not self._in_template:
             # <a> SIN href con vida de control (2.1.1): tabindex>=0,
@@ -3530,6 +3625,7 @@ class _Auditor(HTMLParser):
         elif tag == 'fieldset':
             self._fieldset_depth = max(0, self._fieldset_depth - 1)
         elif tag == 'form':
+            self._form_depth = max(0, self._form_depth - 1)
             if self._financial_form and not self._confirm_form:
                 self.financial_no_confirm += 1
             # 3.3.8 Accessible Authentication: SOLO en proceso de autenticación
@@ -3565,6 +3661,17 @@ class _Auditor(HTMLParser):
                     self.videos_no_caps_elems.append(_vattrs)
                 if not _vdesc:
                     self.videos_no_desc_elems.append(_vattrs)
+        elif tag == 'audio':
+            # 1.2.1: sin pista y sin descripción asociada, el audio con
+            # reproductor visible queda como candidato a «sin transcripción»
+            # (severity low: la transcripción puede existir en otra página)
+            if self._audio_stack:
+                _aattrs, _atr = self._audio_stack.pop()
+                if not _atr and not (_aattrs.get('aria-describedby') or '').strip() \
+                        and len(self.audio_no_tr) < 6:
+                    self.audio_no_tr.append('audio[src=%s]' % (
+                        _aattrs.get('src') or '')[:40])
+                    self.audio_no_tr_elems.append(_aattrs)
         elif self._heading_level and tag == getattr(self, '_heading_tag', None):
             # el veredicto de nombre vacío es POST-parse (labelledby resuelto,
             # aria-label tras strip, nombres de imgs internas)
@@ -4466,6 +4573,21 @@ def audit_html(html_text, url='(html)', lang='en', standard=None, target=None):
         add('high', '4.1.2', 'aria_hidden_focusable',
             n=len(p.aria_hidden_focusable), tag=p.aria_hidden_focusable[0],
             paths=p._finding_paths(p.aria_hidden_focusable_elems))
+    if p.aria_hidden_doc:
+        # 1.3.1: el documento entero fuera del árbol de accesibilidad
+        add('high', '1.3.1', 'aria_hidden_document', tag=p.aria_hidden_doc)
+    if p.icon_fonts:
+        _p_ifont = p._finding_paths(p.icon_fonts)
+        add_ej('medium', '4.1.2', 'icon_font_name', _p_ifont,
+               n=len(p.icon_fonts), paths=_p_ifont)
+    if p.popover_targets_bad:
+        _p_pop = p._finding_paths(p.popover_targets_bad)
+        add_ej('low', '4.1.2', 'popover_target_bad', _p_pop,
+               n=len(p.popover_targets_bad), paths=_p_pop)
+    if p.popovers_no_role:
+        _p_pnor = p._finding_paths(p.popovers_no_role)
+        add_ej('low', '4.1.2', 'popover_no_role', _p_pnor,
+               n=len(p.popovers_no_role), paths=_p_pnor)
     if p.fields_no_label:
         add_ej('high', '3.3.2', 'field_label',
                [f'{t} name={n or "(no name)"}' for t, n, _i in p.fields_no_label],
@@ -4643,9 +4765,16 @@ def audit_html(html_text, url='(html)', lang='en', standard=None, target=None):
                n=len(p.aria_level_gt6), example=', '.join(p.aria_level_gt6[:4]))
     # invokers: validación POST-parse contra el registro de ids (el destino
     # puede declararse después del botón)
-    for _ref, _cmd in p._invokers:
+    for _ref, _cmd, _bt, _owner in p._invokers:
         _dst = p._id_tag.get(_ref)
-        if _dst is None:
+        if _owner and _bt in ('submit', 'reset'):
+            # WHATWG (feb-2025): un submit/reset con dueño de form JAMÁS
+            # invoca: manda el submit. Aunque el destino exista y case, el
+            # command es un no-op silencioso para el usuario
+            if _dst is not None and len(p.invoker_bad) < 8:
+                p.invoker_bad.append(
+                    _t(lang, 'invoker_dead_submit_nota').format(t=_bt))
+        elif _dst is None:
             if len(p.invoker_bad) < 8:
                 p.invoker_bad.append(_t(lang, 'invoker_no_target_nota').format(ref=_ref[:20]))
         elif _cmd in ('show-modal', 'close') and _dst[0] != 'dialog':
@@ -4884,6 +5013,25 @@ def audit_html(html_text, url='(html)', lang='en', standard=None, target=None):
     dynamic = bool(p.stray_clicks or p.char_shortcuts or p.drag_handlers)
     if dynamic and p.status_regions == 0:
         add('low', '4.1.3', 'no_status_regions')
+    if p.live_hidden:
+        _p_lh = p._finding_paths(p.live_hidden_elems)
+        add_ej('low', '4.1.3', 'live_region_hidden', p.live_hidden,
+               n=len(p.live_hidden), paths=_p_lh)
+    if p.paste_blocks:
+        add_ej('medium', '3.3.8', 'paste_block', p.paste_blocks,
+               n=len(p.paste_blocks), paths=p._finding_paths(p.paste_block_elems))
+    if p.audio_no_tr:
+        add_ej('low', '1.2.1', 'audio_no_transcript', p.audio_no_tr,
+               n=len(p.audio_no_tr), paths=p._finding_paths(p.audio_no_tr_elems))
+    # 2.3.3 (AAA): View Transitions sin anulación de movimiento. La API no
+    # respeta prefers-reduced-motion por diseño: el override lo pone el CSS
+    # (o el JS) de la página; sin él, cada navegación anima al que pidió calma
+    _vt_css = 'view-transition-name' in p._styles_text or '::view-transition' in p._styles_text
+    _vt_js = 'startViewTransition' in p._scripts_text
+    _vt_guard = 'prefers-reduced-motion' in (p._styles_text + ' ' + p._scripts_text)
+    if (_vt_css or _vt_js) and not _vt_guard:
+        add('low', '2.3.3', 'view_transitions_motion',
+            where=('CSS' if _vt_css else 'script'))
     if p.images_of_text:
         _ej_img = [_t(lang, 'images_of_text_ej_nota').format(n=k) for k in p.images_of_text]
         add_ej('low', '1.4.5', 'images_of_text', _ej_img,

@@ -79,6 +79,7 @@ print('5. gained reportado sin bloquear; el gate es pérdida/fork ✓')
 import inspect  # noqa: E402
 from a11y_toolkit import a11ytrace  # noqa: E402
 from a11y_toolkit.a11ytrace import _DRAIN, _COLLECTOR, _run_script  # noqa: E402
+_CONTEXT_ALIVE = '() => !!window.__a11yTraceDrain'  # sonda de contexto del script runner
 
 # (a) la expresión de drenaje lleva la guardia `? :` y es una cadena estática
 assert 'window.__a11yTraceDrain ?' in _DRAIN and ': []' in _DRAIN
@@ -115,6 +116,8 @@ class _FakeTracePage:
             raise RuntimeError('TypeError: __a11yTraceDrain is not a function')
         if expr == FOCUS_KEY_JS:
             return 'button:pay'
+        if expr == _CONTEXT_ALIVE:
+            return self.collector   # sin navegación real el contexto vive
         raise AssertionError('evaluate inesperado: %r' % expr[:60])
 
     def wait_for_timeout(self, ms):
