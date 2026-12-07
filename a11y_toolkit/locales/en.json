@@ -316,7 +316,11 @@
   "css_content_no_alt": "{n} CSS-generated contents without an alternative: a url() image without the / \"alt\" syntax or a symbol without / \"\" that only exists for those who see. {det}",
   "css_content_no_alt_rem": "Add the alternative: content: url(x.png) / \"Description\" for images and content: \"\\2192\" / \"\" for decoration. Without it the content does not exist for a reader.",
   "letter_split_text": "{n} words split per letter inside an element (one-character spans): breaks word-by-word reading, translation and label-name matching. {det}",
-  "letter_split_text_rem": "Write the whole word and decorate it with CSS (letter-spacing, per-letter animation via aria-hidden plus the real text): the tree needs words, not loose letters."
+  "letter_split_text_rem": "Write the whole word and decorate it with CSS (letter-spacing, per-letter animation via aria-hidden plus the real text): the tree needs words, not loose letters.",
+  "table_complex_no_assoc": "{n} multi-dimensional tables (headers in 2+ rows) with no scope or headers anywhere: the reader cannot resolve which row and column each cell crosses. {det}",
+  "table_complex_no_assoc_rem": "Add the association: scope=\"col\"/\"scope=\"row\" on the bordering th cells (or headers/id on irregular tables, H63): it is what lets people hear \"10:00, Mon\" instead of soup.",
+  "line_clamp_truncation": "{n} blocks where line-clamp cuts REAL content (text overflowing and hidden with no way out). {det}",
+  "line_clamp_truncation_rem": "If the text is essential, remove the clamp or provide a way out (a \"read more\" link revealing the full text, or title / aria-describedby carrying the full content)."
  },
  "badge": {
   "name": "a11y-toolkit",
