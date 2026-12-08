@@ -1,6 +1,6 @@
 # Changelog
 
-## main — pendiente
+## 5.52.0 — 2026-12-08
 
 - **The five rendered false positives on the ACT suite are gone, measured
   on the same 96 cases.** Focus obscured (2.4.11) requires full coverage
