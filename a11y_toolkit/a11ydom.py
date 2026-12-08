@@ -378,15 +378,55 @@ _JS_NAMEOF = r'''
   const generatedText = (el, pseudo) => {
     const style = getComputedStyle(el, pseudo);
     if (style.display === 'none' || style.visibility !== 'visible') return '';
-    // Solo texto literal que CSSOM ya resolvió. Contadores, imágenes y
-    // cadenas CSS escapadas necesitan su propia resolución.
-    const literal = /^"([^"\\]*)"$/.exec(style.content.trim());
-    return literal ? literal[1].trim() : '';
+    // Texto que CSSOM ya resolvió: cadenas literales y la sintaxis de texto
+    // alternativo content: " x " / " alt " (CSSOM la serializa entera y con
+    // attr() ya sustituido). Contadores e imágenes quedan fuera: su valor
+    // numérico exige otra resolución (segunda tanda, guiada por impacto).
+    const raw = style.content.trim();
+    const cut = raw.lastIndexOf(' / ');
+    // url() NO es texto (su argumento serializa entre comillas y no debe
+    // colarse como literal); counters y attr() sin resolver quedan fuera solos
+    const source = (cut >= 0 ? raw.slice(cut + 3) : raw).replace(/url\([^)]*\)/gi, '');
+    const parts = [];
+    const re = /"((?:[^"\\]|\\.)*)"/g;
+    let m;
+    while ((m = re.exec(source))) parts.push(m[1]);
+    // sin trim: los espacios del nombre los trae la propia cadena CSS
+    // ('" alt-before "') y el colapso final los normaliza
+    return parts.join('');
   };
   const embeddedControl = 'input, select, textarea, [role~="textbox" i], '
     + '[role~="searchbox" i], [role~="combobox" i], [role~="listbox" i], '
     + '[role~="slider" i], [role~="spinbutton" i], [role~="scrollbar" i]';
   const roleOf = el => (el.getAttribute('role') || '').trim().toLowerCase().split(/\s+/)[0];
+  // aria-owns reubica: el elemento poseído deja de aportar al nombre del padre
+  // ORIGINAL. Mapa id→propietario por raíz (un dueño aria-hidden no reubica)
+  const __ownedCache = new WeakMap();
+  const ownedElsewhere = (c, owner) => {
+    const root = c.getRootNode();
+    if (!__ownedCache.has(root)) {
+      const map = new Map();
+      for (const o of root.querySelectorAll('[aria-owns]')) {
+        if (o.closest('[aria-hidden="true"]')) continue;
+        for (const id of (o.getAttribute('aria-owns') || '').trim().split(/\s+/)) {
+          if (id) map.set(id, o);
+        }
+      }
+      __ownedCache.set(root, map);
+    }
+    const holder = __ownedCache.get(root).get(c.id);
+    return !!holder && holder !== owner && !owner.contains(holder);
+  };
+  // oculto para TODOS (hidden propio o heredado, display:none, visibility):
+  // un poseído así no alimenta el nombre (aria-owns.html, corpus WPT)
+  const hiddenFromAll = el => {
+    for (let a = el; a && a.nodeType === 1; a = a.parentElement) {
+      if (a.hasAttribute('hidden')) return true;
+      const s = getComputedStyle(a);
+      if (s.display === 'none' || s.visibility === 'hidden') return true;
+    }
+    return false;
+  };
   const embeddedValue = el => {
     const role = roleOf(el);
     if (el.tagName === 'INPUT' && ['password', 'hidden', 'file'].includes(el.type)) return '';
@@ -412,13 +452,15 @@ _JS_NAMEOF = r'''
     }
     return null;
   };
-  const textOf = (el, owner = el, referenced = false) => {
+  const textOf = (el, owner = el, referenced = false, seen = null) => {
     // accname (name-from-content): un descendiente aria-hidden="true" NO
     // aporta — el «×» decorativo no nombra a un botón. La RAÍZ sí se lee
     // entera aunque esté oculta: es lo REFERENCIADO por aria-labelledby/label,
     // que accname incluye. El texto sr-only (CSS, no aria-hidden) sigue siendo
-    // nombre. Con un descendiente oculto innerText no sirve (lo pinta): se lee
-    // del árbol.
+    // nombre. innerText SOLO se usa en hojas de texto: medido en el corpus
+    // WPT, en botones pega spans ('onetwothree'), en un host con shadow pierde
+    // el texto claro y con visibility parcial devuelve solo lo visible
+    // ('barbaz'); el árbol decide el espaciado.
     if (referenced) {
       const value = el === owner ? null : embeddedValue(el);
       if (value !== null) return value;
@@ -427,8 +469,10 @@ _JS_NAMEOF = r'''
     }
     const source = el.shadowRoot || el;
     const before = generatedText(el, '::before'), after = generatedText(el, '::after');
-    const withGenerated = text => [before, text, after].filter(Boolean).join(' ');
-    if (source === el && !el.querySelector(hiddenKid + ', img, ' + embeddedControl)) {
+    // pegado literal: el espacio del nombre lo pone el contenido CSS real
+    // (' before ' lo trae); el join no AÑADE separaciones que Chromium no pone
+    const withGenerated = text => [before, text, after].filter(Boolean).join('');
+    if (source === el && !el.children.length) {
       const painted = (el.innerText || '').trim();
       if (painted) return withGenerated(painted);
     }
@@ -446,11 +490,46 @@ _JS_NAMEOF = r'''
       if (c.nodeType === 3) { parts.push(c.nodeValue); continue; }
       if (c.nodeType !== 1 || c === owner) continue;
       if (['SCRIPT', 'STYLE', 'NOSCRIPT', 'TEMPLATE'].includes(c.tagName)) continue;
-      if (!includeHidden && hidden(c)) continue;
+      if (!includeHidden && hidden(c)) {
+        // visibility:hidden oculta el NODO, no el subárbol: los hijos con
+        // visibility:visible siguen aportando (WPT hidden_not_referenced);
+        // display:none y aria-hidden sí esconden todo el subárbol
+        const cs = getComputedStyle(c);
+        if (cs.visibility === 'hidden' || cs.visibility === 'collapse') {
+          for (let i = c.childNodes.length - 1; i >= 0; i--) {
+            if (c.childNodes[i].nodeType === 1) queue.push(c.childNodes[i]);
+          }
+        }
+        continue;
+      }
+      // lo ya consumido por una referencia de esta recursión no se repite
+      // (accname: la imagen del primer enlace no vuelve a nombrar al segundo)
+      if (seen && seen.has(c)) continue;
+      // el descendiente reubicado por un aria-owns AJENO ya no está aquí
+      if (c.id && ownedElsewhere(c, owner)) continue;
+      // el control embebido aporta su VALOR (accname 2F: el input number del
+      // checkbox label manda sobre su propio aria-label, corpus WPT)
       const value = embeddedValue(c);
       if (value !== null) {
         if (value) parts.push(' ', value, ' ');
         continue;
+      }
+      // un descendiente con nombre de autor aporta SU nombre, no su contenido
+      // crudo (accname: el enlace con aria-label dentro del heading). El SLOT
+      // no: su texto asignado (o por defecto) gana a su aria-label (WPT slot)
+      if (c !== owner && c.tagName !== 'SLOT') {
+        const own = (c.getAttribute('aria-label') || '').trim()
+          || (c.getAttribute('aria-labelledby') || '').trim();
+        if (own) {
+          const cn = nameOf(c, true, seen);
+          if (cn) { parts.push(' ', cn, ' '); continue; }
+        }
+      }
+      // controles embebidos sin valor (checkbox/radio con <label for>, input
+      // submit con value): su nombre accesible es la contribución
+      if (['INPUT', 'SELECT', 'TEXTAREA'].includes(c.tagName) || (c.labels && c.labels.length)) {
+        const cn = nameOf(c, true, seen);
+        if (cn) { parts.push(' ', cn, ' '); continue; }
       }
       if (c.tagName === 'IMG') {
         // el nombre de la imagen se resuelve por SUS fuentes de autor en
@@ -469,7 +548,8 @@ _JS_NAMEOF = r'''
         }
         const ial = (c.getAttribute('aria-label') || '').trim();
         if (ial) { parts.push(' ', ial, ' '); continue; }
-        if (c.alt) { parts.push(' ', c.alt, ' '); continue; }
+        const ialt = c.getAttribute('alt');
+        if (ialt !== null) { if (ialt.trim()) parts.push(' ', ialt, ' '); continue; }
         const itt = (c.getAttribute('title') || '').trim();
         if (itt) { parts.push(' ', itt, ' '); }
         // sin nada: una imagen sin nombre no contribuye (alt="" decorativa)
@@ -486,11 +566,15 @@ _JS_NAMEOF = r'''
     if (referenced && !parts.join('').trim() && el.tagName === 'IMG') return el.alt || '';
     return withGenerated(parts.join('').replace(/\s+/g, ' ').trim());
   };
-  const nameOf = (el, noPlaceholder) => {
+  const nameOf = (el, noPlaceholder, seen = new Set()) => {
     let n = '';
+    let imgAltCloses = false;
     // 1. aria-labelledby: a whitespace-SEPARATED id list — resolve each id
     //    within the root (shadow roots carry getElementById too), join the
-    //    name texts in ORDER, skip missing ids (accname step 2B)
+    //    name texts in ORDER, skip missing ids (accname step 2B). Una
+    //    referencia que ES un control aporta SU nombre accesible (label for,
+    //    aria-label: comp_embedded_control del corpus WPT), y cada referencia
+    //    queda marcada en seen: la recursión no la repite.
     if (el.getAttribute('aria-labelledby')) {
       const root = el.getRootNode();
       const byId = id => (root.getElementById ? root.getElementById(id)
@@ -498,14 +582,24 @@ _JS_NAMEOF = r'''
       const parts = [];
       for (const id of el.getAttribute('aria-labelledby').trim().split(/\s+/)) {
         const ref = byId(id);
-        if (ref) parts.push(textOf(ref, el, true));
+        if (!ref) continue;
+        // autoreferencia: aporta el propio nombre de autor sin labelledby
+        // (comp_labelledby: «self label + first heading»); ciclo: no re-entrar
+        if (ref === el) { parts.push(textOf(ref, el, true, seen)); continue; }
+        if (seen.has(ref)) continue;
+        seen.add(ref);
+        const refNamed = ref.matches('input, select, textarea')
+          || (ref.getAttribute('aria-label') || '').trim()
+          || (ref.getAttribute('aria-labelledby') || '').trim()
+          || (ref.labels && [...ref.labels].length);
+        parts.push(refNamed ? nameOf(ref, true, seen) : textOf(ref, el, true, seen));
       }
-      n = parts.join(' ').trim();
+      n = parts.filter(p => p && p.trim()).join(' ').trim();
     }
     // 2. aria-label
     if (!n) n = (el.getAttribute('aria-label') || '').trim();
     // 3. implicit <label>
-    if (!n && el.labels) n = [...el.labels].map(label => textOf(label, el, true)).filter(Boolean).join(' ');
+    if (!n && el.labels) n = [...el.labels].map(label => textOf(label, el, true, seen)).filter(Boolean).join(' ');
     // 4. content: input value/image alt, element text, descendant img alt
     if (!n && el.tagName === 'INPUT' && ['submit', 'button', 'reset'].includes(el.type)) n = el.value || '';
     if (!n && el.tagName === 'INPUT' && el.type === 'image') n = el.alt || '';
@@ -516,23 +610,42 @@ _JS_NAMEOF = r'''
                || ['button', 'link', 'heading', 'tab', 'menuitem', 'menuitemcheckbox',
                    'menuitemradio', 'checkbox', 'radio', 'switch', 'treeitem', 'option',
                    'cell', 'columnheader', 'gridcell', 'rowheader'].includes(roleOf(el)))) {
-      n = textOf(el);
+      n = textOf(el, el, false, seen);
       // accname: a descendant image's alt contributes to the link's name
       // (bajo aria-hidden no: mismo name-from-content que el texto)
       if (!n) {
         const im = [...el.querySelectorAll('img[alt]')].find(i => !i.closest('[aria-hidden="true" i]'));
         if (im) n = (im.getAttribute('alt') || '').trim();
       }
-      // aria-owns: los elementos poseídos son hijos en el árbol (AOM), su
-      // texto alimenta el name-from-content del poseedor (interop: caso
-      // «A button using aria-owns to specify its label»)
-      if (!n && el.getAttribute('aria-owns')) {
-        const oroot = el.getRootNode();
-        const owned = el.getAttribute('aria-owns').trim().split(/\s+/)
-          .map(id => oroot.getElementById ? oroot.getElementById(id) : oroot.querySelector('#' + CSS.escape(id)))
-          .filter(Boolean);
-        if (owned.length) n = owned.map(ref => textOf(ref, el, true)).join(' ').trim();
-      }
+    }
+    // aria-owns: los elementos poseídos son hijos en el árbol (AOM) y se
+    // CONCATENAN al contenido aunque este no esté vacío (interop: «A link
+    // using aria-owns to concatenate extra text»); se ignora si el poseedor
+    // está bajo aria-hidden o si el poseído está oculto para todos
+    if (el.getAttribute('aria-owns') && !el.closest('[aria-hidden="true"]')) {
+      const oroot = el.getRootNode();
+      const ownedTxt = el.getAttribute('aria-owns').trim().split(/\s+/)
+        .map(id => oroot.getElementById ? oroot.getElementById(id) : oroot.querySelector('#' + CSS.escape(id)))
+        .filter(ref => ref && (!el.contains(ref) || ref.closest('[aria-hidden="true"]'))
+                && !ref.matches('[aria-hidden="true"]') && !hiddenFromAll(ref))
+        .map(ref => textOf(ref, el, true, seen));
+      const extra = ownedTxt.filter(Boolean).join(' ').trim();
+      if (extra) n = n ? n + ' ' + extra : extra;
+    }
+    // contenedores con nombre nativo: fieldset>legend, table>caption y el
+    // <title> de cualquier elemento SVG o de sus hijos (comp_host_language:
+    // circle>title[role=none] sigue nombrando al círculo)
+    if (!n && el.tagName === 'FIELDSET') {
+      const lg = el.querySelector(':scope > legend');
+      if (lg) n = textOf(lg, el, true, seen);
+    }
+    if (!n && el.tagName === 'TABLE') {
+      const cp = el.querySelector(':scope > caption');
+      if (cp) n = textOf(cp, el, true, seen);
+    }
+    if (!n && (el.tagName.toLowerCase() === 'svg' || el.ownerSVGElement)) {
+      const st = el.querySelector('title');
+      if (st) n = (st.textContent || '').trim();
     }
     // 5. contenido CSS generado (::before/::after con texto): los cuatro
     //    motores lo exponen en el nombre (interop-accessibility); sin este
@@ -540,9 +653,14 @@ _JS_NAMEOF = r'''
     //    «objetivo pequeño» — falso positivo medido (6-dic). Solo texto
     //    resuelto entre comillas: counters y url() no se inventan.
     if (!n) n = [generatedText(el, '::before'), generatedText(el, '::after')].filter(Boolean).join(' ');
-    if (!n && el.tagName === 'IMG') n = el.getAttribute('alt') || '';
+    if (!n && el.tagName === 'IMG') {
+      // alt presente (aunque VACÍO) cierra la cadena: una img decorativa no
+      // cae a title (comp_tooltip del corpus WPT)
+      const altAttr = el.getAttribute('alt');
+      if (altAttr !== null) { n = altAttr.trim(); imgAltCloses = true; }
+    }
     // 5. title — the LAST resort in the accname order
-    if (!n) n = (el.getAttribute('title') || '').trim();
+    if (!n && !imgAltCloses) n = (el.getAttribute('title') || '').trim();
     // 6. placeholder para inputs de texto (último recurso): Chromium lo
     // expone como nombre de reserva en el árbol; el cuarto caso conforme
     // del corpus ACT (revisión externa 8-dic). El hallazgo field_label
@@ -859,6 +977,15 @@ _JS = r'''(maxEj) => {
     const s = getComputedStyle(el);
     return s.display === 'none' || s.visibility === 'hidden'
            || parseFloat(s.opacity || '1') <= 0.05;
+  };
+  // oculto por estilo SIN mirar la caja: display:contents y los controles sin
+  // dimensiones no tienen rect pero SÍ nombre en el árbol (WPT display_contents,
+  // 13 omisiones del diagnóstico). Para NOMBRAR y acusar «sin nombre» vale
+  // esto; las señales geométricas siguen midiendo con vis()
+  const paintedHidden = el => {
+    const s = getComputedStyle(el);
+    return s.display === 'none' || s.visibility === 'hidden' || s.visibility === 'collapse'
+      || parseFloat(s.opacity || '1') <= 0.05;
   };
   // el contenido de un <details> cerrado no está renderizado (se mide al
   // abrir); el <summary> de ese details SÍ lo está
@@ -1367,7 +1494,11 @@ _JS = r'''(maxEj) => {
     if (!words.length || (words.length === 1 && /^\p{L}{1,2}$/u.test(words[0]))) continue;
     const name = nameOf(el);
     const nameWords = labelWords(name);
-    if (!nameWords.length || (' ' + nameWords.join(' ') + ' ').includes(' ' + words.join(' ') + ' ')) continue;
+    // 2.5.3 pide CONTENCIÓN de texto: con la pegada literal de los
+    // pseudo-elementos («★Favorito») vale subcadena, no solo palabra entera
+    if (!nameWords.length
+        || (' ' + nameWords.join(' ') + ' ').includes(' ' + words.join(' ') + ' ')
+        || name.replace(/\s+/g, ' ').includes(visible.replace(/\s+/g, ' '))) continue;
     out.labelInNameTotal++;
     if (out.labelInName.length < 20)
       out.labelInName.push({example: nameTarget(el), visible: visible.slice(0, 80), name: name.slice(0, 120)});
@@ -1381,7 +1512,7 @@ _JS = r'''(maxEj) => {
   // Primero los controles y los roles explícitos. Las búsquedas de controles
   // y campos conservan sus propios topes y hallazgos.
   for (const el of deepQ('a[href], button, summary, [role="button"], [role="link"], [role]')) {
-    if (!vis(el) || el.closest('[aria-hidden="true"]')) continue;
+    if (hiddenStatic(el) || paintedHidden(el)) continue;
     const rv = roleOf(el);
     const esControl = el.matches('a[href], button, summary, [role="button"], [role="link"]');
     // role=presentation/none y sin rol: fuera del escáner histórico
@@ -1399,7 +1530,7 @@ _JS = r'''(maxEj) => {
     }
   }
   for (const el of deepQ('input, select, textarea')) {
-    if (el.type === 'hidden' || !vis(el)) continue;
+    if (el.type === 'hidden' || hiddenStatic(el) || paintedHidden(el)) continue;
     const nm = nameOf(el);
     if (!namedSeen.has(el)) recordName(el, nm);
     // placeholder nombra de verdad en el árbol (Chromium lo expone como
@@ -1413,7 +1544,7 @@ _JS = r'''(maxEj) => {
   // El resto de nombres visibles es diagnóstico, sin generar hallazgos.
   for (const el of deepQ('body, body *', '*')) {
     if (out.named.length >= 200) break;
-    if (namedSeen.has(el) || !vis(el) || hiddenStatic(el)) continue;
+    if (namedSeen.has(el) || hiddenStatic(el) || paintedHidden(el)) continue;
     const rv = roleOf(el);
     if (rv === 'presentation' || rv === 'none') continue;
     recordName(el, nameOf(el));

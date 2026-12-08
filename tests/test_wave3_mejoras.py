@@ -101,7 +101,10 @@ document.querySelector('#host').attachShadow({mode:'open'}).innerHTML =
         '#native': 'Message',
         '#size': 'Size',
         '#apply': 'Filter: red and Spain',
-        '#direct-button': 'peach',
+        # la referencia a un control aporta SU nombre accesible: aria-label
+        # gana sobre el value (WPT comp_embedded_control, «Checkbox ARIA
+        # Label»); el value entra como contribución embebida (#apply)
+        '#direct-button': 'Flavor',
         '#custom-button': 'Time five minutes',
         '#sensitive-button': 'Code',
         '#host ::slotted> #shadow': 'Shadow heading',

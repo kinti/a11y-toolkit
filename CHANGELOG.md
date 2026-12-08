@@ -1,5 +1,36 @@
 # Changelog
 
+## main — pendiente
+
+- Accessible-name computation (2.4.6/4.1.2/1.1.1 evidence) measured per element
+  against the original WPT AccName corpus: the engine's own name resolver is
+  now called on the exact target of every `data-expectedlabel` expectation,
+  which separates a correct empty name, a calculation gap and a report
+  omission. The measured set moved from 411 to 469 of the 490
+  Chromium-confirmed expectations; the 12 remaining are CSS `counter()`
+  content, deferred by impact. Fixed by WPT pattern: containers named by
+  `fieldset>legend`, `table>caption` and SVG `title` (including on child
+  shapes); `aria-owns` concatenates to content and excludes relocated
+  content from the original parent while ignoring hidden owners or fully
+  hidden targets; a labelledby reference to a form control contributes that
+  control's accessible name (label element or aria-label over the value);
+  nested elements with author names contribute their own name in
+  name-from-content, with slot text taking precedence over the slot's
+  aria-label; already-referenced nodes are not repeated within one
+  computation; `visibility:hidden` hides the node, not the subtree (visible
+  children still contribute); an `alt` attribute present but empty closes an
+  image's name chain (no fallthrough to title); literal CSS generated text
+  joins without invented spaces and the `content: " x " / " alt "` alternative
+  text syntax resolves with attr() substituted; `display:contents` and other
+  box-less rendered elements enter the name diagnostic and unnamed-control
+  findings (geometry-only checks still measure real boxes). Regression tests
+  per pattern plus a realistic component in tests/test_accname_wpt.py.
+- The precision gate now also blocks losing a confirmed detection: the pairs
+  it detects as failures today are case-locked in
+  tests/act_failures_locked.json (177 pairs, corpus pin 1255390) and the gate
+  fails if any locked pair stops being detected. Regenerate on purpose after
+  a coverage improvement with scripts/act_lock_update.py.
+
 ## 5.54.0 — 2026-12-08
 
 - Report scroll regions that rely on browser-provided focus as a low-severity

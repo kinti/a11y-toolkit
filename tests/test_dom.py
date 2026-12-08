@@ -30,8 +30,10 @@ _o_ti = _name_of.index("getAttribute('title')")
 assert _o_lb < _o_al < _o_il < _o_ct < _o_ti, 'precedencia accname rota en nameOf'
 # multi-id: split por espacios + join en orden (antes se pasaba el string
 # ENTERO como un solo id a getElementById)
-_lb_zone = _name_of[:_o_al]
-assert '.split(/\\s+/)' in _lb_zone and "parts.join(' ')" in _lb_zone, \
+# zona = pasos 1-2 (labelledby completo, incluidas las refs que son control,
+# hasta el <label> implícito): split por espacios + join en orden
+_lb_zone = _name_of[_o_lb:_o_il]
+assert '.split(/\\s+/)' in _lb_zone and ".join(' ')" in _lb_zone, \
     'aria-labelledby no separa la lista de ids ni une en orden'
 print('NAMEOF STRING OK ✓ (labelledby multi-id > aria-label > label > contenido > title)')
 

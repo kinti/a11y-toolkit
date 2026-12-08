@@ -1,9 +1,12 @@
 """Measure rendered toolkit names against the original WPT AccName fixtures.
 
 Compare only expectations that Chromium's accessibility tree confirms. The
-toolkit's diagnostic contains non-empty names, so a missing entry is counted
-as uncovered. Serve the corpus from its root to keep IDs and dependencies
-intact and run the two browser passes separately.
+audit diagnostic only carries non-empty names, so the engine's own nameOf is
+injected in the page and called on the exact target element of every
+expectation: a missing diagnostic entry then splits into a correct empty
+name, a calculation that gave nothing, and a real omission of the report.
+Serve the corpus from its root to keep IDs and dependencies intact and run
+the two browser passes separately.
 """
 import argparse
 from collections import Counter
@@ -54,7 +57,9 @@ def _expectations(cdp, limit, name_target):
     group = 'accname-expectations'
     metadata = f"""function() {{
         const target = ({name_target})(this);
-        return {{target, expected: this.dataset.expectedlabel, test: this.dataset.testname || ''}};
+        const direct = (window.__tkName ? window.__tkName(this) : null);
+        return {{target, expected: this.dataset.expectedlabel, test: this.dataset.testname || '',
+                 direct: direct === null ? null : String(direct)}};
     }}"""
     try:
         remote = cdp.send('Runtime.evaluate', {'expression': _EXPECTATIONS, 'objectGroup': group})
@@ -84,24 +89,31 @@ def _classify(fixture, expectation, names):
     expected = _norm(expectation['expected'])
     native = expectation['native']
     engine = names.get(target)
+    direct = expectation.get('direct')
     if native is None:
-        status = 'navegador_sin_nodo'
+        status, informe = 'navegador_sin_nodo', None
     elif _norm(native) != expected:
-        status = 'navegador_diverge'
-    elif engine is None:
-        status = 'fuera_de_cobertura'
-    elif _norm(engine) == expected:
-        status = 'ok'
+        status, informe = 'navegador_diverge', None
+    elif direct is None:
+        status, informe = 'sin_medida', None
+    elif not _norm(direct):
+        status, informe = ('vacio_correcto' if not expected else 'vacio_fallo'), False
+    elif _norm(direct) == expected:
+        status, informe = 'ok', engine is not None and _norm(engine) == expected
     else:
-        status = 'ko'
+        status, informe = 'ko', engine is not None
     return {'fichero': fixture, 'mid': target.removeprefix('#'), 'testname': expectation['test'],
-            'esperado': expected, 'nativo': native, 'motor': engine or '', 'estado': status}
+            'esperado': expected, 'nativo': native, 'directo': _norm(direct) if direct is not None else None,
+            'motor': engine or '', 'estado': status, 'en_informe': informe}
 
 
 def _measure(origin, fixtures, limit):
     from playwright.sync_api import sync_playwright
-    from a11y_toolkit.a11ydom import _JS_NAME_TARGET, audit_dom_url
+    from a11y_toolkit.a11ydom import _JS_NAME_TARGET, _JS_NAMEOF, audit_dom_url
 
+    # nameOf vivo del motor sobre el elemento exacto: independiente de los
+    # bucles del colector y de sus topes de diagnóstico
+    stash = '(() => {%s; window.__tkName = el => nameOf(el);})()' % _JS_NAMEOF
     by_fixture = []
     remaining = limit
     with sync_playwright() as pw:
@@ -111,6 +123,7 @@ def _measure(origin, fixtures, limit):
         for fixture in fixtures:
             url = f'{origin}/{quote(fixture)}'
             page.goto(url, wait_until='load', timeout=20000)
+            page.evaluate(stash)
             expectations = list(_expectations(cdp, remaining, _JS_NAME_TARGET))
             by_fixture.append((fixture, url, expectations))
             if remaining is not None:
@@ -155,11 +168,13 @@ def main():
     args.salida.parent.mkdir(parents=True, exist_ok=True)
     args.salida.write_text(json.dumps(results, ensure_ascii=False, indent=1) + '\n', encoding='utf-8')
     counts = Counter(item['estado'] for item in results)
-    covered = counts['ok'] + counts['ko']
-    confirmed = covered + counts['fuera_de_cobertura']
+    confirmed = sum(counts[s] for s in ('ok', 'ko', 'vacio_correcto', 'vacio_fallo'))
+    omissions = sum(1 for item in results
+                    if item['estado'] in ('ok', 'ko') and item['en_informe'] is False)
     print(f'wpt_fase2b: {len(results)} expectations | Chromium confirmed {confirmed} | '
-          f'engine matched {counts["ok"]} of {covered} covered | '
-          f'uncovered {counts["fuera_de_cobertura"]} | '
+          f'matched {counts["ok"]} | wrong name {counts["ko"]} | '
+          f'empty correct {counts["vacio_correcto"]} | empty but named {counts["vacio_fallo"]} | '
+          f'report omissions {omissions} | '
           f'Chromium diverged {counts["navegador_diverge"]}, no AX node {counts["navegador_sin_nodo"]}')
     print(f'→ {args.salida}')
     return 0

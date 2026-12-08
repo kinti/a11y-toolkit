@@ -238,7 +238,10 @@ names = ('<button id="adorned">account</button><button id="mixed">'
          '<img alt="Download" width="18" height="18"> file</button>')
 name_report = audit_dom_url(_write(_tmp, 'name_content', names, name_css))
 computed = {item['target']: item['name'] for item in name_report['computed_names']}
-assert computed['#adorned'] == 'Open account menu' and computed['#mixed'] == 'Download file', computed
+# el pegado es literal: content:"Open" sin espacios no añade separación
+# (WPT no-space joiner, confirmado en el árbol nativo de Chromium);
+# 'Open account menu' exigiría content:"Open "
+assert computed['#adorned'] == 'Openaccountmenu' and computed['#mixed'] == 'Download file', computed
 
 # aria-hidden: un centinela que REDIRIGE el foco al diálogo saca al
 # candidato del árbol efectivo: no se acusa.

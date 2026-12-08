@@ -80,9 +80,12 @@ def frame(el_id, attrs):
 
 # ── 0. sin navegador: pines de fuente y tabla de meta_refresh ────────────────
 # La exclusión de aria-hidden vive dentro del recorrido. Una referencia
-# explícita a un rótulo oculto conserva su subárbol como excepción.
+# explícita a un rótulo oculto conserva su subárbol como excepción. El
+# re-empuje de hijos SOLO para visibility:hidden/collapse: aria-hidden y
+# display:none siguen saltando el subárbol entero.
 assert ('node.matches(hiddenKid)' in a11ydom._JS_NAMEOF
-        and 'if (!includeHidden && hidden(c)) continue;' in a11ydom._JS_NAMEOF), \
+        and 'if (!includeHidden && hidden(c)) {' in a11ydom._JS_NAMEOF
+        and "cs.visibility === 'hidden' || cs.visibility === 'collapse'" in a11ydom._JS_NAMEOF), \
     'textOf volvió a contar el texto bajo aria-hidden como nombre'
 assert "i => !i.closest('[aria-hidden=\"true\" i]')" in a11ydom._JS_NAMEOF, \
     'el alt de una imagen bajo aria-hidden volvió a nombrar al control'

@@ -456,7 +456,33 @@ holds those animations at their current position while it takes the focus
 measurements, then resumes them. Focus-triggered animations are still visible
 to the probe. The resting-frame comparison continues to filter other motion.
 
-## 10. Publication
+## 10. Accessible names per element, 8 December 2026
+
+The phase-2b comparator previously read `computed_names` from the audit
+report, which only carries non-empty names, so a missing entry could be a
+correct empty name or a computation gap. The comparator now injects the
+engine's own name resolver into the page and calls it on the exact target
+element of every WPT AccName expectation. On the unchanged corpus the 510
+expectations split into: 469 matched, 12 wrong names (all CSS `counter()`
+content), 9 correctly empty, 20 Chromium-diverged, and zero report omissions
+(13 of them, all `display:contents`, previously lost because the diagnostic
+required a layout box). The 411 baseline of 5.53.0 decomposed into 428
+matched, 48 wrong, 8 correct empties, 6 empty-but-named and 17 omissions;
+67 of the 79 pending cases are now fixed and the remainder is one deferred
+family. Patterns fixed, each with a WPT fixture and a regression in
+tests/test_accname_wpt.py: native container names (fieldset>legend,
+table>caption, SVG title on child shapes), aria-owns concatenation with
+relocation and hidden-owner/target ignores, labelledby references to form
+controls contributing their own accessible name, named descendants in
+name-from-content with slot text precedence, reference deduplication within
+one computation, visibility:hidden node-level hiding, empty-alt closing the
+image name chain, literal CSS generated text without invented spaces, the
+`content: " x " / " alt "` alternative-text syntax with attr() substitution,
+and box-less rendered elements entering the name diagnostic. The comparison
+script is scripts/wpt_fase2b.py; the corpus is served from its root so
+shadow-DOM fixtures keep their dependencies.
+
+## 11. Publication
 
 A change that moves a score or a count is a public behavior change. This
 work ships with:
