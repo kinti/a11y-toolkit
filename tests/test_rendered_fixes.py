@@ -150,7 +150,8 @@ def _base():
 # ── A: closed <details> ──────────────────────────────────────────────────────
 def _closed_details():
     # source pins (they fail without a browser too)
-    assert _JS_PIN.count('textOf(') == 3 and 'const textOf = el =>' in _JS_PIN, \
+    assert ('source.childNodes' in _JS_PIN and 'n = textOf(el)' in _JS_PIN
+            and 'textOf(ref, el, true)' in _JS_PIN), \
         'nameOf must read text without depending on the layout'
     assert "(ref.innerText || '').trim()" not in _JS_PIN
     assert 'innerText.trim()' not in _JS_PIN

@@ -21,15 +21,16 @@ sys.path.insert(0, ROOT)
 from a11y_toolkit.a11ydom import _JS_NAMEOF, _JS as _JS_FULL  # noqa: E402
 assert _JS_FULL.count('const nameOf') == 1 and '/*__NAMEOF__*/' not in _JS_FULL, \
     'el splice del nameOf dejó restos o copias'
-_o_lb = _JS_NAMEOF.index("getAttribute('aria-labelledby')")
-_o_al = _JS_NAMEOF.index("getAttribute('aria-label')")
-_o_il = _JS_NAMEOF.index('el.labels[0]')
-_o_ct = _JS_NAMEOF.index('el.value')
-_o_ti = _JS_NAMEOF.index("getAttribute('title')")
+_name_of = _JS_NAMEOF.split('const nameOf =', 1)[1]
+_o_lb = _name_of.index("getAttribute('aria-labelledby')")
+_o_al = _name_of.index("getAttribute('aria-label')")
+_o_il = _name_of.index('el.labels')
+_o_ct = _name_of.index('el.value')
+_o_ti = _name_of.index("getAttribute('title')")
 assert _o_lb < _o_al < _o_il < _o_ct < _o_ti, 'precedencia accname rota en nameOf'
 # multi-id: split por espacios + join en orden (antes se pasaba el string
 # ENTERO como un solo id a getElementById)
-_lb_zone = _JS_NAMEOF[:_o_al]
+_lb_zone = _name_of[:_o_al]
 assert '.split(/\\s+/)' in _lb_zone and "parts.join(' ')" in _lb_zone, \
     'aria-labelledby no separa la lista de ids ni une en orden'
 print('NAMEOF STRING OK ✓ (labelledby multi-id > aria-label > label > contenido > title)')
@@ -143,12 +144,28 @@ assert 'focus_invisible' in sigs_f and \
     sigs_f.get('focus_invisible')
 print('FOCUS REPOSO-VS-FOCO OK ✓ (borde estático reseñado; outline real limpio; desnudo falla)')
 
-# 2.4.11: causa raíz header-fijo-vs-scroll-padding
+# 2.4.11: geometría de cabecera = RIESGO (revisión low), no fallo. El fallo
+# medium exige oclusión comprobada con un control realmente enfocado.
 from a11y_toolkit.a11ydom import audit_dom_url
 mal = audit_dom_url('file:///tmp/sticky_mal.html', lang='en')
 bien = audit_dom_url('file:///tmp/sticky_bien.html', lang='en')
-assert any(h['signal'] == 'focus_obscured' for h in mal['findings']), mal['summary']
-assert not any(h['signal'] == 'focus_obscured' for h in bien['findings'])
+assert any(h['signal'] == 'focus_obscured_review' for h in mal['findings']), mal['summary']
+assert not any(h['signal'] == 'focus_obscured' for h in mal['findings'])
+assert not any(h['signal'] in ('focus_obscured', 'focus_obscured_review')
+               for h in bien['findings'])
+FIX_OBS = '''<!doctype html><html lang="en"><head><title>obs</title><style>
+header{position:fixed;top:0;left:0;right:0;height:80px;background:#eee;z-index:9}
+a{position:absolute;top:10px;left:10px;width:100px;height:30px;background:#fff}
+a:focus{outline:3px solid #00f}
+main{margin-top:200px}
+</style></head><body><header>head</header><a href="#x">covered link</a>
+<main><p>text</p></main></body></html>'''
+with open('/tmp/focus_covered.html', 'w', encoding='utf-8') as f:
+    f.write(FIX_OBS)
+obs = audit_dom_url('file:///tmp/focus_covered.html', lang='en')
+obs_hit = [h for h in obs['findings'] if h['signal'] == 'focus_obscured']
+assert obs_hit and obs_hit[0]['severity'] == 'medium', obs['summary']
+assert 'covered by' in str(obs_hit[0].get('examples')), obs_hit[0]
 # el párrafo con buen contraste NO provoca finding: solo 2 zonas malas agrupadas
 f14 = next(h for h in d['findings'] if h['criterion'].startswith('1.4.3'))
 assert '2.85:1' in f14['issue'] and 'remediation' in f14

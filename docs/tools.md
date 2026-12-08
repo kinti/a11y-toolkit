@@ -31,7 +31,7 @@ Express WCAG 2.2 audit of a URL or raw HTML: 20+ automated signals with a weight
 
 <sub>read-only · network</sub>
 
-Deep rendered WCAG 2.2 audit in local Playwright/Chromium: computed text contrast against effective backgrounds with alpha compositing (1.4.3), pixel-sampled text over images and gradients, minimum target size (2.5.8), visible focus indicator (2.4.7), plus rendered versions of the static checks. Prefer over a11y_audit_url when JS renders the content or contrast matters. Requires playwright install chromium. — static-only quick pass: a11y_audit_url; re-verify an old report with a11y_disprove. — Use instead of a11y_audit_url on JS-heavy pages; needs local Playwright. Returns JSON: {mode, url, score 0-100, findings [{criterion, severity, signal, issue, remediation}], summary, score_note} — same shape as the static audit.
+Deep rendered WCAG 2.2 audit in local Playwright/Chromium: computed text contrast against effective backgrounds with alpha compositing (1.4.3), pixel-sampled text over images and gradients, minimum target size (2.5.8), visible focus indicator (2.4.7), plus rendered versions of the static checks. Findings carry count (real instances, not the examples cap); the report carries coverage and coverage_truncated for every rule input. Prefer over a11y_audit_url when JS renders the content or contrast matters. Requires playwright install chromium. — static-only quick pass: a11y_audit_url; re-verify an old report with a11y_disprove. — Use instead of a11y_audit_url on JS-heavy pages; needs local Playwright. Returns JSON: {mode, url, score 0-100, findings [{criterion, severity, signal, issue, remediation}], summary, score_note} — same shape as the static audit.
 
 
 **Arguments**

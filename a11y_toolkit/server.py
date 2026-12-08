@@ -193,7 +193,7 @@ TOOLS = [
     },
     {
         'name': 'a11y_audit_dom',
-        'description': 'Deep rendered WCAG 2.2 audit in local Playwright/Chromium: computed text contrast against effective backgrounds with alpha compositing (1.4.3), pixel-sampled text over images and gradients, minimum target size (2.5.8), visible focus indicator (2.4.7), plus rendered versions of the static checks. Prefer over a11y_audit_url when JS renders the content or contrast matters. Requires playwright install chromium. — static-only quick pass: a11y_audit_url; re-verify an old report with a11y_disprove.',
+        'description': 'Deep rendered WCAG 2.2 audit in local Playwright/Chromium: computed text contrast against effective backgrounds with alpha compositing (1.4.3), pixel-sampled text over images and gradients, minimum target size (2.5.8), visible focus indicator (2.4.7), plus rendered versions of the static checks. Findings carry count (real instances, not the examples cap); the report carries coverage and coverage_truncated for every rule input. Prefer over a11y_audit_url when JS renders the content or contrast matters. Requires playwright install chromium. — static-only quick pass: a11y_audit_url; re-verify an old report with a11y_disprove.',
         'inputSchema': {'type': 'object', 'properties': {
             'url': {'type': 'string'},
             'lang': {'type': 'string', 'enum': ['es', 'en']},

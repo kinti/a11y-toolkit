@@ -206,12 +206,45 @@ class _Table:
         self.data = bordered or 'summary' in attrs
         self.has_th = False
         self.header_ids = set()
+        self.visible_header_ids = set()
         self.references = []
-        # tabla compleja (1.3.1): cabeceras en 2+ filas sin scope/headers
-        self.th_rows = set()
-        self.th_count = 0
-        self.row_now = 0
-        self.any_assoc = False
+        self.has_scope = False
+        self.header_rows = 0
+        self.multilevel = False
+        self.row_number = 0
+        self.row_headers = 0
+        self.row_has_data = False
+        self.row_span_end = 0
+        self.active_row_span_end = 0
+
+    def finish_row(self):
+        if self.row_has_data:
+            # Las cabeceras de borde sencillas tienen como máximo un nivel
+            # arriba y uno a la izquierda, aunque haya TH en muchas filas.
+            self.multilevel |= (self.header_rows > 1 or self.row_headers > 1
+                                or (self.row_headers > 0
+                                    and self.row_number < self.active_row_span_end))
+            self.active_row_span_end = max(self.active_row_span_end, self.row_span_end)
+            self.header_rows = 0
+        elif self.row_headers:
+            self.header_rows += 1
+        self.row_headers = 0
+        self.row_has_data = False
+        self.row_span_end = 0
+
+    def add_visible_cell(self, header, attrs):
+        if not header:
+            self.row_has_data = True
+        elif not self.row_has_data:
+            self.row_headers += 1
+            span = re.match(r'[0-9]{1,5}(?![0-9])', (attrs.get('rowspan') or '').lstrip())
+            if span:
+                # HTML: rowspan=0 abarca el resto del grupo de filas.
+                length = int(span.group())
+                self.row_span_end = max(self.row_span_end,
+                                        self.row_number + length if length else float('inf'))
+        if header and (attrs.get('scope') or '').strip().lower() in ('row', 'col', 'rowgroup', 'colgroup'):
+            self.has_scope = True
 
 
 # roles que convierten cualquier elemento en campo etiquetable (e086e5).
@@ -2185,7 +2218,6 @@ class _Auditor(HTMLParser):
         self.tables_with_th = 0
         self._table_stack = []
         self.tables_no_th_elems = []
-        self.tables_complex_unassoc = []       # 1.3.1: multidimensional sin scope/headers
         self.tables_complex_unassoc_elems = []
         self.blank_no_warning = 0
         self.blank_total = 0
@@ -2278,6 +2310,9 @@ class _Auditor(HTMLParser):
         self._list_depth = 0
         self._li_depth = 0
         self._bad_list = 0
+        self._dl_stack = []          # 1.3.1: contexto por <dl> abierto
+        self._dl_bad = 0
+        self._dl_bad_elems = []      # attrs de los nodos implicados
         self.label_no_name = []     # (texto visible, nombre efectivo) 2.5.3
         self.label_no_name_elems = []   # marcas 2.5.3
         self.label_in_name_raw = []     # (visible, aria-label, ids labelledby, attrs) — crudo, POST-parse decide
@@ -2520,6 +2555,94 @@ class _Auditor(HTMLParser):
         return any(_f is None or (_fid and _f == _fid)
                    for _f in self._label_for_stack)
 
+    def _dl_bad_add(self, attrs):
+        self._dl_bad += 1
+        self._dl_bad_elems.append(attrs)
+
+    def _dl_effective_parent(self, skip_items=False):
+        """Primer ancestro real; skip_items ignora dt/dd abiertos sin cerrar."""
+        for etag, _ea, _eb, _ec in reversed(self._el_stack):
+            if skip_items and etag in ('dt', 'dd'):
+                continue
+            return etag
+        return None
+
+    def _dl_parent_ok(self):
+        """dt/dd dentro de un <dl>, permitiendo <div> envolventes."""
+        for etag, _ea, _eb, _ec in reversed(self._el_stack):
+            if etag in ('dt', 'dd'):
+                continue
+            if etag == 'dl':
+                return True
+            if etag != 'div':
+                return False
+        return False
+
+    def _dl_start(self, tag, a):
+        """Estructura de listas de descripción (1.3.1).
+
+        Un <dl> solo admite como hijos directos <dt>, <dd>, <div>, <script> y
+        <template>. Cada grupo necesita al menos un <dt> y un <dd>; varios
+        <dt>/<dd> seguidos son válidos. Un <dl> con rol explícito distinto de
+        list/presentation/none no se juzga (mismo alcance que la referencia).
+        """
+        if not self._dl_stack:
+            if tag == 'dl':
+                role = (a.get('role') or '').strip().lower()
+                hidden = self._hidden_stack[-1][0] or 'hidden' in a
+                style = (a.get('style') or '').replace(' ', '').lower()
+                skip = (role not in ('', 'list', 'presentation', 'none')
+                        or hidden or 'display:none' in style
+                        or 'visibility:hidden' in style)
+                ctx = {'skip': skip, 'group_dt': False, 'group_dd': False,
+                       'dt_attrs': a}
+                self._dl_stack.append(ctx)
+                if not skip and self._dl_effective_parent() == 'dl':
+                    # <dl> no puede ser hijo directo de otro <dl>
+                    self._dl_bad_add(a)
+            elif tag in ('dt', 'dd'):
+                self._dl_bad_add(a)
+            return
+
+        ctx = self._dl_stack[-1]
+        if ctx['skip']:
+            if tag == 'dl':
+                self._dl_stack.append({'skip': True, 'group_dt': False,
+                                       'group_dd': False, 'dt_attrs': a})
+            return
+        # hijo directo de <dl>: solo los permitidos
+        if self._dl_effective_parent() == 'dl' \
+                and tag not in ('dt', 'dd', 'div', 'script', 'template'):
+            self._dl_bad_add(a)
+        if tag == 'dl':
+            role = (a.get('role') or '').strip().lower()
+            skip = role not in ('', 'list', 'presentation', 'none')
+            self._dl_stack.append({'skip': skip, 'group_dt': False,
+                                   'group_dd': False, 'dt_attrs': a})
+            return
+        if tag not in ('dt', 'dd'):
+            return
+        if not self._dl_parent_ok():
+            self._dl_bad_add(a)
+            return
+        if tag == 'dt':
+            if ctx['group_dt'] and not ctx['group_dd']:
+                self._dl_bad_add(ctx['dt_attrs'])
+            ctx['group_dt'] = True
+            ctx['group_dd'] = False
+            ctx['dt_attrs'] = a
+        else:
+            if not ctx['group_dt']:
+                self._dl_bad_add(a)
+            ctx['group_dd'] = True
+
+    def _dl_end(self):
+        if not self._dl_stack:
+            return
+        ctx = self._dl_stack.pop()
+        if not ctx['skip'] and ctx['group_dt'] and not ctx['group_dd']:
+            self._dl_bad_add(ctx['dt_attrs'])
+
     def handle_starttag(self, tag, attrs):
         # atributos DUPLICADOS: gana el PRIMERO (spec HTML: los repetidos se
         # descartan) — dict(attrs) dejaría ganar al último y <img alt="x" alt="">
@@ -2528,6 +2651,8 @@ class _Auditor(HTMLParser):
         for _k, _v in attrs:
             if _k not in a:
                 a[_k] = _v
+        if not self._in_template and (tag in ('dl', 'dt', 'dd') or self._dl_stack):
+            self._dl_start(tag, a)
         self.elements += 1
         # delegación de eventos: un control interactivo REAL dentro de un
         # candidato a «click no enfocable» lo exime (wrapper de analytics
@@ -2942,8 +3067,13 @@ class _Auditor(HTMLParser):
                 (a.get('role') or '').strip().lower() not in ('presentation', 'none'))
             self._table_stack.append(_Table(a, counted, _hidden))
             self.tables += int(counted)
-        elif tag == 'tr' and self._table_stack:
-            self._table_stack[-1].row_now += 1
+        elif tag in ('tr', 'thead', 'tbody', 'tfoot') and self._table_stack and not self._in_template:
+            table = self._table_stack[-1]
+            table.finish_row()
+            if tag == 'tr':
+                table.row_number += 1
+            else:
+                table.active_row_span_end = 0
         elif tag in ('th', 'td', 'caption') and self._table_stack and not self._in_template:
             table = self._table_stack[-1]
             if table.counted:
@@ -2951,19 +3081,18 @@ class _Auditor(HTMLParser):
                     table.data = True
                 else:
                     table.has_th |= tag == 'th'
-                    if tag == 'th':
-                        table.th_rows.add(table.row_now)
-                        table.th_count += 1
-                    if 'scope' in a or 'headers' in a:
-                        table.any_assoc = True
-                        if tag == 'td':
-                            table.data = True
+                    if table.headers_apply and not _hidden:
+                        table.add_visible_cell(tag == 'th', a)
+                    if tag == 'td' and ('scope' in a or 'headers' in a):
+                        table.data = True
                     cell_id = a.get('id')
                     role = (a.get('role') or '').strip().lower()
                     if cell_id and (tag == 'th' or role in ('columnheader', 'rowheader')):
                         table.header_ids.add(cell_id)
+                        if not _hidden:
+                            table.visible_header_ids.add(cell_id)
                     if (a.get('headers') or '').strip(' \t\n\f\r'):
-                        table.references.append(a)
+                        table.references.append((a, _hidden))
         elif tag == 'main' or (a.get('role') or '').lower() == 'main':
             self.hay_main = True
             if a.get('id'):
@@ -3536,6 +3665,8 @@ class _Auditor(HTMLParser):
                 if not self._el_stack:
                     break
                 _etag, _eattrs, _ebuf, _ = self._el_stack.pop()
+                if _etag == 'dl':
+                    self._dl_end()
                 if _etag == 'table':
                     self._finish_table(self._table_stack.pop())
                 if _etag == 'canvas':
@@ -3715,23 +3846,25 @@ class _Auditor(HTMLParser):
             self.tables_no_th_elems.append(table.attrs)
         else:
             self.tables -= 1
-        for cell in table.references if table.headers_apply else ():
-            for token in re.split(r'[ \t\n\f\r]+', cell['headers'].strip(' \t\n\f\r')):
+        valid_association = table.has_scope
+        for cell, hidden in table.references if table.headers_apply else ():
+            tokens = re.split(r'[ \t\n\f\r]+', cell['headers'].strip(' \t\n\f\r'))
+            for token in tokens:
                 if token not in table.header_ids or token == cell.get('id'):
                     self.headers_bad.append((token, cell))
                     break
-        # 1.3.1: tabla multidimensional (cabeceras en 2+ filas, 3+ th) sin
-        # scope/headers en NINGUNA celda: los lectores no pueden resolver el
-        # cruce fila-columna. Revisión honesta: una asociación suelta exime
-        if (len(table.th_rows) >= 2 and table.th_count >= 3
-                and not table.any_assoc and not table.suspect_layout):
-            self.tables_complex_unassoc.append(table.attrs)
+            else:
+                valid_association |= not hidden and table.visible_header_ids.issuperset(tokens)
+        table.finish_row()
+        if table.headers_apply and table.multilevel and not valid_association:
             self.tables_complex_unassoc_elems.append(table.attrs)
 
     def close(self):
         super().close()
         while self._table_stack:
             self._finish_table(self._table_stack.pop())
+        while self._dl_stack:
+            self._dl_end()
 
     def _finding_paths(self, elements):
         paths = []
@@ -4652,6 +4785,9 @@ def audit_html(html_text, url='(html)', lang='en', standard=None, target=None):
             paths=p._finding_paths(p.orphan_label_elems))
     if p._bad_list:
         add('medium', '1.3.1', 'list_structure', n=p._bad_list)
+    if p._dl_bad:
+        add('medium', '1.3.1', 'dl_structure', n=p._dl_bad,
+            paths=p._finding_paths(p._dl_bad_elems))
     if p.root_tag in ('svg', 'math'):
         # documento no-HTML (svg/math como raíz): las señales de página
         # (idioma, título, bypass, encabezados) no aplican (ACT b5c3f8/3e12e1)
@@ -4927,10 +5063,10 @@ def audit_html(html_text, url='(html)', lang='en', standard=None, target=None):
     if p.tables and p.tables_with_th < p.tables:
         add('medium', '1.3.1', 'table_no_th', n=p.tables - p.tables_with_th,
             paths=p._finding_paths(p.tables_no_th_elems))
-    if p.tables_complex_unassoc:
+    if p.tables_complex_unassoc_elems:
         _p_tcx = p._finding_paths(p.tables_complex_unassoc_elems)
         add_ej('low', '1.3.1', 'table_complex_no_assoc', _p_tcx,
-               n=len(p.tables_complex_unassoc), paths=_p_tcx,
+               n=len(p.tables_complex_unassoc_elems), paths=_p_tcx,
                det=', '.join(_p_tcx[:3]))
     if p.blank_no_warning:
         add('low', '3.2.5', 'blank_no_warning', n=p.blank_no_warning,

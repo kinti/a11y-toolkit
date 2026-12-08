@@ -112,6 +112,26 @@
       "type": "integer",
       "description": "Same-origin iframes scanned (rendered mode)"
     },
+    "coverage": {
+      "type": "array",
+      "description": "Per-selector candidate budget (rendered mode). found is the total matching the selector before the cap; examined is how many were walked; truncated is true when the budget stopped the rule early. A truncated rule is an incomplete result, never a pass.",
+      "items": {
+        "type": "object",
+        "required": ["selector", "found", "examined", "budget", "truncated"],
+        "properties": {
+          "selector": { "type": "string" },
+          "found": { "type": "integer", "minimum": 0 },
+          "examined": { "type": "integer", "minimum": 0 },
+          "budget": { "type": "integer", "minimum": 0 },
+          "truncated": { "type": "boolean" },
+          "reason": { "type": "string" }
+        }
+      }
+    },
+    "coverage_truncated": {
+      "type": "boolean",
+      "description": "True when at least one selector exhausted the candidate budget (rendered mode)"
+    },
     "discovery": {
       "type": "string",
       "enum": ["sitemap", "links"],

@@ -107,7 +107,8 @@ decodificar imágenes al medir el contraste por píxeles.
 ```sh
 python -m pip install a11y-toolkit playwright pillow
 python -m playwright install chromium
-a11ytoolkit dom https://example.com
+a11ytoolkit dom https://example.com > renderizado.json   # nombres calculados y revisión de texto recortado
+a11ytoolkit audit --url https://example.com/horario      # incluye revisión de cabeceras multinivel
 ```
 
 La CLI no tiene opción de navegador: usa el primero que encuentre. Para
@@ -124,6 +125,15 @@ carga como objeto de error. Si `load` agota el timeout pero el DOM está
 completo, `a11y_audit_dom` audita la página renderizada y la anota en
 `page_errors`; sube `timeout` en sitios lentos. Los hallazgos renderizados
 traen `count`, el total de instancias (los ejemplos siguen limitados a 6).
+
+`computed_names` muestra hasta 200 nombres no vacíos de elementos visibles
+y prioriza los controles. Cada campo usa su etiqueta, y un control al que
+hace referencia la etiqueta de otro componente puede aportar su valor.
+`line_clamp_truncation` pide revisar el texto recortado. Un control de
+expansión visible y alcanzable por teclado, asociado mediante
+`aria-controls`, queda exento de esta heurística. La revisión estática de
+tablas se aplica a las visibles con varios niveles de cabeceras y sin
+asociaciones explícitas.
 
 ## 🔧 Del hallazgo a la corrección verificada
 
@@ -197,6 +207,7 @@ si el aviso no llega a esa región y con 1 si el paso no se puede concluir. [Eje
 teclado](docs/cookbook.md)
 
 ```sh
+# Incluye los diagnósticos de regiones vivas en after.json.
 a11ytoolkit trace https://mysite --script journey.json --capture-dialog-state -o after.json
 a11ytoolkit trace diff before.json after.json --gate-dialog-state
 a11ytoolkit trace https://mysite --script publish.json   # con expect_announcement: 2 = aviso perdido, 1 = revisión
@@ -209,6 +220,10 @@ de acciones difieren o falta evidencia para el control de diálogos
 solicitado. En una comparación válida, una regresión del foco o del diálogo
 devuelve código 2. El JSON conserva el detalle del foco. Añade `--lang es`
 para los diagnósticos en español.
+
+El JSON incluye el diagnóstico `announcement_storm` cuando una misma región
+viva genera al menos ocho actualizaciones que pueden anunciarse durante el
+recorrido. Agrupa las actualizaciones por región dentro de su documento.
 
 El presupuesto empareja instancias por `stable_paths` (id, `data-testid`,
 nombre ARIA) antes que por rutas posicionales. En un rastreo, las URLs
@@ -324,6 +339,7 @@ por criterio. [Lista de comprobación manual](skills/a11y-toolkit/references/wca
 | Evidencia | Qué mide |
 | --- | --- |
 | [Informe de implementación ACT](docs/act-report-summary.md) | De las 37 reglas ACT del W3C aprobadas a día de hoy, el motor implementa 33 de forma completa, según el algoritmo de consistencia del propio W3C: en 694 casos de prueba oficiales no acusa ningún caso conforme y detecta 212 de los 224 fallos esperados. Las otras 3 reglas son parciales: exigen juzgar el contenido (un título descriptivo, un nombre de imagen descriptivo, texto dentro de una imagen), así que el motor hace una pregunta por elemento y `a11y_oracle` registra la respuesta con su evidencia. 6 de las 42 reglas propuestas están completas. Regenerado el 2026-12-06 contra w3c/wcag-act-rules 1255390 (el corpus se movió; el pin lo sigue). |
+| [Precisión frente a axe-core](docs/PRECISION.md) | Comparación conductual con axe-core 4.14.1 en tres páginas públicas: por qué el pase renderizado omitía elementos, las correcciones (cobertura de candidatos, totales reales, listas de descripción, geometría de tamaño de objetivo, oclusión del foco), cifras antes y después y límites documentados. |
 | [Revisión ACT asistida](docs/act-oracle-review.md) | Un agente con visión revisó los 23 casos pendientes. Las 23 decisiones coincidieron con la referencia tras sellar las observaciones. La ejecución asistida detectó 224 de los 224 fallos esperados y coincidió exactamente en 520 de los 694 resultados. La revisión no fue a ciegas: en los 11 casos de texto en imagen, el título de la página nombra el resultado esperado. |
 | [Puerta de precisión](.github/workflows/precision.yml) | Los casos oficiales ACT del W3C corren en cada cambio a main y cada semana: acusar un caso conforme rompe el trabajo (cero falsos positivos hoy). El trabajo también falla cuando el corpus del W3C se mueve del commit fijado en el informe. |
 | [Corpus congelado](corpus/README.md) | El toolkit detectó los 18 fallos introducidos y evaluó los tres controles sin alertas. Los casos proceden de su propio banco de mutaciones. Otros motores pueden enviar sus resultados al mismo evaluador. |

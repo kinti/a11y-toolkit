@@ -46,8 +46,10 @@ _TRACE_MESSAGES = a11yi18n.pair('trace_cli')
 _COLLECTOR = r'''() => {
   if (window.__a11yTraceDrain) return window.__a11yTraceDrain();
   const SEL = '[aria-live],[role=alert],[role=status],[role=log],[role=marquee],[role=timer]';
-  const seen = new WeakSet(); const log = [];
-  const politeness = el => el.getAttribute('aria-live') ||
+  const seen = new WeakMap(); const log = [];
+  const documentId = performance.timeOrigin;
+  let nextRegion = 0;
+  const politeness = el => (el.getAttribute('aria-live') || '').trim().toLowerCase() ||
     ({ alert: 'assertive', status: 'polite', log: 'polite',
        marquee: 'off', timer: 'off' })[el.getAttribute('role')] || 'polite';
   const target = el => el.id ? '#' + el.id
@@ -56,17 +58,25 @@ _COLLECTOR = r'''() => {
        : el.tagName.toLowerCase());
   const push = (el, reason) => {
     if (log.length >= 500) return;
-    log.push({ politeness: politeness(el),
+    const level = politeness(el);
+    const text = ((el.innerText || el.textContent || '').trim().replace(/\s+/g, ' ')).slice(0, 220);
+    const style = getComputedStyle(el);
+    const eligible = text && el.isConnected
+      && (level === 'polite' || level === 'assertive' || el.contains(document.activeElement))
+      && !el.closest('[hidden], [inert], [aria-hidden="true" i], [aria-busy="true" i]')
+      && style.visibility === 'visible'
+      && (style.display === 'contents' || !el.checkVisibility || el.checkVisibility());
+    log.push({ politeness: level,
                role: el.getAttribute('role') || 'aria-live',
                target: target(el),
-               text: ((el.innerText || el.textContent || '').trim()
-                      .replace(/\s+/g, ' ')).slice(0, 220),
+               text,
+               ...(eligible ? { _region: documentId + ':' + seen.get(el) } : {}),
                reason: reason || 'update' });
   };
   const watch = el => {
     if (!el || el.nodeType !== 1 || seen.has(el)) return;
     if (!el.matches || !el.matches(SEL)) return;
-    seen.add(el);
+    seen.set(el, ++nextRegion);
     if (el.getAttribute('role') === 'alert') push(el, 'inserted');
     new MutationObserver(() => push(el))
       .observe(el, { childList: true, characterData: true, subtree: true });
@@ -435,15 +445,17 @@ def trace(url, steps=25, output=None, auth_state=None, timeout=45, script=None, 
     # el viaje: el patrón del chat en streaming (token a token) que convierte
     # 4.1.3 en ruido insoportable para un lector. Por región y viaje entero:
     # el drenaje por paso trocea el flujo y un umbral por paso lo perdía
-    _per_target = {}
+    per_region = {}
     for s in walk:
         for a in (s.get('announcements') or []):
-            _tg = a.get('target') or ''
-            _per_target.setdefault(_tg, []).append(s['step'])
-    for _tg, _steps in _per_target.items():
-        if len(_steps) >= 8:
-            announcement_storms.append({'target': _tg, 'count': len(_steps),
-                                        'steps': sorted(set(_steps))[:8]})
+            region = a.pop('_region', None)
+            if region is not None:
+                target, region_steps = per_region.setdefault(region, (a['target'], []))
+                region_steps.append(s['step'])
+    for target, region_steps in per_region.values():
+        if len(region_steps) >= 8:
+            announcement_storms.append({'target': target, 'count': len(region_steps),
+                                        'steps': list(dict.fromkeys(region_steps))[:8]})
     # 3.3.7 (dato, candidatura a confirmación humana): el MISMO campo
     # rellenado en dos tramos separados por un envío — pedir dos veces lo
     # ya dado es entrada redundante

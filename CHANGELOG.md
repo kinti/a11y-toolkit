@@ -1,6 +1,60 @@
 # Changelog
 
+## main — pendiente
+
+- **Precision pass against the axe-core comparison, without copying axe.**
+  The rendered candidate budget rises from 600 to 8,000 or 2 seconds and
+  every rule input now declares `coverage` (`found`, `examined`, `budget`,
+  `truncated`); the report adds `coverage_truncated`. Example caps no longer
+  become totals: each capped signal carries a real total (`contrastTotal`,
+  `unnamedTotal`, `imgsTotal`, `targetsTotal`, and siblings), and contrast
+  counts elements instead of foreground/background groups. Target size 2.5.8
+  now applies only to sequential tab stops, exempts a target only when its
+  block has nonwidget text on the same line, and measures the WCAG 24 px
+  circle from the target centre to the neighbour border (same destination
+  ignored). `aria_hidden_focusable` uses real sequential focus (disabled,
+  inert, closed details, hidden boxes and modal scope), and 2.4.11 requires
+  observed occlusion through `elementFromPoint`; a tall fixed header alone is
+  a low `focus_obscured_review`. `dl_structure` (1.3.1) validates description
+  lists in the static and rendered passes. Wikipedia Madrid: unnamed links
+  4 → 136 rendered (axe 140), links distinguished only by color 1 → 11 (axe 10), definition
+  lists 0 → 4 (axe 4), target size 4 matching elements → 32 (axe 31); the
+  Gutenberg focus false positive is gone. Full method, limits and regression
+  tests: `docs/PRECISION.md`.
+- Fix the rendered accessible-name regression in implicit labels. The
+  field being named no longer contributes its own value. Values from
+  separate embedded controls still contribute when their subtree or the
+  control itself is referenced as a label. The capped `computed_names`
+  diagnostic includes named native fields and headings and identifies
+  repeated siblings, open shadow roots and sampled frames separately.
+  Accessible-name computation still covers a subset of AccName.
+- Calibrate against original WPT fixtures served from the corpus root.
+  The comparison matches each fixture's elements to Chromium's
+  accessibility tree and reports uncovered cases separately. This
+  supersedes the cross-file comparison used for the 5.50.0 figures. In
+  the sampled AccName fixtures from WPT `7291071`, Chromium matched 490
+  expectations. The engine matched 389, disagreed on 72 and returned no
+  diagnostic name for 29.
+- The table review applies to visible tables with multiple header levels
+  and missing explicit associations. Simple row-and-column edge headers
+  and hidden tables are exempt. The pattern is covered by WCAG 1.3.1.
+- The line-clamp review catches even one clipped line (WCAG 1.4.10).
+  It exempts visible, keyboard-reachable disclosure controls associated
+  through `aria-controls`. Reviewers can verify other ways to read the
+  full text. The check measures the initial layout and treats the
+  associated control as a clue to disclosure behavior.
+- Trace streaming bursts by the live region's actual identity within its
+  document. Multiple regions with the same selector and updates to
+  unfocused `aria-live="off"` regions no longer create false
+  `announcement_storm` records. The datum reflects observed DOM updates
+  eligible for announcement. Speech output remains a manual check.
+
 ## 5.50.0 — 2026-12-07
+
+> Calibration correction: the WPT script reused IDs across fixture files.
+> The accuracy and coverage figures in this entry are superseded by the
+> per-fixture comparison documented above. The diagnostic covered a subset
+> of visible elements.
 
 - **Accessible names now cover every visible element, and the biggest
   measured accname gap is closed.** The rendered computed-names diagnostic

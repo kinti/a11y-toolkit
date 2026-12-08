@@ -101,7 +101,8 @@ pixel-based contrast checks.
 ```sh
 python -m pip install a11y-toolkit playwright pillow
 python -m playwright install chromium
-a11ytoolkit dom https://example.com
+a11ytoolkit dom https://example.com > rendered.json  # computed names and text truncation review
+a11ytoolkit audit --url https://example.com/schedule  # includes multilevel header review
 ```
 
 The CLI has no browser option and uses the first engine it finds. Choose the
@@ -118,6 +119,14 @@ exceeds the timeout but the DOM is complete, `a11y_audit_dom` audits the
 rendered page and lists it in `page_errors`; raise `timeout` for slow sites.
 Rendered findings carry `count`, the total number of instances (examples are
 capped at 6).
+
+`computed_names` shows up to 200 non-empty names for visible elements, with
+controls first. A field uses its label, and a control referenced by another
+widget's label can contribute its value. `line_clamp_truncation` asks you to
+review clipped text. A visible, keyboard-reachable disclosure associated via
+`aria-controls` is exempt from this heuristic. The static table review
+applies to visible tables with multiple header levels and missing explicit
+associations.
 
 ## 🔧 From a finding to a verified fix
 
@@ -188,6 +197,7 @@ does not reach that region and 1 when the step cannot be concluded. [CI and
 keyboard recipes](docs/cookbook.md)
 
 ```sh
+# Includes live-region diagnostics in after.json.
 a11ytoolkit trace https://mysite --script journey.json --capture-dialog-state -o after.json
 a11ytoolkit trace diff before.json after.json --gate-dialog-state
 a11ytoolkit trace https://mysite --script publish.json   # with expect_announcement: exit 2 = missed, 1 = review
@@ -199,6 +209,10 @@ test inputs. `trace diff` exits 1 when the recorded action sequences differ
 or a requested dialog check lacks evidence. In a valid comparison, a
 measured focus or dialog regression exits 2. The JSON keeps the focus
 details. Add `--lang es` for Spanish diagnostics.
+
+The JSON includes an `announcement_storm` diagnostic when the same live
+region produces at least eight eligible updates during a journey. It groups
+updates by the actual region within its document.
 
 Budgets match instances by `stable_paths` (id, `data-testid`, ARIA name)
 before positional paths. In a crawl, failed URLs do not spend the page
@@ -305,6 +319,7 @@ shows those distinctions criterion by criterion. [Manual review checklist](skill
 | Evidence | What it measures |
 | --- | --- |
 | [ACT implementation report](docs/act-report-summary.md) | 33 of the 37 W3C ACT rules approved today are implemented completely, by the W3C consistency algorithm: across 694 official test cases, no conforming case is flagged and 212 of 224 expected failures are detected. The other 3 rules are partial: they need to judge the content (a descriptive title, a descriptive image name, text inside an image), so the engine asks one question per element and `a11y_oracle` records the answer with its evidence. 6 of 42 proposed rules are complete. Regenerated on 2026-12-06 against w3c/wcag-act-rules 1255390 (the corpus moved; the pin follows it). |
+| [Precision against axe-core](docs/PRECISION.md) | A behavioral comparison with axe-core 4.14.1 on three public pages: why the rendered pass missed elements, the fixes (candidate coverage, real totals, description lists, target size geometry, focus occlusion), before and after numbers, and documented limits. |
 | [Assisted ACT review](docs/act-oracle-review.md) | An agent with vision reviewed the 23 pending cases. All 23 outcomes matched the references after the observations were sealed. The assisted run detected 224 of 224 expected failures and matched 520 of 694 outcomes exactly. The review was not blind: in the 11 images-of-text cases the page title names the expected outcome. |
 | [Precision gate](.github/workflows/precision.yml) | The official W3C ACT cases run on every change to main and weekly: flagging a conforming case fails the job (zero false positives today). The job also fails when the W3C corpus moves from the commit pinned in the report. |
 | [Frozen corpus](corpus/README.md) | The toolkit detected all 18 injected faults and flagged none of the three controls. These cases come from the toolkit's own mutation bank. Other engines can submit results to the same scorer. |

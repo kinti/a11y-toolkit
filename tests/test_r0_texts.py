@@ -463,13 +463,27 @@ def parte_navegador():
             fh.write(CABECERA % (css, cuerpo))
     for lang, patron in (('en', r'^fixed header of 120px with scroll-padding-top of 0px$'),
                          ('es', r'^header fijo de 120px con scroll-padding-top de 0px$')):
-        f = finding(audit_dom_url('file://' + paths['mal'], lang=lang), 'focus_obscured')
+        # la geometría de cabecera ya NO es fallo: es revisión low
+        f = finding(audit_dom_url('file://' + paths['mal'], lang=lang), 'focus_obscured_review')
         assert re.match(patron, f['examples'][0]), (lang, f['examples'])
         assert not (RASGO_ES if lang == 'en' else RASGO_EN).search(f['issue'] + str(f['examples'])), f
-        # negativo: con scroll-padding suficiente la causa raiz no acusa
-        assert not any(h['signal'] == 'focus_obscured'
+        # negativo: con scroll-padding suficiente no hay ni revisión
+        assert not any(h['signal'] in ('focus_obscured', 'focus_obscured_review')
                        for h in audit_dom_url('file://' + paths['bien'], lang=lang)['findings'])
-    print('N1. focus_obscured en Chromium: JS entrega {h, sp} y el informe sale en el idioma pedido ✓')
+    # positivo real: el enlace está DEBAJO del header fijo y el foco lo tapa
+    TAPADO = '''<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Tapado</title>
+<style>header{position:fixed;top:0;left:0;right:0;height:120px;background:#eee;z-index:9}
+a{position:absolute;top:10px;left:10px;width:100px;height:30px;background:#fff}
+a:focus{outline:3px solid #00f}main{margin-top:220px}</style></head><body>
+<header>Site</header><a href="#x">Link</a><main><h1>Doc</h1><p>text</p></main></body></html>'''
+    p_tapado = os.path.join(fx, 'fixed_tapado.html')
+    with open(p_tapado, 'w', encoding='utf-8') as fh:
+        fh.write(TAPADO)
+    for lang, marca in (('en', 'covered by'), ('es', 'tapado por')):
+        f = finding(audit_dom_url('file://' + p_tapado, lang=lang), 'focus_obscured')
+        assert f['severity'] == 'medium' and marca in f['examples'][0], (lang, f)
+        assert '100' in f['examples'][0], f
+    print('N1. focus_obscured: geometría de cabecera = revisión; oclusión real con foco = fallo medium ✓')
 
     # 3.2.1: un enlace que navega al recibir el foco. OJO: el hallazgo sale de
     # forma INTERMITENTE por una carrera previa de audit_keyboard (lee page.url

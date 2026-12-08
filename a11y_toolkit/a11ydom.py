@@ -341,6 +341,14 @@ def _pooled_page(nav, auth_state=None, **kw):
     return page, close_page
 
 MAX_EXAMPLES = 6
+# Candidate budget per selector. Before 5.51 this was a hard 600 inside deepQ:
+# the 31 citation backlinks of Wikipedia and the 9 red inline links of
+# link-in-text-block lived past that cut, so the rendered pass never saw them.
+# 8000 covers real long pages; the per-call time budget protects pathological
+# DOMs. When either limit is hit, the report carries a coverage entry so the
+# truncation is visible instead of silent.
+MAX_CANDIDATES = 8000
+CANDIDATE_TIME_MS = 2000
 
 _TD = a11yi18n.pair('dom')  # locales/<lang>.json — community-editable
 
@@ -366,62 +374,88 @@ _JS_NAMEOF = r'''
   // menu came out as having NO accessible name. When innerText gives nothing
   // the same text is read from the tree — when the user opens the disclosure
   // that IS the name — while a really empty element keeps giving ''.
-  const textOf = el => {
+  const hiddenKid = '[aria-hidden="true" i]';
+  const embeddedControl = 'input, select, textarea, [role~="textbox" i], '
+    + '[role~="searchbox" i], [role~="combobox" i], [role~="listbox" i], '
+    + '[role~="slider" i], [role~="spinbutton" i], [role~="scrollbar" i]';
+  const roleOf = el => (el.getAttribute('role') || '').trim().toLowerCase().split(/\s+/)[0];
+  const embeddedValue = el => {
+    const role = roleOf(el);
+    if (el.tagName === 'INPUT' && ['password', 'hidden', 'file'].includes(el.type)) return '';
+    if (['slider', 'spinbutton', 'scrollbar'].includes(role)
+        || (el.tagName === 'INPUT' && ['number', 'range'].includes(el.type))) {
+      return el.getAttribute('aria-valuetext') ?? el.getAttribute('aria-valuenow') ?? el.value ?? '';
+    }
+    if (el.tagName === 'SELECT') {
+      return [...el.selectedOptions].map(opt => opt.label).join(' ');
+    }
+    if (role === 'combobox' || role === 'listbox') {
+      const selected = el.querySelectorAll('[role~="option" i][aria-selected="true" i]');
+      if (selected.length) {
+        return [...selected].map(opt => opt.getAttribute('aria-label') || opt.textContent).join(' ');
+      }
+    }
+    if (el.tagName === 'TEXTAREA'
+        || (el.tagName === 'INPUT' && ['text', 'search', 'email', 'tel', 'url'].includes(el.type))) {
+      return el.value;
+    }
+    if (['textbox', 'searchbox', 'combobox', 'listbox'].includes(role)) {
+      return el.innerText || el.textContent || '';
+    }
+    return null;
+  };
+  const textOf = (el, owner = el, referenced = false) => {
     // accname (name-from-content): un descendiente aria-hidden="true" NO
     // aporta — el «×» decorativo no nombra a un botón. La RAÍZ sí se lee
     // entera aunque esté oculta: es lo REFERENCIADO por aria-labelledby/label,
     // que accname incluye. El texto sr-only (CSS, no aria-hidden) sigue siendo
     // nombre. Con un descendiente oculto innerText no sirve (lo pinta): se lee
     // del árbol.
-    const hiddenKid = '[aria-hidden="true" i]';
-    // innerText NO lleva los VALORES de los controles: con un control
-    // embebido se lee del árbol (accname paso 2F), igual que con ocultos
-    if (!el.querySelector(hiddenKid) && !el.querySelector('input, select, textarea')) {
+    if (referenced) {
+      const value = el === owner ? null : embeddedValue(el);
+      if (value !== null) return value;
+      const label = (el.getAttribute('aria-label') || '').trim();
+      if (label) return label;
+    }
+    const source = el.shadowRoot || el;
+    if (source === el && !el.querySelector(hiddenKid + ', ' + embeddedControl)) {
       const painted = (el.innerText || '').trim();
       if (painted) return painted;
     }
     const parts = [];
-    const walk = node => {
-      for (const c of node.childNodes) {
-        if (c.nodeType === 3) { parts.push(c.nodeValue); continue; }
-        if (c.nodeType !== 1) continue;
-        if (['SCRIPT', 'STYLE', 'NOSCRIPT', 'TEMPLATE'].includes(c.tagName)) continue;
-        if (c.matches(hiddenKid)) continue;
-        const s = getComputedStyle(c);
-        if (s.display === 'none' || s.visibility === 'hidden' || s.visibility === 'collapse') continue;
-        // <slot>: los nodos ASIGNADOS (texto slotted del light DOM) o su
-        // contenido por defecto (interop-accessibility: el nombre atraviesa
-        // el shadow). Y tras cada elemento, SU shadow root: innerText y
-        // textContent no cruzan la frontera del shadow.
-        if (c.tagName === 'SLOT') {
-          const asg = (c.assignedNodes && c.assignedNodes({ flatten: false })) || [];
-          if (asg.length) for (const n2 of asg) walk(n2);
-          else walk(c);
-          continue;
-        }
-        // accname paso 2F: un control embebido en el subárbol nombrado
-        // aporta su VALOR (el texto de la opción elegida en un select, el
-        // valor de un input de texto). Era la clase de fallo mayor de la
-        // calibración fase 2b contra el corpus accname del W3C
-        if (c.matches && c.matches('input, select, textarea')) {
-          if (c.tagName === 'SELECT') {
-            const opt = c.selectedOptions && c.selectedOptions[0];
-            if (opt) parts.push(opt.innerText || opt.textContent || '');
-          } else {
-            const t = (c.type || '').toLowerCase();
-            if (!['password', 'hidden', 'file', 'submit', 'button', 'reset',
-                  'image', 'checkbox', 'radio'].includes(t) && (c.value || '').trim())
-              parts.push(c.value);
-          }
-          continue;
-        }
-        walk(c);
-        if (c.shadowRoot) walk(c.shadowRoot);
-      }
+    const hidden = node => {
+      const s = getComputedStyle(node);
+      return node.matches(hiddenKid) || s.display === 'none'
+        || s.visibility === 'hidden' || s.visibility === 'collapse' || s.contentVisibility === 'hidden';
     };
-    walk(el);
-    if (!parts.join('').trim() && el.shadowRoot) walk(el.shadowRoot);
-    return parts.join(' ').replace(/\s+/g, ' ').trim();
+    const includeHidden = referenced && hidden(el);
+    const queue = [...source.childNodes].reverse();
+    while (queue.length) {
+      const c = queue.pop();
+      if (c === ' ') { parts.push(c); continue; }
+      if (c.nodeType === 3) { parts.push(c.nodeValue); continue; }
+      if (c.nodeType !== 1 || c === owner) continue;
+      if (['SCRIPT', 'STYLE', 'NOSCRIPT', 'TEMPLATE'].includes(c.tagName)) continue;
+      if (!includeHidden && hidden(c)) continue;
+      const value = embeddedValue(c);
+      if (value !== null) {
+        if (value) parts.push(' ', value, ' ');
+        continue;
+      }
+      if (c.tagName === 'IMG') {
+        if (c.alt) parts.push(' ', c.alt, ' ');
+        continue;
+      }
+      if (c.tagName === 'BR' || !['inline', 'contents'].includes(getComputedStyle(c).display)) {
+        parts.push(' ');
+        queue.push(' ');
+      }
+      const assigned = c.tagName === 'SLOT' ? c.assignedNodes() : [];
+      const children = assigned.length ? assigned : (c.shadowRoot || c).childNodes;
+      for (let i = children.length - 1; i >= 0; i--) queue.push(children[i]);
+    }
+    if (referenced && !parts.join('').trim() && el.tagName === 'IMG') return el.alt || '';
+    return parts.join('').replace(/\s+/g, ' ').trim();
   };
   const nameOf = el => {
     let n = '';
@@ -435,22 +469,24 @@ _JS_NAMEOF = r'''
       const parts = [];
       for (const id of el.getAttribute('aria-labelledby').trim().split(/\s+/)) {
         const ref = byId(id);
-        if (ref) parts.push(textOf(ref));
+        if (ref) parts.push(textOf(ref, el, true));
       }
       n = parts.join(' ').trim();
     }
     // 2. aria-label
     if (!n) n = (el.getAttribute('aria-label') || '').trim();
     // 3. implicit <label>
-    if (!n && el.labels && el.labels[0]) n = textOf(el.labels[0]);
+    if (!n && el.labels) n = [...el.labels].map(label => textOf(label, el, true)).filter(Boolean).join(' ');
     // 4. content: input value/image alt, element text, descendant img alt
     if (!n && el.tagName === 'INPUT' && ['submit', 'button', 'reset'].includes(el.type)) n = el.value || '';
     if (!n && el.tagName === 'INPUT' && el.type === 'image') n = el.alt || '';
     // name-from-content vale también para un control HECHO con otra etiqueta
     // (<div role="button">Guardar</div>): batería ARIA del 29-nov, salía
     // como «sin nombre» con severidad alta
-    if (!n && (['A', 'BUTTON', 'SUMMARY'].includes(el.tagName)
-               || el.matches('[role="button" i], [role="link" i]'))) {
+    if (!n && (el.matches('a, button, summary, h1, h2, h3, h4, h5, h6, th, td, option')
+               || ['button', 'link', 'heading', 'tab', 'menuitem', 'menuitemcheckbox',
+                   'menuitemradio', 'checkbox', 'radio', 'switch', 'treeitem', 'option',
+                   'cell', 'columnheader', 'gridcell', 'rowheader'].includes(roleOf(el)))) {
       n = textOf(el);
       // accname: a descendant image's alt contributes to the link's name
       // (bajo aria-hidden no: mismo name-from-content que el texto)
@@ -466,7 +502,7 @@ _JS_NAMEOF = r'''
         const owned = el.getAttribute('aria-owns').trim().split(/\s+/)
           .map(id => oroot.getElementById ? oroot.getElementById(id) : oroot.querySelector('#' + CSS.escape(id)))
           .filter(Boolean);
-        if (owned.length) n = owned.map(textOf).join(' ').trim();
+        if (owned.length) n = owned.map(ref => textOf(ref, el, true)).join(' ').trim();
       }
     }
     // 5. contenido CSS generado (::before/::after con texto): los cuatro
@@ -489,6 +525,34 @@ _JS_NAMEOF = r'''
     return n.trim();
   };
 '''
+
+# Selector compartido con la calibración WPT. Los hermanos sin id tienen
+# índice y cada shadow root queda anclado a su host.
+_JS_NAME_TARGET = r'''el => {
+  const segments = [];
+  for (let node = el; node;) {
+    const root = node.getRootNode();
+    const id = node.id && '#' + CSS.escape(node.id);
+    if (id && root.querySelectorAll(id).length === 1) {
+      segments.unshift(id);
+      if (root.host) segments.unshift(' ::slotted> ');
+      node = root.host;
+      continue;
+    }
+    let position = 1;
+    for (let sibling = node.previousElementSibling; sibling; sibling = sibling.previousElementSibling) {
+      if (sibling.localName === node.localName) position++;
+    }
+    const repeated = position > 1 || (node.parentNode
+      && [...node.parentNode.children].some(child => child !== node && child.localName === node.localName));
+    const suffix = repeated ? ':nth-of-type(' + position + ')' : '';
+    segments.unshift(CSS.escape(node.localName) + suffix);
+    if (node.parentElement) segments.unshift(' > ');
+    else if (root.host) segments.unshift(' ::slotted> ');
+    node = node.parentElement || root.host;
+  }
+  return segments.join('');
+}'''
 
 # Orden de foco secuencial, caja visible, alcance y "tinta" — UNA definición
 # empalmada en tres guiones (_JS, desde el bloque de foco hasta el sondeo de
@@ -621,7 +685,8 @@ _JS = r'''(maxEj) => {
                 placeholderContrast: [],
                 imgs: [], canvasNoName: [], chartsNoEquiv: [], iframes: [], headings: [], tabindex: [], ariaHidden: [],
                 blank: 0, videos: 0, videoSubs: 0, tables: 0, tableTh: 0,
-                focus: [], focusFail: [], focusReview: [], focusContrast: [], focusObscured: [], marks: 0,
+                focus: [], focusFail: [], focusReview: [], focusContrast: [], focusObscured: [],
+                focusObscuredReview: [], marks: 0,
                 colorUnparsed: 0,
                 ids: {}, lang: null, title: '', viewport: null, refresh: null,
                 main: false, skip: false, elements: 0, shadow_roots: 0,
@@ -629,7 +694,20 @@ _JS = r'''(maxEj) => {
                 focusProbe: [], scrollUnfocusable: [],
                 caretHidden: [], tableStripped: [], baseSelectUnnamed: [],
                 caretContrast: [], unnamedDialogs: [], cssContentNoAlt: [],
-                letterSplit: [], lineClampTrunc: [] };
+                letterSplit: [], lineClampTrunc: [], lineClampCount: 0,
+                // Totales reales, separados de las muestras. Un tope de
+                // presentación nunca vuelve a publicarse como si fuera el
+                // número de instancias.
+                contrastTotal: 0, contrastEnhancedTotal: 0,
+                placeholderTotal: 0, targetsTotal: 0, unnamedTotal: 0,
+                fieldsTotal: 0, imgsTotal: 0, colorOnlyTotal: 0,
+                ariaHiddenTotal: 0, iframesTotal: 0, canvasNoNameTotal: 0,
+                chartsNoEquivTotal: 0, tabindexTotal: 0,
+                dlBad: [], dlBadTotal: 0,
+                // Cobertura por selector: {selector, found, examined, budget,
+                // truncated, reason}. deepQ la rellena.
+                coverage: [], coverageTruncated: false };
+  /*__SEQHELPERS__*/
   const fixed_els = [...document.querySelectorAll('*')].filter(el => {
     const s = getComputedStyle(el);
     return (s.position === 'fixed' || s.position === 'sticky') && s.display !== 'none'
@@ -646,11 +724,38 @@ _JS = r'''(maxEj) => {
   };
   try { collectRoots(document, 0); } catch (e) { /* no bloquear por raíces */ }
   out.shadow_roots = roots.length - 1;
-  const deepQ = sel => {
+  // Candidatos con presupuesto EXPLÍCITO. El total se cuenta antes de
+  // recorrer (querySelectorAll devuelve una lista estática), así el informe
+  // puede distinguir "no hay más" de "nos cortamos". Un selector se registra
+  // una sola vez: varias pasadas comparten la peor cobertura observada.
+  const coverage = new Map();
+  const deepQ = (sel, shadowSelector = sel) => {
     const acc = [];
-    for (const r of roots) {
-      for (const el of r.querySelectorAll(sel)) { acc.push(el); if (acc.length >= 600) return acc; }
+    const lists = roots.map(r => r.querySelectorAll(r === document ? sel : shadowSelector));
+    const found = lists.reduce((n, l) => n + l.length, 0);
+    let truncated = false, reason = '';
+    const started = Date.now();
+    for (const list of lists) {
+      for (const el of list) {
+        if (acc.length >= /*__MAX_CANDIDATES__*/) { truncated = true; reason = 'count'; break; }
+        // Presupuesto de tiempo: solo se consulta cada 512 nodos. Protege
+        // páginas patológicas sin castigar el caso normal.
+        if ((acc.length & 511) === 0
+            && Date.now() - started > /*__CANDIDATE_TIME_MS__*/) {
+          truncated = true; reason = 'time'; break;
+        }
+        acc.push(el);
+      }
+      if (truncated) break;
     }
+    const prev = coverage.get(sel);
+    const row = prev || {selector: sel, found: 0, examined: 0,
+                         budget: /*__MAX_CANDIDATES__*/,
+                         truncated: false, reason: ''};
+    row.found = Math.max(row.found, found);
+    row.examined = Math.max(row.examined, acc.length);
+    if (truncated) { row.truncated = true; row.reason = reason; }
+    coverage.set(sel, row);
     return acc;
   };
 
@@ -956,12 +1061,17 @@ _JS = r'''(maxEj) => {
     }
   };
   for (const r of roots) scanTexts(r);
-  out.contrast = [...fails.values()].slice(0, 40);
-  out.contrastEnhanced = [...enhanced.values()].slice(0, 40);
+  const failGroups = [...fails.values()];
+  const enhancedGroups = [...enhanced.values()];
+  out.contrast = failGroups.slice(0, 40);
+  out.contrastEnhanced = enhancedGroups.slice(0, 40);
+  // El total son ELEMENTOS, no grupos fg/bg/tamaño: 5 nodos del mismo par
+  // son 5 instancias aunque se presenten como un grupo.
+  out.contrastTotal = failGroups.reduce((sum, f) => sum + f.n, 0);
+  out.contrastEnhancedTotal = enhancedGroups.reduce((sum, f) => sum + f.n, 0);
 
   // ---- 1.4.1 use of color: inline links distinguishable ONLY by color ----
   for (const el of deepQ('a[href]')) {
-    if (out.colorOnly.length >= 12) break;
     if (!getComputedStyle(el).display.includes('inline')) continue;
     const cont = el.closest('p, li, dd, dt, td, figcaption, blockquote');
     if (!cont || cont.textContent.trim().length < 40) continue;   // needs surrounding prose
@@ -969,8 +1079,10 @@ _JS = r'''(maxEj) => {
     if (s.textDecorationLine.includes('underline') || parseInt(s.fontWeight || '400', 10) >= 700) continue;  // bold spec=700
     if (el.querySelector('img, svg')) continue;                    // icon = extra cue
     const cl = parseCol(s.color), cp = parseCol(getComputedStyle(cont).color);
-    if (cl && cp && ratioOf(cl, cp) < 3)
-      out.colorOnly.push(path(el));
+    if (cl && cp && ratioOf(cl, cp) < 3) {
+      out.colorOnlyTotal++;
+      if (out.colorOnly.length < 12) out.colorOnly.push(path(el));
+    }
   }
 
   // ---- 1.4.3 contraste del placeholder (::placeholder) ----
@@ -982,7 +1094,6 @@ _JS = r'''(maxEj) => {
   // y si ese gris falla, el fallo es real y visible — se corrige estilando el
   // placeholder, no dejando de usarlo.
   for (const el of deepQ('input[placeholder], textarea[placeholder]')) {
-    if (out.placeholderContrast.length >= 12) break;
     if (el.disabled || el.closest('fieldset[disabled]')) continue;
     if (!vis(el)) continue;
     if ((el.value || '').length) continue;         // con valor, el placeholder no se ve
@@ -1001,7 +1112,8 @@ _JS = r'''(maxEj) => {
     const r = ratioOf(comp, bg);
     const threshold = isLarge ? 3.0 : 4.5;
     if (r >= threshold) continue;
-    out.placeholderContrast.push({
+    out.placeholderTotal++;
+    if (out.placeholderContrast.length < 12) out.placeholderContrast.push({
       example: path(el) + ' ::placeholder',
       fg: 'rgb(' + fg.r + ',' + fg.g + ',' + fg.b + ')',
       bg: 'rgb(' + bg.r + ',' + bg.g + ',' + bg.b + ')',
@@ -1047,86 +1159,176 @@ _JS = r'''(maxEj) => {
   }
 
   // ---- target size 2.5.8 (todas las raíces) ----
-  // lo no renderizado no se mide: el contenido de un <details> cerrado
-  // (Chromium le guarda cajas y pasaba el filtro vis()) — se mide al abrir
-  let interpRects = null;
+  // Aplicabilidad WCAG, no "todo lo que case con INTER": el objetivo debe
+  // estar en el orden de foco secuencial (tabindex >= 0, no disabled, no
+  // inert, no bloqueado por modal, no dentro de un details cerrado) y no
+  // puede ser un enlace inline dentro de una frase. La excepción inline se
+  // decide por el TEXTO que rodea al objetivo, no por la etiqueta del
+  // ancestro: un enlace inline en un <td> vacío NO está exento.
+  const targetModal = openModal();
+  const targetTabbable = el => {
+    if (el.tabIndex < 0 || el.type === 'hidden') return false;
+    try { if (el.matches(':disabled')) return false; } catch (e) { /* selector */ }
+    if (inInert(el) || (targetModal && !targetModal.contains(el))) return false;
+    return !hiddenInDetails(el) && vis(el);
+  };
+  const inlineTextBlock = el => {
+    if (!getComputedStyle(el).display.includes('inline')) return false;
+    let block = el.parentElement;
+    while (block && block !== document.body) {
+      const bd = getComputedStyle(block).display;
+      if (!bd.includes('inline') && bd !== 'contents') break;
+      block = block.parentElement;
+    }
+    if (!block) return false;
+    let seen = 0;
+    const walker = document.createTreeWalker(block, NodeFilter.SHOW_TEXT);
+    let n;
+    while ((n = walker.nextNode())) {
+      if (++seen > 600) break;
+      if (!(n.nodeValue || '').trim()) continue;
+      const p = n.parentElement;
+      if (!p || el.contains(p)) continue;
+      if (p.closest(INTER)) continue;   // texto dentro de OTRO widget no exime
+      // Solo texto de la MISMA línea de flujo: si el nodo vive en un bloque
+      // descendiente (un <p>, <h1>, <li>) no es texto que rodee al enlace.
+      let q = p, inlineChain = true;
+      while (q && q !== block) {
+        if (!getComputedStyle(q).display.includes('inline')) {
+          inlineChain = false;
+          break;
+        }
+        q = q.parentElement;
+      }
+      if (!inlineChain) continue;
+      if (visText(p)) return true;
+    }
+    return false;
+  };
+  const destOf = el => ((el.tagName === 'A' || el.tagName === 'AREA') && el.href)
+    ? 'h:' + el.href : '';
+  // Una sola pasada: filas aplicables y rejilla espacial. La rejilla evita
+  // el O(n²) que con 600 candidatos era tolerable y con 8000 sería una
+  // auditoría de minutos.
+  const targetRows = [];
   for (const el of deepQ(INTER)) {
     out.elements++;
-    if (el.type === 'hidden' || !vis(el) || hiddenInDetails(el)) continue;
-    const disp = getComputedStyle(el).display;
-    if (el.tagName === 'A' && disp.includes('inline') && el.closest('p, li, dd, dt, td, figcaption, blockquote')) continue;
+    if (!targetTabbable(el)) continue;
     const r = el.getBoundingClientRect();
-    if (r.width <= 2 || r.height <= 2) continue;   // patrón visualmente hiddenEl (skip link)
-    if (el.getAttribute('tabindex') === '-1') continue;
-    if (r.width < 24 || r.height < 24) {
-      // excepción de espaciado (2.5.8): un objetivo menor de 24px PASA si el
-      // más cercano está a ≥24px. Vecinos precomputados (no 121 del DOM
-      // arbitrarios) y condena temprana: un solo vecino <24px basta.
-      if (!interpRects) {
-        interpRects = [];
-        for (const other of deepQ(INTER)) {
-          if (other.type === 'hidden' || !vis(other) || hiddenInDetails(other)) continue;
-          const rr = other.getBoundingClientRect();
-          if (rr.width <= 2 && rr.height <= 2) continue;
-          interpRects.push({ el: other, r: rr });
-        }
+    if (r.width <= 2 || r.height <= 2) continue;   // skip link / caja fantasma
+    if (inlineTextBlock(el)) continue;             // excepción inline de 2.5.8
+    targetRows.push({ el, r, dest: destOf(el) });
+  }
+  const CELL = 64;
+  const grid = new Map();
+  const cellKey = (x, y) => Math.floor(x / CELL) + ':' + Math.floor(y / CELL);
+  for (const row of targetRows) {
+    const x1 = Math.floor(row.r.left / CELL), x2 = Math.floor(row.r.right / CELL);
+    const y1 = Math.floor(row.r.top / CELL), y2 = Math.floor(row.r.bottom / CELL);
+    const cells = (x2 - x1 + 1) * (y2 - y1 + 1);
+    // Un rect enorme cubriría miles de celdas: se indexa por su centro. Los
+    // objetivos pequeños, que son los que necesitan vecinos, se indexan
+    // completos.
+    if (cells > 256) {
+      const k = cellKey(row.r.left + row.r.width / 2, row.r.top + row.r.height / 2);
+      if (!grid.has(k)) grid.set(k, []);
+      grid.get(k).push(row);
+      continue;
+    }
+    for (let gx = x1; gx <= x2; gx++) {
+      for (let gy = y1; gy <= y2; gy++) {
+        const k = gx + ':' + gy;
+        if (!grid.has(k)) grid.set(k, []);
+        grid.get(k).push(row);
       }
-      let sep = Infinity;
-      for (const par of interpRects) {
-        if (par.el === el) continue;
-        const r2 = par.r;
-        const dx = Math.max(r.left - r2.right, r2.left - r.right, 0);
-        const dy = Math.max(r.top - r2.bottom, r2.top - r.bottom, 0);
-        const d = Math.hypot(dx, dy);
-        if (d < sep) sep = d;
-        if (sep < 24) break;   // condenado: no hace falta seguir
+    }
+  }
+  for (const row of targetRows) {
+    const r = row.r;
+    if (r.width >= 24 && r.height >= 24) continue;
+    const cx = r.left + r.width / 2, cy = r.top + r.height / 2;
+    const near = new Set();
+    const gx1 = Math.floor((r.left - 12) / CELL), gx2 = Math.floor((r.right + 12) / CELL);
+    const gy1 = Math.floor((r.top - 12) / CELL), gy2 = Math.floor((r.bottom + 12) / CELL);
+    for (let gx = gx1; gx <= gx2; gx++) {
+      for (let gy = gy1; gy <= gy2; gy++) {
+        for (const q of (grid.get(gx + ':' + gy) || [])) near.add(q);
       }
-      if (sep < 24 && out.targets.length < 40) out.targets.push(
-        { example: path(el), w: Math.round(r.width), h: Math.round(r.height),
-          inline: disp.includes('inline'), spacing: Math.round(sep) });
+    }
+    let best = Infinity;
+    for (const q of near) {
+      if (q === row || q.el === row.el) continue;
+      if (q.el.contains(row.el) || row.el.contains(q.el)) continue;   // mismo widget
+      if (row.dest && q.dest && row.dest === q.dest) continue;        // mismo destino
+      const nr = q.r;
+      const nx = Math.max(nr.left, Math.min(cx, nr.right));
+      const ny = Math.max(nr.top, Math.min(cy, nr.bottom));
+      let d = Math.hypot(cx - nx, cy - ny);   // centro del objetivo al borde del vecino
+      if (nr.width < 24 || nr.height < 24) {
+        // El vecino tampoco acredita 24: su propio círculo de 12 también
+        // cuenta, y la distancia entre centros debe ser >= 24.
+        const dc = Math.hypot(cx - (nr.left + nr.width / 2),
+                              cy - (nr.top + nr.height / 2)) - 12;
+        if (dc < d) d = dc;
+      }
+      if (d < best) best = d;
+      if (best <= 0) break;
+    }
+    // Círculo de 24 centrado en el objetivo: radio 12. Tolerancia 0.05 px
+    // para no convertir un borde exacto en un falso positivo por redondeo.
+    if (best < 12 - 0.05) {
+      out.targetsTotal++;
+      if (out.targets.length < 60) out.targets.push(
+        { example: path(row.el), w: Math.round(r.width), h: Math.round(r.height),
+          inline: false, spacing: Math.round(best * 10) / 10 });
     }
   }
 
   // ---- nombres accesibles renderizados ----
   /*__NAMEOF__*/
-  // Primer pase: controles y elementos con rol (la cobertura histórica).
+  const nameTarget = /*__NAME_TARGET__*/;
   const namedSeen = new Set();
+  const recordName = (el, name) => {
+    namedSeen.add(el);
+    if (name && out.named.length < 200 && !hiddenStatic(el))
+      out.named.push({target: nameTarget(el), name});
+  };
+  // Primero los controles y los roles explícitos. Las búsquedas de controles
+  // y campos conservan sus propios topes y hallazgos.
   for (const el of deepQ('a[href], button, summary, [role="button"], [role="link"], [role]')) {
     if (!vis(el) || el.closest('[aria-hidden="true"]')) continue;
-    const rv = (el.getAttribute('role') || '').toLowerCase();
+    const rv = roleOf(el);
     const esControl = el.matches('a[href], button, summary, [role="button"], [role="link"]');
     // role=presentation/none y sin rol: fuera del escáner histórico
     if (!esControl && (rv === 'presentation' || rv === 'none' || !rv)) continue;
     const nm = nameOf(el);
+    recordName(el, nm);
     if (!nm) {
       // «sin nombre» solo para CONTROLES: un div role=alert/status vacío es
       // el patrón estándar de región viva — acusarlo sería una máquina de
       // falsos positivos (medido sobre los fixtures del interop)
-      if (esControl && out.unnamed.length < 30) out.unnamed.push(path(el));
-    } else if (out.named.length < 200) {
-      out.named.push({ target: path(el), name: nm });
-      namedSeen.add(path(el));
-    }
-  }
-  // Segundo pase (roadmap accname completo, medido en la fase 2b: el corpus
-  // del W3C espera nombres en elementos planos): TODO elemento visible entra
-  // en el cómputo. Diagnóstico, no hallazgo; los controles tienen prioridad
-  for (const el of deepQ('body *')) {
-    if (out.named.length >= 200) break;
-    if (!vis(el) || el.closest('[aria-hidden="true"]')) continue;
-    const rv = (el.getAttribute('role') || '').toLowerCase();
-    if (rv === 'presentation' || rv === 'none') continue;
-    if (el.matches('a[href], button, summary, input, select, textarea')) continue;
-    const nm = nameOf(el);
-    if (nm) {
-      const p_ = path(el);
-      if (!namedSeen.has(p_)) { out.named.push({ target: p_, name: nm }); namedSeen.add(p_); }
+      if (esControl) {
+        out.unnamedTotal++;
+        if (out.unnamed.length < 30) out.unnamed.push(path(el));
+      }
     }
   }
   for (const el of deepQ('input, select, textarea')) {
-    if (el.type === 'hidden' || el.type === 'submit' || el.type === 'button' || el.type === 'reset') continue;
-    if (!vis(el)) continue;
-    if (!nameOf(el) && out.fields.length < 30) out.fields.push(path(el));
+    if (el.type === 'hidden' || !vis(el)) continue;
+    const nm = nameOf(el);
+    if (!namedSeen.has(el)) recordName(el, nm);
+    if (!nm && !['submit', 'button', 'reset'].includes(el.type)) {
+      out.fieldsTotal++;
+      if (out.fields.length < 30) out.fields.push(path(el));
+    }
+  }
+  // El resto de nombres visibles es diagnóstico, sin generar hallazgos.
+  for (const el of deepQ('body, body *', '*')) {
+    if (out.named.length >= 200) break;
+    if (namedSeen.has(el) || !vis(el) || hiddenStatic(el)) continue;
+    const rv = roleOf(el);
+    if (rv === 'presentation' || rv === 'none') continue;
+    recordName(el, nameOf(el));
   }
   // caret oculto (2.4.7): caret-color transparente — quien teclea no ve
   // dónde cae lo que escribe. El color se computa a rgba(...,0)
@@ -1232,20 +1434,47 @@ _JS = r'''(maxEj) => {
       }
     }
   }
-  // line-clamp que CORTA de verdad (1.4.10, revisión): contenido que no
-  // cabe y se oculta sin ninguna salida. Solo cuando el texto desborda
-  // (scrollHeight claramente mayor que el corte): un clamp decorativo en
-  // dos líneas que no esconde nada no acusa
-  for (const el of deepQ('body *')) {
-    if (out.lineClampTrunc.length >= 12) break;
-    if (!vis(el)) continue;
+  // 1.4.10: detectar recorte real. Un control de expansión visible y
+  // alcanzable asociado al bloque se deja fuera de esta heurística.
+  const disclosureTargets = new Set();
+  for (const control of deepQ('[aria-controls]')) {
+    if (!control.matches('button, input[type="button"], a[href], [role="button" i]')
+        || control.tabIndex < 0 || !vis(control) || hiddenStatic(control)
+        || control.matches(':disabled, [aria-disabled="true" i]')) continue;
+    const root = control.getRootNode();
+    for (const id of control.getAttribute('aria-controls').trim().split(/\s+/)) {
+      const target = root.getElementById(id);
+      if (target) disclosureTargets.add(target);
+    }
+  }
+  for (const el of deepQ('body *', '*')) {
+    if (disclosureTargets.has(el) || !vis(el)) continue;
     const s = getComputedStyle(el);
-    const clamp = parseInt((s.webkitLineClamp || s['-webkit-line-clamp'] || 'none'), 10);
-    if (!clamp || clamp < 1) continue;
-    if (s.overflow !== 'hidden' && s.overflow !== 'clip') continue;
-    const lost = el.scrollHeight - el.clientHeight;
-    if (lost > el.clientHeight * 0.3)
-      out.lineClampTrunc.push(path(el) + ' (+' + Math.round(lost) + 'px ocultos)');
+    const standardClamp = parseInt(s.getPropertyValue('line-clamp'), 10) > 0;
+    const legacyClamp = parseInt(s.webkitLineClamp, 10) > 0 && s.webkitBoxOrient === 'vertical';
+    if ((!standardClamp && !legacyClamp) || hiddenStatic(el)) continue;
+    const horizontal = s.writingMode.startsWith('horizontal');
+    const overflow = horizontal ? s.overflowY : s.overflowX;
+    if (overflow !== 'hidden' && overflow !== 'clip') continue;
+    if (!hasVisibleText(el)) continue;
+    // Con el límite desactivado se mide cuánto texto vuelve a caber. El
+    // scrollHeight por sí solo también incluye desbordes ajenos al clamp.
+    const before = horizontal ? el.clientHeight : el.clientWidth;
+    const originalStyle = el.getAttribute('style');
+    let after;
+    try {
+      if (standardClamp) el.style.setProperty('line-clamp', 'none', 'important');
+      if (legacyClamp) el.style.setProperty('-webkit-line-clamp', 'none', 'important');
+      after = horizontal ? el.clientHeight : el.clientWidth;
+    } finally {
+      if (originalStyle === null) el.removeAttribute('style');
+      else el.setAttribute('style', originalStyle);
+    }
+    const lost = after - before;
+    if (lost < 2) continue;
+    out.lineClampCount++;
+    if (out.lineClampTrunc.length < 12)
+      out.lineClampTrunc.push(path(el) + ' (+' + lost + ' px)');
   }
   // tabla despellejada por CSS (1.3.1): display block/flex/grid sobre la
   // tabla entera (la semántica desaparece del AX tree) o sobre la mitad de
@@ -1302,8 +1531,11 @@ _JS = r'''(maxEj) => {
       const _st = el.querySelector('title');
       _nom = _st ? _st.textContent.trim() : '';
     }
-    if (!_nom && out.imgs.length < 30)
-      out.imgs.push(el.getAttribute('src') || (_svg ? '(role=img)' : ''));
+    if (!_nom) {
+      out.imgsTotal++;
+      if (out.imgs.length < 30)
+        out.imgs.push(el.getAttribute('src') || (_svg ? '(role=img)' : ''));
+    }
   }
   // canvas: el pase rendered es el JUEZ del nombre computado (el estático es
   // filtro — la capa suele inyectarse por JS al renderizar el gráfico)
@@ -1313,8 +1545,10 @@ _JS = r'''(maxEj) => {
     if (_role === 'presentation' || _role === 'none') continue;
     if (el.closest('[aria-hidden="true"]')) continue;
     const _fallback = (el.textContent || '').trim();
-    if (!nameOf(el) && !_fallback && out.canvasNoName.length < 20)
-      out.canvasNoName.push(path(el));
+    if (!nameOf(el) && !_fallback) {
+      out.canvasNoNameTotal++;
+      if (out.canvasNoName.length < 20) out.canvasNoName.push(path(el));
+    }
   }
   // charts CON nombre: ¿hay equivalente de datos visible para la máquina?
   // (aria-details / aria-describedby resolubles, o una tabla en el entorno).
@@ -1340,7 +1574,10 @@ _JS = r'''(maxEj) => {
       const _scope = el.closest('figure, section, td, li');
       _equiv = !!(_scope && _scope.querySelector('table'));
     }
-    if (!_equiv && out.chartsNoEquiv.length < 15) out.chartsNoEquiv.push(path(el));
+    if (!_equiv) {
+      out.chartsNoEquivTotal++;
+      if (out.chartsNoEquiv.length < 15) out.chartsNoEquiv.push(path(el));
+    }
   }
   // iframe_title con las exenciones del ESTÁTICO (a11yaudit.py, iframes_all):
   // oculto, tabindex=-1 (fuera del orden de tab) y role=none/presentation
@@ -1351,27 +1588,80 @@ _JS = r'''(maxEj) => {
     if ((el.getAttribute('tabindex') || '').trim() === '-1') continue;
     const _role = (el.getAttribute('role') || '').trim().toLowerCase();
     if (_role === 'none' || _role === 'presentation') continue;
-    if (!nameOf(el) && out.iframes.length < 20) out.iframes.push(el.getAttribute('src') || '');
+    if (!nameOf(el)) {
+      out.iframesTotal++;
+      if (out.iframes.length < 20) out.iframes.push(el.getAttribute('src') || '');
+    }
   }
 
   // ---- estructura ----
   for (const h of deepQ('h1,h2,h3,h4,h5,h6')) {
     out.headings.push({ lvl: +h.tagName[1], text: (h.innerText || '').trim().slice(0, 80) });
   }
+  // 1.3.1 / ACT definition-list: dt y dd solo dentro de dl, en grupos
+  // ordenados y con al menos un dd por grupo. Un div envolvente es válido.
+  // El pase estático aplica la misma regla sobre el HTML fuente; el
+  // renderizado la repite para que a11y_audit_dom no dependa del estático.
+  {
+    const _dlBad = el => {
+      out.dlBadTotal++;
+      if (out.dlBad.length < 30) out.dlBad.push(path(el));
+    };
+    const _dlSkipped = el => {
+      const role = (el.getAttribute('role') || '').trim().toLowerCase();
+      if (role && role !== 'list' && role !== 'presentation'
+          && role !== 'none') return true;
+      return hiddenStatic(el) || notRendered(el);
+    };
+    const _walkDl = (parent, state) => {
+      for (const kid of parent.children) {
+        if (_dlSkipped(kid)) continue;
+        const tag = kid.tagName.toLowerCase();
+        if (tag === 'script' || tag === 'template') continue;
+        if (tag === 'div') { _walkDl(kid, state); continue; }
+        if (tag === 'dt') {
+          if (state.dt && !state.dd) _dlBad(state.lastDt);
+          state.dt = true; state.dd = false; state.lastDt = kid;
+        } else if (tag === 'dd') {
+          if (!state.dt) _dlBad(kid);
+          else state.dd = true;
+        } else {
+          _dlBad(kid);
+        }
+      }
+    };
+    for (const dl of deepQ('dl')) {
+      if (_dlSkipped(dl)) continue;
+      const state = { dt: false, dd: false, lastDt: null };
+      _walkDl(dl, state);
+      if (state.dt && !state.dd) _dlBad(state.lastDt);
+    }
+    for (const item of deepQ('dt,dd')) {
+      if (!item.parentElement || !item.parentElement.closest('dl')) _dlBad(item);
+    }
+  }
   for (const el of deepQ('[tabindex]')) {
     const t = parseInt(el.getAttribute('tabindex') || '0', 10);
-    if (t > 0 && out.tabindex.length < 20) out.tabindex.push(path(el));
+    if (t > 0) {
+      out.tabindexTotal++;
+      if (out.tabindex.length < 20) out.tabindex.push(path(el));
+    }
   }
-  for (const r of roots) {
-    for (const el of r.querySelectorAll('[aria-hidden="true"]')) {
-      // (7a pasada) inert saca el subarbol de la interaccion: un boton
-      // dentro de inert aria-hidden NO es enfocable aunque el atributo siga
-      if (el.closest('[inert]')) continue;
-      if (el.matches(INTER)) {
-        if (el.getAttribute('tabindex') !== '-1') out.ariaHidden.push(path(el));
-      } else if ([...(el.querySelectorAll(INTER) || [])]
-                 .some(d => d.getAttribute('tabindex') !== '-1')) {
-        out.ariaHidden.push(path(el));
+  // 4.1.2 / ACT 6cfa84: el descendiente debe entrar de VERDAD en la
+  // navegación secuencial, no solo portar un tabindex. inSeqFocus excluye
+  // tabindex negativo, disabled, inert, details cerrado, modal y caja no
+  // renderizada. Antes bastaba tabindex != -1: un botón disabled, un
+  // tabindex=-2 o un panel display:none generaban falsos positivos.
+  {
+    const ariaModal = openModal();
+    for (const r of roots) {
+      for (const el of r.querySelectorAll('[aria-hidden="true"]')) {
+        if (el.closest('[inert]') || inInert(el)) continue;
+        const candidates = el.matches(INTER) ? [el] : [...el.querySelectorAll(INTER)];
+        if (candidates.some(d => inSeqFocus(d, ariaModal))) {
+          out.ariaHiddenTotal++;
+          if (out.ariaHidden.length < 60) out.ariaHidden.push(path(el));
+        }
       }
     }
   }
@@ -1441,7 +1731,6 @@ _JS = r'''(maxEj) => {
   // inert o bloqueado por un diálogo modal (no es un defecto: ahora no puede
   // recibir foco) y los iframes, cuyo anillo del navegador solo sale con el
   // teclado — el foco por script no lo muestra y aquí no se puede medir
-  /*__SEQHELPERS__*/
   const modalNow = openModal();
   const stops = deepQ(INTER)
     .filter(el => vis(el) && !hiddenContent(el) && !el.disabled && !hiddenEl(el)
@@ -1481,6 +1770,31 @@ _JS = r'''(maxEj) => {
     try { el.setAttribute('data-a11yfp', String(i)); } catch (e) { return; }
     out.focusProbe.push({ i, kind, example: path(el) });
   };
+  // 2.4.11 con evidencia, no con geometría de cabecera: el foco está tapado
+  // cuando un fixed/sticky pintado ENCIMA cubre al menos la mitad del
+  // rectángulo visible del objetivo. La comprobación de elementFromPoint
+  // evita acusar a una cabecera que está detrás del control.
+  const obscuredBy = el => {
+    const r = el.getBoundingClientRect();
+    const vw = window.innerWidth || 0, vh = window.innerHeight || 0;
+    const L = Math.max(r.left, 0), T = Math.max(r.top, 0);
+    const R = Math.min(r.right, vw), B = Math.min(r.bottom, vh);
+    if (R - L < 1 || B - T < 1) return null;
+    const area = (R - L) * (B - T);
+    for (const f of fixed_els) {
+      if (f === el || f.contains(el) || el.contains(f)) continue;
+      const fr = f.getBoundingClientRect();
+      const il = Math.max(L, fr.left), it = Math.max(T, fr.top);
+      const ir = Math.min(R, fr.right), ib = Math.min(B, fr.bottom);
+      if (ir - il < 1 || ib - it < 1) continue;
+      const overlap = ((ir - il) * (ib - it)) / area;
+      if (overlap < 0.5) continue;
+      const top = document.elementFromPoint((il + ir) / 2, (it + ib) / 2);
+      if (top && (top === f || f.contains(top)))
+        return { cover: path(f), overlap: Math.round(overlap * 100) };
+    }
+    return null;
+  };
   for (const el of stops) {
     const before = sigOf(el);
     try { el.focus(); } catch (e) { /* no enfocable */ }
@@ -1488,6 +1802,8 @@ _JS = r'''(maxEj) => {
       out.focusFail.push({ example: path(el), why: 'nofocus' });
       continue;
     }
+    const _obs = obscuredBy(el);
+    if (_obs) out.focusObscured.push({ example: path(el), ..._obs });
     const s = getComputedStyle(el);
     const changed = sigOf(el) !== before;
     const outline = s.outlineStyle !== 'none' && parseFloat(s.outlineWidth || '0') > 0;
@@ -1513,17 +1829,17 @@ _JS = r'''(maxEj) => {
     }
     // (2.4.11 por parada se cubre abajo con la causa raíz)
   }
-  // 2.4.11 causa raíz: header fijo arriba sin scroll-padding-top suficiente →
-  // saltos de ancla y de foco aterrizan tapados. Determinista y sin falsos
-  // negativos de recorridos.
+  // 2.4.11 sin evidencia real: una cabecera fija alta y un scroll-padding-top
+  // pequeño son un RIESGO, no un fallo demostrado. Antes esta geometría se
+  // publicaba como finding medium y en Gutenberg marcó 84 paradas de foco que
+  // eran visibles. Ahora es dato de revisión (low), y el fallo medium exige
+  // la oclusión comprobada de arriba.
   if (fixed_els.length && out.focusObscured.length === 0) {
     const sp = parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop) || 0;
     const top_fixed = fixed_els.map(f => f.getBoundingClientRect()).filter(q => q.top <= 20);
     const hmax = top_fixed.length ? Math.max(...top_fixed.map(q => q.height)) : 0;
-    if (hmax > sp + 4) {
-      // solo DATOS ({h, sp}): el texto lo redacta Python desde el catálogo
-      out.focusObscured.push({ h: Math.round(hmax), sp: Math.round(sp) });
-    }
+    if (hmax > sp + 4)
+      out.focusObscuredReview.push({ h: Math.round(hmax), sp: Math.round(sp) });
   }
   if (prevFocus && prevFocus.blur) { try { prevFocus.focus(); } catch (e) {} }
 
@@ -1572,9 +1888,18 @@ _JS = r'''(maxEj) => {
     }
   }
 
+  // Cobertura del selector de diagnóstico `body, body *` fuera: se corta a
+  // propósito en 200 nombres y no representa un hallazgo. El resto queda en el
+  // informe para que un presupuesto agotado nunca sea invisible.
+  out.coverage = [...coverage.values()].filter(
+    c => c.selector !== 'body, body *' && c.selector !== 'body *');
+  out.coverageTruncated = out.coverage.some(c => c.truncated);
   return out;
 }'''  # /*__NAMEOF__*/ is spliced in below — keep nameOf in _JS_NAMEOF only
 _JS = _JS.replace('/*__NAMEOF__*/', _JS_NAMEOF.strip('\n'))
+_JS = _JS.replace('/*__NAME_TARGET__*/', _JS_NAME_TARGET)
+_JS = _JS.replace('/*__MAX_CANDIDATES__*/', str(MAX_CANDIDATES))
+_JS = _JS.replace('/*__CANDIDATE_TIME_MS__*/', str(CANDIDATE_TIME_MS))
 _JS = _JS.replace('/*__SEQHELPERS__*/', _JS_SEQ_HELPERS.strip('\n'))
 
 
@@ -1614,8 +1939,11 @@ def audit_dom(data, url='(rendered)', lang='en', color_scheme='light'):
                         for f in failures[:4])
         _over, _eg = ('sobre', 'p. ej.') if lang == 'es' else ('over', 'e.g.')
         examples = [f"{f['fg']} {_over} {f['bg']} → {f['ratio']}:1 ({_eg} {f['example']})" for f in failures]
+        _ct = data.get('contrastTotal')
+        if not isinstance(_ct, int) or _ct <= 0:
+            _ct = sum(f.get('n', 1) for f in failures)
         _add(findings, lang, 'high', '1.4.3', 'contrast_fail',
-                examples=examples, n=len(failures), det=det)
+                examples=examples, n=_ct, det=det)
     measured = data.get('contrastMeasured') or []
     if measured:
         offenders = [m for m in measured
@@ -1675,18 +2003,22 @@ def audit_dom(data, url='(rendered)', lang='en', color_scheme='light'):
         _add(findings, lang, 'medium', '1.4.3', 'placeholder_contrast',
              examples=[f"{f['example']} → {f['fg']} vs {f['bg']} = {f['ratio']}:1"
                        for f in ph_failures],
-             n=len(ph_failures), det=det)
+             n=data.get('placeholderTotal') or len(ph_failures), det=det)
 
-    # 2. Target size 2.5.8 (enlaces inline → baja: la excepción de espaciado
-    #    probablemente aplica y no es medible aquí; bloques → media)
+    # 2. Target size 2.5.8. La aplicabilidad (orden de tabulación, texto
+    #    alrededor) y la geometría del círculo de 24 px ya se resuelven en el
+    #    JS; aquí solo se presentan los fallos con evidencia. Siempre medium:
+    #    un enlace inline exento no llega a esta lista.
     targets = data.get('targets') or []
     if targets:
-        all_inline = all(t.get('inline') for t in targets)
         det = ', '.join(f"{t['example']} ({t['w']}×{t['h']})" for t in targets[:4])
-        _add(findings, lang, 'low' if all_inline else 'medium', '2.5.8',
+        _add(findings, lang, 'medium', '2.5.8',
                 'target_small',
-                examples=[f"{t['example']} ({t['w']}×{t['h']}px)" for t in targets],
-                n=len(targets), det=det)
+                examples=[f"{t['example']} ({t['w']}×{t['h']}px"
+                          + (' ' + _t(lang, 'target_spacing_nota').format(s=t['spacing'])
+                             if t.get('spacing') is not None else '')
+                          + ')' for t in targets],
+                n=data.get('targetsTotal') or len(targets), det=det)
 
     # 2.bis Estados focus/hover
     states = list(data.get('focusContrast') or []) + list(data.get('hover') or [])
@@ -1696,21 +2028,38 @@ def audit_dom(data, url='(rendered)', lang='en', color_scheme='light'):
                 examples=[f"{e['example']} = {e['ratio']}:1" for e in states],
                 n=len(states), det=det)
 
-    # 2.ter 2.4.11 foco ocultado por fixed_els
+    # 2.ter 2.4.11 foco ocultado por fixed_els. El JS manda dos formatos:
+    #   {example, cover, overlap} → oclusión comprobada con elementFromPoint
+    #   {h, sp} (legado) → geometría de cabecera, hoy solo en Review
     if data.get('focusObscured'):
-        # el JS devuelve DATOS ({h, sp}); el texto nace aquí, del catálogo, en
-        # el idioma del informe (antes: una frase en español fijo desde el JS)
-        _obscured = [_t(lang, 'focus_obscured_cause').format(h=o['h'], sp=o['sp'])
-                     if isinstance(o, dict) and 'h' in o and 'sp' in o else str(o)
-                     for o in data['focusObscured']]
+        _obscured = []
+        for o in data['focusObscured']:
+            if isinstance(o, dict) and 'example' in o and 'cover' in o:
+                _obscured.append(_t(lang, 'focus_obscured_cover').format(
+                    example=o['example'], cover=o['cover'],
+                    overlap=o.get('overlap', 100)))
+            elif isinstance(o, dict) and 'h' in o and 'sp' in o:
+                _obscured.append(_t(lang, 'focus_obscured_cause').format(
+                    h=o['h'], sp=o['sp']))
+            else:
+                _obscured.append(str(o))
         _add(findings, lang, 'medium', '2.4.11', 'focus_obscured',
                 examples=_obscured, n=len(_obscured),
                 det=', '.join(_obscured[:3]))
+    # geometría de cabecera fija sin oclusión demostrada: dato de revisión, no
+    # fallo (Gutenberg tenía 84 paradas visibles y se publicaba como medium)
+    if data.get('focusObscuredReview'):
+        _rev = [_t(lang, 'focus_obscured_cause').format(h=o['h'], sp=o['sp'])
+                for o in data['focusObscuredReview'] if isinstance(o, dict)]
+        if _rev:
+            _add(findings, lang, 'low', '2.4.11', 'focus_obscured_review',
+                    examples=_rev, n=len(_rev), det=', '.join(_rev[:3]))
 
     # v3.12 rendered-only partial signals (review-severity honesty)
     if data.get('colorOnly'):
         _add(findings, lang, 'low', '1.4.1', 'color_only_link',
-                examples=data['colorOnly'], n=len(data['colorOnly']))
+                examples=data['colorOnly'],
+                n=data.get('colorOnlyTotal') or len(data['colorOnly']))
     if data.get('orderInversions'):
         _add(findings, lang, 'low', '1.3.2', 'dom_visual_order',
                 n=data['orderInversions'])
@@ -1789,7 +2138,7 @@ def audit_dom(data, url='(rendered)', lang='en', color_scheme='light'):
     # line-clamp que corta contenido real (1.4.10, revisión)
     if data.get('lineClampTrunc'):
         _add(findings, lang, 'low', '1.4.10', 'line_clamp_truncation',
-             examples=data['lineClampTrunc'], n=len(data['lineClampTrunc']),
+             examples=data['lineClampTrunc'], n=data.get('lineClampCount', len(data['lineClampTrunc'])),
              det=', '.join(data['lineClampTrunc'][:3]))
     # 3d. 59br37 (1.4.4): líneas de texto cortadas por overflow hidden/clip al
     # 200 %. El JS devuelve DATOS ({e, x, y}); el texto nace aquí, del catálogo
@@ -1804,29 +2153,35 @@ def audit_dom(data, url='(rendered)', lang='en', color_scheme='light'):
     # 4. Resto de señales (renderizadas)
     if data.get('unnamed'):
         _add(findings, lang, 'high', '4.1.2', 'ctrl_name',
-                examples=data['unnamed'], n=len(data['unnamed']), tag='control')
+                examples=data['unnamed'],
+                n=data.get('unnamedTotal') or len(data['unnamed']), tag='control')
     if data.get('fields'):
         _add(findings, lang, 'high', '3.3.2', 'field_label',
-                examples=data['fields'], n=len(data['fields']))
+                examples=data['fields'],
+                n=data.get('fieldsTotal') or len(data['fields']))
     if data.get('imgs'):
         _add(findings, lang, 'high', '1.1.1', 'img_no_alt',
-                examples=data['imgs'], n=len(data['imgs']))
+                examples=data['imgs'],
+                n=data.get('imgsTotal') or len(data['imgs']))
     if data.get('canvasNoName'):
         _add(findings, lang, 'high', '1.1.1', 'canvas_no_accessible_layer',
-                examples=data['canvasNoName'], n=len(data['canvasNoName']))
+                examples=data['canvasNoName'],
+                n=data.get('canvasNoNameTotal') or len(data['canvasNoName']))
     if data.get('chartsNoEquiv'):
         _add(findings, lang, 'low', '1.1.1', 'chart_no_data_equivalent',
-                examples=data['chartsNoEquiv'], n=len(data['chartsNoEquiv']))
+                examples=data['chartsNoEquiv'],
+                n=data.get('chartsNoEquivTotal') or len(data['chartsNoEquiv']))
     if data.get('ariaHidden'):
         _add(findings, lang, 'high', '4.1.2', 'aria_hidden_focusable',
-                n=len(data['ariaHidden']), tag='control')
+                n=data.get('ariaHiddenTotal') or len(data['ariaHidden']), tag='control')
     if not (data.get('lang') or '').strip():
         _add(findings, lang, 'medium', '3.1.1', 'lang_missing')
     if not (data.get('title') or '').strip():
         _add(findings, lang, 'medium', '2.4.2', 'title_missing')
     if data.get('iframes'):
         _add(findings, lang, 'medium', '4.1.2', 'iframe_title',
-                examples=data['iframes'], n=len(data['iframes']))
+                examples=data['iframes'],
+                n=data.get('iframesTotal') or len(data['iframes']))
     videos, subframes = data.get('videos', 0), data.get('videoSubs', 0)
     if videos and subframes < videos:
         _add(findings, lang, 'medium', '1.2.2', 'video_captions', n=videos - subframes)
@@ -1852,7 +2207,12 @@ def audit_dom(data, url='(rendered)', lang='en', color_scheme='light'):
         break
     if data.get('tabindex'):
         _add(findings, lang, 'medium', '2.4.3', 'tabindex_pos',
-                examples=data['tabindex'], n=len(data['tabindex']))
+                examples=data['tabindex'],
+                n=data.get('tabindexTotal') or len(data['tabindex']))
+    if data.get('dlBad'):
+        _add(findings, lang, 'medium', '1.3.1', 'dl_structure',
+                examples=data['dlBad'],
+                n=data.get('dlBadTotal') or len(data['dlBad']))
     if not (data.get('main') or data.get('skip')):
         _add(findings, lang, 'low', '2.4.1', 'no_bypass')
 
@@ -1905,6 +2265,11 @@ def audit_dom(data, url='(rendered)', lang='en', color_scheme='light'):
         'interactive_elements': data.get('elements', 0),
         'summary': summary,
         'findings': findings,
+        # Cobertura del recolector: qué selectores se examinaron, cuántos
+        # candidatos había y si el presupuesto cortó alguno. Sin esto, un tope
+        # de candidatos podía ocultar hallazgos en silencio.
+        'coverage': data.get('coverage') or [],
+        **({'coverage_truncated': True} if data.get('coverageTruncated') else {}),
         # nivel AAA (1.4.6): informa, no penaliza — siempre una lista
         'aaa': aaa,
         'limits': _t(lang, 'limits'),
@@ -2902,21 +3267,25 @@ def _probe_focus_pixels(nav, page, data):
 
 
 # claves de lista que se fusionan de iframes same-origin (con prefijo)
-_IFRAME_LISTS = ('contrast', 'contrastEnhanced', 'targets', 'unnamed', 'named', 'fields', 'imgs', 'iframes',
+_IFRAME_LISTS = ('contrast', 'contrastEnhanced', 'targets', 'unnamed', 'fields', 'imgs', 'iframes',
                   'headings', 'tabindex', 'ariaHidden', 'scrollUnfocusable',
                   'caretHidden', 'tableStripped', 'baseSelectUnnamed',
                   'caretContrast', 'unnamedDialogs', 'cssContentNoAlt', 'letterSplit',
                   'lineClampTrunc')
 _IFRAME_COUNTERS = ('blank', 'videos', 'videoSubs', 'tables', 'tableTh',
-                      'elements', 'contrastReview')
+                    'elements', 'contrastReview', 'lineClampCount')
 
 
 def _merge_iframes(data):
     """Integra los escaneos de iframes same-origin en el informe principal."""
     subframes = data.pop('iframes_data', [])
     data['nested_iframes'] = len(subframes)
-    for sub in subframes:
+    for i, sub in enumerate(subframes, 1):
         pref = 'iframe: '
+        if sub.get('named'):
+            named = data.setdefault('named', [])
+            named.extend(dict(item, target=f'iframe {i}: {item["target"]}')
+                         for item in sub['named'][:max(0, 200 - len(named))])
         for k in _IFRAME_LISTS:
             for item in (sub.get(k) or [])[:12]:
                 if isinstance(item, dict):

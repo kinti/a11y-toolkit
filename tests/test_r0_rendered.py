@@ -79,20 +79,22 @@ def frame(el_id, attrs):
 
 
 # ── 0. sin navegador: pines de fuente y tabla de meta_refresh ────────────────
-# la exclusión de aria-hidden vive DENTRO de textOf (la raíz referenciada por
-# aria-labelledby se sigue leyendo entera): los pines de test_rendered_fixes
-# sobre _JS_NAMEOF (3 llamadas, literal `const textOf = el =>`) siguen intactos
-assert "if (c.matches(hiddenKid)) continue;" in a11ydom._JS_NAMEOF, \
+# La exclusión de aria-hidden vive dentro del recorrido. Una referencia
+# explícita a un rótulo oculto conserva su subárbol como excepción.
+assert ('node.matches(hiddenKid)' in a11ydom._JS_NAMEOF
+        and 'if (!includeHidden && hidden(c)) continue;' in a11ydom._JS_NAMEOF), \
     'textOf volvió a contar el texto bajo aria-hidden como nombre'
 assert "i => !i.closest('[aria-hidden=\"true\" i]')" in a11ydom._JS_NAMEOF, \
     'el alt de una imagen bajo aria-hidden volvió a nombrar al control'
 # hiddenInDetails: objetivo, vecinos y marcas de hover (esta última no se ve en
 # el informe, se fija en fuente). El recorrido de NOMBRE no lo usa: un control
 # de verdad sin nombre dentro de un <details> cerrado se sigue reportando
-assert a11ydom._JS.count('|| hiddenInDetails(el)) continue;') == 2, \
-    'hiddenInDetails debe estar en tamaño de objetivo y en las marcas de hover'
-assert "|| hiddenInDetails(other)) continue;" in a11ydom._JS, \
-    'un control dentro de un <details> cerrado no es vecino de nadie'
+assert a11ydom._JS.count('hiddenInDetails') == 3, \
+    'hiddenInDetails debe estar en tamaño de objetivo (aplicabilidad) y en hover'
+assert 'return !hiddenInDetails(el) && vis(el);' in a11ydom._JS, \
+    'targetTabbable debe excluir un control dentro de un <details> cerrado'
+assert 'if (!targetTabbable(el)) continue;' in a11ydom._JS, \
+    'los vecinos de tamaño salen del mismo filtro: <details> cerrado no es vecino'
 
 
 def _mr(refresh):
@@ -202,12 +204,13 @@ st, rd = both('ctrl', '<button type="button" id="b1"><span aria-hidden="true">×
               '<button type="button" id="b2"><span class="sr-only">Cerrar</span></button>'
               '<button type="button" id="b3"><span aria-hidden="true">×</span> Cerrar</button>'
               '<button type="button" id="b4"></button>'
-              '<span id="rotulo" aria-hidden="true">Buscar</span>'
+              '<span id="rotulo" aria-hidden="true">Buscar <span aria-hidden="true">ahora</span></span>'
               '<button type="button" id="b5" aria-labelledby="rotulo"></button>', CSS_SR)
 assert count(st, 'ctrl_name') == 2, finding(st, 'ctrl_name')
 assert count(rd, 'ctrl_name') == 2, examples(rd, 'ctrl_name')   # era 1: el «×» lo nombraba
 assert finding(rd, 'ctrl_name')['severity'] == 'high'
 assert examples(rd, 'ctrl_name') == ['#b1', '#b4'], examples(rd, 'ctrl_name')
+assert {'target': '#b5', 'name': 'Buscar ahora'} in rd['computed_names'], rd['computed_names']
 print('5. ctrl_name: el «×» bajo aria-hidden no nombra (b1 acusa), el sr-only sí (b2 no), '
       'un rótulo aria-hidden REFERENCIADO por labelledby sigue nombrando (b5) ✓')
 
@@ -221,19 +224,21 @@ INNER = ('<summary id="menu">Menú</summary>'
 st, rd = both('det_solo_cerrado', f'<details>{INNER}</details>', CSS_DET)
 assert finding(rd, 'target_small') is None, examples(rd, 'target_small')
 assert finding(rd, 'ctrl_name') is None and finding(rd, 'focus_not_focusable') is None
-# abierto: se mide todo
+# abierto: los dos botones pegados no cumplen el círculo de 24; el summary
+# ancho pasa porque su centro está lejos del botón (geometría real, no bordes)
 st, rd = both('det_solo_abierto', f'<details open>{INNER}</details>', CSS_DET)
-assert {e.split()[0] for e in examples(rd, 'target_small')} == {'#menu', '#dentro-a', '#dentro-b'}, \
+assert {e.split()[0] for e in examples(rd, 'target_small')} == {'#dentro-a', '#dentro-b'}, \
     examples(rd, 'target_small')
-# cerrado, con un vecino de verdad: el <summary> SÍ se mide como objetivo
-for _name, _open, _esperado in (('det_vecino_cerrado', '', {'#fuera', '#menu'}),
+# cerrado, con un vecino de verdad: no se mide nada de dentro; #fuera queda a
+# 8 px del summary y no cumple el círculo de 24 (offset*2 < 24)
+for _name, _open, _esperado in (('det_vecino_cerrado', '', {'#fuera'}),
                                 ('det_vecino_abierto', ' open',
-                                 {'#fuera', '#menu', '#dentro-a', '#dentro-b'})):
+                                 {'#fuera', '#dentro-a', '#dentro-b'})):
     st, rd = both(_name, f'<button type="button" class="mini" id="fuera">f</button>'
                  f'<details{_open}>{INNER}</details>', CSS_DET)
-    assert {e.split()[0] for e in examples(rd, 'target_small')} == _esperado, \
-        (_name, examples(rd, 'target_small'))
-print('6. details cerrado: sus controles ni se miden ni son vecinos; el <summary> sí se mide; '
+    _got = {e.split()[0] for e in examples(rd, 'target_small')}
+    assert _got == _esperado, (_name, _got)
+print('6. details cerrado: sus controles ni se miden ni son vecinos; el summary y #fuera '
       'abierto se mide todo ✓')
 
 # ── 7. contrast_fail (alto, 1.4.3): opacidad 0 del ancestro ─────────────────
