@@ -47,6 +47,10 @@ jobs:
           cd act-pin
           git checkout --detach "$PIN"
           git sparse-checkout set --skip-checks _data content/rules content-assets/wcag-act-rules/testcases content-assets/wcag-act-rules/testcases.json
+      - name: Browser for the rendered rules (the case lock guards them too)
+        run: |
+          pip install playwright
+          playwright install --with-deps chromium
       - name: Precision gate (zero false positives)
         env:
           A11Y_ACT_REPO: ${{ github.workspace }}/act-pin
