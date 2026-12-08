@@ -409,6 +409,8 @@
   "iframe_taborder_excluded_rem": "Remove the negative tabindex from the iframe, or hide its content when it is not meant to be used (hidden, display:none, 1 px). An iframe excluded from the tab order cuts off every control inside it (2.1.1).",
   "scroll_region_unfocusable": "{n} scrollable regions that neither take focus nor contain anything that does: {det}. Their content cannot be scrolled with the keyboard.",
   "scroll_region_unfocusable_rem": "Give the scroll container tabindex=\"0\" (or keep a focusable control inside it) so the arrow keys can scroll it. Browsers that make scrollers focusable on their own stop doing it when tabindex is negative (2.1.1).",
+  "scroll_region_native_focus": "{n} scrollable regions rely on the current browser to provide focus: {det}. Review whether they can be reached and scrolled with the keyboard in your supported browsers.",
+  "scroll_region_native_focus_rem": "Try Tab and the arrow keys in each supported browser. If a region cannot be reached, give the container tabindex=\"0\" or keep an appropriate focusable control inside it. Give important regions an accessible name when a label adds context (2.1.1).",
   "text_clipped_zoom": "{n} text passages cut off by an overflow: hidden or clip box at 200% zoom (640×512 viewport, where text reflows): {det}. Part of each one cannot be read or reached.",
   "text_clipped_zoom_rem": "Let the box grow with its content, or make it scrollable (overflow: auto). For a deliberate one-line truncation use white-space: nowrap with text-overflow: ellipsis; for several lines, a line clamp or a height that is a whole number of line heights, so that the cut falls between lines (1.4.4).",
   "text_clipped_zoom_x_nota": "cut off sideways",

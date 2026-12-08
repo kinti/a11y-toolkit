@@ -1083,6 +1083,7 @@ _SIGNAL_CRIT = {
     'kbd_trap': '2.1.2',
     'skip_target_hidden': '2.4.1',
     'scroll_region_unfocusable': '2.1.1',
+    'scroll_region_native_focus': '2.1.1',
     'placeholder_contrast': '1.4.3',
     'autocomplete_mismatch': '1.3.5',
     'heading_role_removed': '1.3.1',

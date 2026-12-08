@@ -21,6 +21,7 @@ import os
 import re
 import sys
 import tempfile
+from unittest.mock import patch
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
@@ -47,7 +48,7 @@ assert ('oj04fd', 'Element in sequential focus order has visible focus') in ACT_
 LOCALES = {lg: json.load(open(os.path.join(ROOT, 'a11y_toolkit', 'locales', lg + '.json'), encoding='utf-8'))['dom']
            for lg in ('en', 'es')}
 _ARGS = re.compile(r'\{([a-zA-Z_][a-zA-Z0-9_]*)\}')
-for _s in ('iframe_taborder_excluded', 'scroll_region_unfocusable'):
+for _s in ('iframe_taborder_excluded', 'scroll_region_unfocusable', 'scroll_region_native_focus'):
     for _lg in LOCALES:
         assert set(_ARGS.findall(LOCALES[_lg][_s])) == {'n', 'det'}, (_lg, _s)
         assert LOCALES[_lg][_s] and LOCALES[_lg][_s + '_rem'], (_lg, _s)
@@ -68,6 +69,14 @@ assert _h['severity'] == 'medium' and _h['criterion'].startswith('2.1.1'), _h
 assert _h['issue'] == ('1 zonas desplazables que ni reciben el foco ni contienen nada que lo reciba: '
                        '#z (240px). Su contenido no se puede desplazar con el teclado.'), _h['issue']
 assert 'tabindex' in _h['remediation'] and _h['remediation'].endswith('(2.1.1).'), _h
+_base = a11ydom.audit_dom({}, lang='es')
+_native = a11ydom.audit_dom({'scrollNativeFocus': ['#z (240px)'], 'scrollNativeFocusTotal': 24},
+                            lang='es')
+_h = next(h for h in _native['findings'] if h['signal'] == 'scroll_region_native_focus')
+assert _h['severity'] == 'low' and _h['count'] == 24 and _h['examples'] == ['#z (240px)'], _h
+assert 'navegadores compatibles' in _h['issue'] and 'Tab y las flechas' in _h['remediation'], _h
+assert _native['score'] == _base['score'] - 2
+assert 'scroll_region_native_focus' not in ACT_MAP
 
 # aplicabilidad del informe ACT y reglas que se miden en renderizado
 _spec = importlib.util.spec_from_file_location('act_report', os.path.join(ROOT, 'scripts', 'act_report.py'))
@@ -146,10 +155,31 @@ r = senales(audit('foco_pos', '<a href="#a" id="x">enlace</a><div style="height:
                   '<style>a:focus{outline:none}</style>'))
 assert set(r) == {'focus_invisible'} and r['focus_invisible']['severity'] == 'medium', r
 assert r['focus_invisible']['count'] == 2 and r['focus_invisible']['examples'] == ['#x', '#y'], r['focus_invisible']
-# una página en movimiento (animación infinita visible) no tapa un fallo real
-r = senales(audit('foco_pos_animado', '<div style="width:60px;height:60px;background:#c00;'
-                  'animation:gira 3s infinite"></div><a href="#a" id="x">enlace</a>',
-                  '<style>@keyframes gira{to{transform:rotate(1turn)}}a:focus{outline:none}</style>'))
+# El giro permanece en la misma fase durante la comparación y luego se reanuda.
+animated_url = page('focus_animated', '<div style="width:60px;height:60px;background:#c00;'
+                    'animation:rotate 3s infinite"></div><a href="#a" id="x">enlace</a>',
+                    '<style>@keyframes rotate{to{transform:rotate(1turn)}}a:focus{outline:none}</style>')
+nav = a11ydom._get_browser()
+animated_page, close_page = a11ydom._pooled_page(nav)
+animation_states = []
+pixels_changed = a11ydom._pixels_changed
+
+
+def observe_animation(*args):
+    animation_states.append(animated_page.evaluate('document.getAnimations()[0].playState'))
+    return pixels_changed(*args)
+
+
+try:
+    animated_page.goto(animated_url)
+    data = animated_page.evaluate(a11ydom._JS, a11ydom.MAX_EXAMPLES)
+    with patch.object(a11ydom, '_pixels_changed', observe_animation):
+        a11ydom._probe_focus_pixels(nav, animated_page, data)
+    assert animation_states and set(animation_states) == {'paused'}, animation_states
+    assert animated_page.evaluate('document.getAnimations()[0].playState') == 'running'
+finally:
+    close_page()
+r = senales(a11ydom.audit_dom(data))
 assert set(r) == {'focus_invisible'} and r['focus_invisible']['examples'] == ['#x'], r
 print('1a. focus_invisible: outline:none sin nada más acusa (también bajo el pliegue, '
       'también con la página animada) ✓')

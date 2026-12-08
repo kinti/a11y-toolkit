@@ -29,7 +29,7 @@ Prefer auditing in the browser? The free Lince extension works in Chrome and Fir
 [![Socket score](https://socket.dev/api/badge/pypi/package/a11y-toolkit)](https://socket.dev/pypi/package/a11y-toolkit/overview)
 [![OpenSSF Scorecard](https://api.securityscorecards.dev/projects/github.com/kinti/a11y-toolkit/badge)](https://scorecard.dev/viewer/?uri=github.com/kinti/a11y-toolkit)
 [![OpenSSF Best Practices](https://www.bestpractices.dev/projects/16107/badge)](https://www.bestpractices.dev/en/projects/16107)
-[![ACT Rules](https://img.shields.io/badge/ACT%20Rules-33%20of%2037%20approved%20rules%20complete-brightgreen)](https://github.com/kinti/a11y-toolkit/blob/main/docs/act-report-summary.md)
+[![ACT report for v5.42.0](https://img.shields.io/badge/ACT%20v5.42.0-33%20of%2037%20approved%20rules%20complete-brightgreen)](https://github.com/kinti/a11y-toolkit/blob/main/docs/act-report-summary.md)
 [![Releases](https://img.shields.io/badge/releases-OIDC%20provenance%20signed-blue)](.github/workflows/publish.yml)
 [![Dependencies](https://img.shields.io/badge/core%20dependencies-zero-blue)](pyproject.toml)
 [![Python Versions](https://img.shields.io/pypi/pyversions/a11y-toolkit)](https://pypi.org/project/a11y-toolkit/)
@@ -101,6 +101,7 @@ pixel-based contrast checks.
 ```sh
 python -m pip install a11y-toolkit playwright pillow
 python -m playwright install chromium
+# Checks keyboard scrolling and captures focus evidence with background animations paused.
 a11ytoolkit dom https://example.com > rendered.json  # visible labels vs accessible names, frame coverage, and focus evidence
 a11ytoolkit audit --url https://example.com/schedule  # includes multilevel header review
 ```
@@ -119,6 +120,12 @@ exceeds the timeout but the DOM is complete, `a11y_audit_dom` audits the
 rendered page and lists it in `page_errors`; raise `timeout` for slow sites.
 Rendered findings carry `count`, the total number of instances (examples are
 capped at 6).
+
+`scroll_region_native_focus` flags scroll regions that rely on the current
+browser to supply focus. The low-severity finding asks for a Tab and arrow-key
+check in supported browsers. Use `a11y_audit_dom` with `browser: "webkit"` to
+inspect WebKit when it is installed. Regions with no focus stop in the engine
+under audit still generate `scroll_region_unfocusable` (2.1.1).
 
 `computed_names` shows up to 200 non-empty names for visible elements, with
 controls first. A field uses its label, and a control referenced by another
@@ -318,7 +325,7 @@ shows those distinctions criterion by criterion. [Manual review checklist](skill
 
 | Evidence | What it measures |
 | --- | --- |
-| [ACT implementation report](docs/act-report-summary.md) | 33 of the 37 W3C ACT rules approved today are implemented completely, by the W3C consistency algorithm: across 694 official test cases, no conforming case is flagged and 212 of 224 expected failures are detected. The other 3 rules are partial: they need to judge the content (a descriptive title, a descriptive image name, text inside an image), so the engine asks one question per element and `a11y_oracle` records the answer with its evidence. 6 of 42 proposed rules are complete. Regenerated on 2026-12-06 against w3c/wcag-act-rules 1255390 (the corpus moved; the pin follows it). |
+| [ACT implementation report](docs/act-report-summary.md) | The archived v5.42.0 run completed 33 of 37 approved rules and 6 of 42 proposed rules, using the W3C consistency algorithm. Across 694 official cases it detected 212 of 224 expected failures and flagged no conforming case. For three content-dependent rules, the engine asks one question per element and `a11y_oracle` records the answer and evidence. The report uses the w3c/wcag-act-rules 1255390 pin from 2026-12-06. See the [newer scroll-region comparison](docs/PRECISION.md#9-scroll-region-focus-across-browsers) for browser-specific outcomes. |
 | [Precision against axe-core](docs/PRECISION.md) | A behavioral comparison with axe-core 4.14.1 on three public pages: why the rendered pass missed elements, the fixes (candidate coverage, real totals, description lists, target size geometry, focus occlusion), before and after numbers, and documented limits. |
 | [Assisted ACT review](docs/act-oracle-review.md) | An agent with vision reviewed the 23 pending cases. All 23 outcomes matched the references after the observations were sealed. The assisted run detected 224 of 224 expected failures and matched 520 of 694 outcomes exactly. The review was not blind: in the 11 images-of-text cases the page title names the expected outcome. |
 | [Precision gate](.github/workflows/precision.yml) | The official W3C ACT cases run on every change to main and weekly: flagging a conforming case fails the job (zero false positives today). The job also fails when the W3C corpus moves from the commit pinned in the report. |

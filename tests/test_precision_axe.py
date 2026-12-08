@@ -300,7 +300,42 @@ try:
     page.wait_for_function('document.querySelector("pre").scrollLeft > 0')
 finally:
     close_page()
-assert _finding(audit_dom_url(auto_url, browser='chromium'), 'scroll_region_unfocusable') is None
+auto_report = audit_dom_url(auto_url, browser='chromium')
+assert _finding(auto_report, 'scroll_region_unfocusable') is None
+portability = _finding(auto_report, 'scroll_region_native_focus')
+assert portability and portability['severity'] == 'low' and portability['count'] == 1, auto_report
+assert portability['examples'][0].startswith('#native ('), portability
+
+authored_url = _write(_tmp, 'scroll_authored', f'<pre tabindex="0">{scroll_text}</pre>', scroll_style)
+authored_report = audit_dom_url(authored_url, browser='chromium')
+assert not _finding(authored_report, 'scroll_region_unfocusable'), authored_report
+assert not _finding(authored_report, 'scroll_region_native_focus'), authored_report
+
+invalid_tabs = ''.join(f'<pre id="invalid-{i}" tabindex="{value}">{scroll_text}</pre>'
+                       for i, value in enumerate(('', 'bogus', '-99999999999')))
+invalid_url = _write(_tmp, 'scroll_invalid_tabindex', invalid_tabs, scroll_style)
+invalid_report = audit_dom_url(invalid_url, browser='chromium')
+assert not _finding(invalid_report, 'scroll_region_unfocusable'), invalid_report
+assert _finding(invalid_report, 'scroll_region_native_focus')['count'] == 3, invalid_report
+
+slotted = (
+    '<div id="component"><button slot="control">Next</button></div>'
+    '<script>document.getElementById("component").attachShadow({mode:"open"}).innerHTML = '
+    '`<div id="scroller" tabindex="-1" style="overflow:auto;width:125px;height:40px">'
+    '<p style="height:140px">Scroll to continue</p><slot name="control"></slot></div>`;</script>'
+)
+slotted_url = _write(_tmp, 'scroll_slotted', slotted, '')
+slotted_report = audit_dom_url(slotted_url, browser='chromium')
+assert not _finding(slotted_report, 'scroll_region_unfocusable'), slotted_report
+assert not _finding(slotted_report, 'scroll_region_native_focus'), slotted_report
+
+native_children = f'<pre>{scroll_text}</pre>' * 21
+child = PAGE.format(t='Native scrollers in a frame', css=scroll_style, body=native_children)
+native_frames = f'{native_children}<iframe title="Test frame" srcdoc="{escape(child, quote=True)}"></iframe>'
+frames_report = audit_dom_url(_write(_tmp, 'scroll_native_frames', native_frames, scroll_style),
+                              browser='chromium')
+portability = _finding(frames_report, 'scroll_region_native_focus')
+assert portability and portability['count'] == 42 and len(portability['examples']) == 6, frames_report
 
 for case, css, expected in (
     ('opaque_pointerless', 'background:#000;pointer-events:none', True),

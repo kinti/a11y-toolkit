@@ -653,7 +653,8 @@ _JS_SEQ_HELPERS = r'''
   };
   const inInert = el => { for (const n of chain(el)) if (n.hasAttribute && n.hasAttribute('inert')) return true; return false; };
   const openModal = () => { try { return document.querySelector('dialog:modal'); } catch (e) { return null; } };
-  const SEQ_SEL = 'a[href],area[href],button,input,select,textarea,iframe,frame,summary,audio[controls],video[controls],[tabindex],[contenteditable]';
+  const NATIVE_SEQ_SEL = 'a[href],area[href],button,input,select,textarea,iframe,frame,summary,audio[controls],video[controls],[contenteditable]';
+  const SEQ_SEL = NATIVE_SEQ_SEL + ',[tabindex]';
   // ¿está en el orden de foco secuencial? Por la regla del estándar (tabindex
   // ≥ 0, no disabled, no inert, no bloqueado por un diálogo modal, renderizado)
   // El foco nativo de regiones desplazables se comprueba por separado,
@@ -730,7 +731,7 @@ _JS = r'''(maxEj) => {
                 ids: {}, lang: null, title: '', viewport: null, refresh: null,
                 main: false, skip: false, elements: 0, shadow_roots: 0,
                 colorOnly: [], orderInversions: 0, loopingAnims: 0,
-                focusProbe: [], scrollUnfocusable: [],
+                focusProbe: [], scrollUnfocusable: [], scrollNativeFocus: [],
                 caretHidden: [], tableStripped: [], baseSelectUnnamed: [],
                 caretContrast: [], unnamedDialogs: [], cssContentNoAlt: [],
                 letterSplit: [], lineClampTrunc: [], lineClampCount: 0,
@@ -740,7 +741,8 @@ _JS = r'''(maxEj) => {
                 contrastTotal: 0, contrastEnhancedTotal: 0,
                 placeholderTotal: 0, targetsTotal: 0, unnamedTotal: 0,
                 fieldsTotal: 0, imgsTotal: 0, colorOnlyTotal: 0,
-                labelInName: [], labelInNameTotal: 0, scrollUnfocusableTotal: 0,
+                labelInName: [], labelInNameTotal: 0,
+                scrollUnfocusableTotal: 0, scrollNativeFocusTotal: 0,
                 ariaHiddenTotal: 0, iframesTotal: 0, canvasNoNameTotal: 0,
                 chartsNoEquivTotal: 0, tabindexTotal: 0,
                 dlBad: [], dlBadTotal: 0,
@@ -1983,15 +1985,34 @@ _JS = r'''(maxEj) => {
   {
     const modal = openModal();
     const NESTED = new Set(['IFRAME', 'FRAME', 'OBJECT', 'EMBED', 'PORTAL', 'FENCEDFRAME']);
-    const seqDescendant = (scope, depth) => {
-      for (const d of scope.querySelectorAll('*')) {
-        if (inSeqFocus(d, modal)) return true;
-        if (depth < 4 && d.shadowRoot && seqDescendant(d.shadowRoot, depth + 1)) return true;
+    const hasValidTabIndex = el => {
+      const attr = el.getAttribute('tabindex');
+      if (attr === null) return false;
+      // HTML analiza un entero con signo de 32 bits. Un valor inválido deja activo el foco nativo.
+      const value = Number(/^[\t\n\f\r ]*([+-]?\d+)/.exec(attr)?.[1]);
+      return Number.isInteger(value) && value >= -2147483648 && value <= 2147483647;
+    };
+    const hasFocusStop = el =>
+      (el.matches(NATIVE_SEQ_SEL) || hasValidTabIndex(el)) && inSeqFocus(el, null);
+    const seqDescendant = el => {
+      const pending = [...flatKids(el)];
+      while (pending.length) {
+        const node = pending.pop();
+        if (node.nodeType !== 1 || node.hasAttribute('inert')) continue;
+        if (hasFocusStop(node)) return true;
+        for (const child of flatKids(node)) pending.push(child);
       }
       return false;
     };
+    const available = el => {
+      for (let node = el; node; node = node.assignedSlot || node.parentElement || hostOf(node)) {
+        if (node.hasAttribute('inert')) return false;
+        if (node === modal) return true;
+      }
+      return !modal;
+    };
     const nativeScrollFocus = el => {
-      if (el.hasAttribute('tabindex') || typeof el.focus !== 'function') return false;
+      if (hasValidTabIndex(el) || typeof el.focus !== 'function') return false;
       const before = activeEl();
       try {
         el.focus({preventScroll: true});
@@ -2007,12 +2028,12 @@ _JS = r'''(maxEj) => {
     };
     for (const el of deepQ('*')) {
         if (NESTED.has(el.tagName) || el.tagName === 'HTML' || el.tagName === 'BODY') continue;
-        if (hiddenContent(el) || inInert(el) || (modal && !modal.contains(el))) continue;
+        if (hiddenContent(el)) continue;
         const s = getComputedStyle(el);
         const sx = s.overflowX === 'auto' || s.overflowX === 'scroll';
         const sy = s.overflowY === 'auto' || s.overflowY === 'scroll';
         if (!sx && !sy) continue;
-        if (!visibleBox(el) || !reachable(el)) continue;
+        if (!available(el) || !visibleBox(el) || !reachable(el)) continue;
         const dx = sx ? el.scrollWidth - el.clientWidth : 0;
         const dy = sy ? el.scrollHeight - el.clientHeight : 0;
         if (dx <= Math.max(parseFloat(s.paddingLeft) || 0, parseFloat(s.paddingRight) || 0)
@@ -2020,13 +2041,12 @@ _JS = r'''(maxEj) => {
         let ink = false;
         for (const kid of flatKids(el)) if (hasInk(kid, 0)) { ink = true; break; }
         if (!ink) continue;
-        // descendientes en el flat tree: el DOM ligero y el shadow root abierto del propio elemento
-        if (inSeqFocus(el, modal) || seqDescendant(el, 0)
-            || (el.shadowRoot && seqDescendant(el.shadowRoot, 1))
-            || nativeScrollFocus(el)) continue;
-        out.scrollUnfocusableTotal++;
-        if (out.scrollUnfocusable.length < 20)
-          out.scrollUnfocusable.push(where(el) + ' (' + Math.max(dx, dy) + 'px)');
+        // Los slots cuentan como parte del árbol renderizado. El foco que
+        // proporciona el navegador por defecto es evidencia de compatibilidad.
+        if (hasFocusStop(el) || seqDescendant(el)) continue;
+        const key = nativeScrollFocus(el) ? 'scrollNativeFocus' : 'scrollUnfocusable';
+        out[key + 'Total']++;
+        if (out[key].length < 20) out[key].push(where(el) + ' (' + Math.max(dx, dy) + 'px)');
     }
   }
 
@@ -2242,6 +2262,11 @@ def audit_dom(data, url='(rendered)', lang='en', color_scheme='light'):
              examples=data['scrollUnfocusable'],
              n=data.get('scrollUnfocusableTotal') or len(data['scrollUnfocusable']),
              det=', '.join(data['scrollUnfocusable'][:3]))
+    if data.get('scrollNativeFocus'):
+        _add(findings, lang, 'low', '2.1.1', 'scroll_region_native_focus',
+             examples=data['scrollNativeFocus'],
+             n=data.get('scrollNativeFocusTotal') or len(data['scrollNativeFocus']),
+             det=', '.join(data['scrollNativeFocus'][:3]))
     # caret oculto (2.4.7): quien teclea no ve el indicador de escritura
     if data.get('caretHidden'):
         _add(findings, lang, 'medium', '2.4.7', 'caret_hidden',
@@ -3333,6 +3358,22 @@ def _pixels_changed(lab, rest, focused, rest_again):
         return None
 
 
+_JS_PAUSE_BACKGROUND_ANIMATIONS = r'''() => {
+  const paused = [];
+  for (const animation of document.getAnimations?.() || []) {
+    try {
+      const time = animation.currentTime;
+      if (animation.playState !== 'running' || typeof time !== 'number'
+          || animation.effect?.getComputedTiming().endTime !== Infinity) continue;
+      animation.pause();
+      paused.push(animation);
+      animation.currentTime = time;
+    } catch (e) { /* efecto retirado */ }
+  }
+  return paused;
+}'''
+
+
 def _probe_focus_pixels(nav, page, data):
     """oj04fd: retira de focus / focusReview los candidatos con indicador
     visible (algún píxel del viewport cambia al enfocar). Si el sondeo no puede
@@ -3343,6 +3384,7 @@ def _probe_focus_pixels(nav, page, data):
         return
     origin = None
     lab = None
+    paused = None
     cleared = []
 
     def step(op, i):
@@ -3384,6 +3426,11 @@ def _probe_focus_pixels(nav, page, data):
                 state = quiet(i)
                 if not state or state.get('settle'):
                     continue          # no se aquieta: los píxeles no deciden
+                if paused is None:
+                    # Dos capturas en reposo pueden caer en la misma fase de
+                    # una animación en bucle y dejar pasar su movimiento al
+                    # enfocar. Pausamos las que ya corrían sin foco.
+                    paused = page.evaluate_handle(_JS_PAUSE_BACKGROUND_ANIMATIONS)
                 rest = shot()
                 changed = measure(i, rest, 80)
                 if changed == 0 and step('blinks', i):
@@ -3399,6 +3446,17 @@ def _probe_focus_pixels(nav, page, data):
                 page.evaluate('o => window.scrollTo(o[0], o[1])', origin)
         except Exception:  # noqa: BLE001
             pass
+        if paused is not None:
+            try:
+                paused.evaluate('animations => { for (const animation of animations) { '
+                                'try { if (animation.playState === "paused") animation.play(); } '
+                                'catch (e) {} } }')
+            except Exception:  # noqa: BLE001 — la página puede haber navegado
+                pass
+            try:
+                paused.dispose()
+            except Exception:  # noqa: BLE001
+                pass
         if lab is not None:
             try:
                 lab.close()
@@ -3419,7 +3477,7 @@ def _probe_focus_pixels(nav, page, data):
 
 # Muestras acotadas por documento. Los totales se agregan por separado.
 _IFRAME_LISTS = ('contrast', 'contrastEnhanced', 'targets', 'unnamed', 'fields', 'imgs', 'iframes',
-                  'headings', 'tabindex', 'ariaHidden', 'scrollUnfocusable',
+                  'headings', 'tabindex', 'ariaHidden', 'scrollUnfocusable', 'scrollNativeFocus',
                   'caretHidden', 'tableStripped', 'baseSelectUnnamed',
                   'caretContrast', 'unnamedDialogs', 'cssContentNoAlt', 'letterSplit',
                   'lineClampTrunc', 'labelInName', 'dlBad', 'colorOnly',
@@ -3428,7 +3486,7 @@ _IFRAME_COUNTERS = ('blank', 'videos', 'videoSubs', 'tables', 'tableTh',
                     'elements', 'contrastReview', 'lineClampCount',
                     'contrastTotal', 'contrastEnhancedTotal', 'placeholderTotal',
                     'targetsTotal', 'unnamedTotal', 'fieldsTotal', 'imgsTotal', 'iframesTotal',
-                    'tabindexTotal', 'ariaHiddenTotal', 'scrollUnfocusableTotal',
+                    'tabindexTotal', 'ariaHiddenTotal', 'scrollUnfocusableTotal', 'scrollNativeFocusTotal',
                     'labelInNameTotal', 'dlBadTotal', 'colorOnlyTotal',
                     'canvasNoNameTotal', 'chartsNoEquivTotal')
 _FRAME_LIMIT = 4

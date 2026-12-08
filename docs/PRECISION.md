@@ -423,7 +423,40 @@ records both axe profiles and resolves available node samples on one DOM
 snapshot. A match at criterion level alone does not establish a match at
 element level.
 
-## 9. Publication
+## 9. Scroll-region focus across browsers
+
+The two pinned ACT `0ssw9k` failing examples rely on the browser to provide
+focus. On Chromium 147, Tab reached both regions and ArrowDown or ArrowRight
+moved their content. With the tested WebKit 26.4 configuration, focus
+remained on the body and the respective region did not move. The axe-core
+rule intentionally covers the compatibility issue. [ACT rule](https://www.w3.org/WAI/standards-guidelines/act/rules/0ssw9k/)
+· [axe-core change](https://github.com/dequelabs/axe-core/pull/4995)
+
+The rendered audit emits `scroll_region_native_focus` (low severity) in
+Chromium for both regions and `scroll_region_unfocusable` (medium severity)
+in WebKit. The low-severity signal asks for a keyboard check in supported
+browsers and has the usual two-point deduction per aggregated signal. The
+ACT failure requires an absent focus stop in the audited engine. The
+collector also looks for authored focus stops in the flattened tree,
+including controls assigned to slots in open shadow trees. An invalid
+tabindex value can still leave native browser focus available. The tests
+cover native focus, explicit tab stops, invalid tabindex values, slotted
+controls, and counts across frames.
+
+On a repeat of the 172-case Chromium comparison, the toolkit confirmed
+80 of the 82 expected failures and reported the other two for
+compatibility review. It confirmed zero violations in the 90 conforming
+cases. QualWeb confirmed 81 and sent one to review. axe-core confirmed 77
+and sent four to review. The engines agreed on the verdicts for the
+14 GDS barriers and eight controls used in the comparison.
+
+For focus screenshots, an animation that is already running on a continuous
+loop could appear at the same phase in the two resting frames. The probe now
+holds those animations at their current position while it takes the focus
+measurements, then resumes them. Focus-triggered animations are still visible
+to the probe. The resting-frame comparison continues to filter other motion.
+
+## 10. Publication
 
 A change that moves a score or a count is a public behavior change. This
 work ships with:

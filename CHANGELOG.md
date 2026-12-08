@@ -1,5 +1,18 @@
 # Changelog
 
+## 5.54.0 — 2026-12-08
+
+- Report scroll regions that rely on browser-provided focus as a low-severity
+  keyboard compatibility review (2.1.1), based on the cross-browser behavior
+  of ACT rule `0ssw9k`. Keep the failure when the audited browser gives the
+  region no focus and there is no sequential focus stop inside it. Check the
+  browser's fallback for invalid tabindex values, and recognize controls
+  assigned to slots in open shadow trees. This audit probes the current
+  browser and leaves keyboard behavior in other browsers for review.
+- Pause pre-existing infinite animations while taking focus evidence
+  screenshots (2.4.7). Resume them when the probe ends. Animations that
+  start in response to focus remain part of the evidence.
+
 ## 5.53.0 — 2026-12-08
 
 - Check label in name (2.5.3) on the rendered controls with author-supplied

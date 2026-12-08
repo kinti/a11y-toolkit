@@ -30,7 +30,7 @@ accesibilidad.
 [![Socket score](https://socket.dev/api/badge/pypi/package/a11y-toolkit)](https://socket.dev/pypi/package/a11y-toolkit/overview)
 [![OpenSSF Scorecard](https://api.securityscorecards.dev/projects/github.com/kinti/a11y-toolkit/badge)](https://scorecard.dev/viewer/?uri=github.com/kinti/a11y-toolkit)
 [![OpenSSF Best Practices](https://www.bestpractices.dev/projects/16107/badge)](https://www.bestpractices.dev/en/projects/16107)
-[![ACT Rules](https://img.shields.io/badge/ACT%20Rules-33%20de%2037%20reglas%20aprobadas%20completas-brightgreen)](https://github.com/kinti/a11y-toolkit/blob/main/docs/act-report-summary.md)
+[![Informe ACT de v5.42.0](https://img.shields.io/badge/ACT%20v5.42.0-33%20de%2037%20reglas%20aprobadas%20completas-brightgreen)](https://github.com/kinti/a11y-toolkit/blob/main/docs/act-report-summary.md)
 [![Releases](https://img.shields.io/badge/releases-OIDC%20provenance%20signed-blue)](.github/workflows/publish.yml)
 [![Dependencies](https://img.shields.io/badge/core%20dependencies-zero-blue)](pyproject.toml)
 [![Python Versions](https://img.shields.io/pypi/pyversions/a11y-toolkit)](https://pypi.org/project/a11y-toolkit/)
@@ -107,6 +107,7 @@ decodificar imágenes al medir el contraste por píxeles.
 ```sh
 python -m pip install a11y-toolkit playwright pillow
 python -m playwright install chromium
+# Comprueba el desplazamiento con teclado y captura el foco con las animaciones de fondo en pausa.
 a11ytoolkit dom https://example.com > renderizado.json   # etiquetas visibles frente al nombre accesible, cobertura de marcos y evidencia de foco
 a11ytoolkit audit --url https://example.com/horario      # incluye revisión de cabeceras multinivel
 ```
@@ -125,6 +126,13 @@ carga como objeto de error. Si `load` agota el timeout pero el DOM está
 completo, `a11y_audit_dom` audita la página renderizada y la anota en
 `page_errors`; sube `timeout` en sitios lentos. Los hallazgos renderizados
 traen `count`, el total de instancias (los ejemplos siguen limitados a 6).
+
+`scroll_region_native_focus` señala zonas desplazables que dependen del
+navegador actual para recibir el foco. El aviso de severidad baja pide una
+comprobación con Tab y las flechas en los navegadores compatibles. Usa
+`a11y_audit_dom` con `browser: "webkit"` para inspeccionar WebKit si está
+instalado. Las zonas sin parada de foco en el navegador auditado siguen
+generando `scroll_region_unfocusable` (2.1.1).
 
 `computed_names` muestra hasta 200 nombres no vacíos de elementos visibles
 y prioriza los controles. Cada campo usa su etiqueta, y un control al que
@@ -338,7 +346,7 @@ por criterio. [Lista de comprobación manual](skills/a11y-toolkit/references/wca
 
 | Evidencia | Qué mide |
 | --- | --- |
-| [Informe de implementación ACT](docs/act-report-summary.md) | De las 37 reglas ACT del W3C aprobadas a día de hoy, el motor implementa 33 de forma completa, según el algoritmo de consistencia del propio W3C: en 694 casos de prueba oficiales no acusa ningún caso conforme y detecta 212 de los 224 fallos esperados. Las otras 3 reglas son parciales: exigen juzgar el contenido (un título descriptivo, un nombre de imagen descriptivo, texto dentro de una imagen), así que el motor hace una pregunta por elemento y `a11y_oracle` registra la respuesta con su evidencia. 6 de las 42 reglas propuestas están completas. Regenerado el 2026-12-06 contra w3c/wcag-act-rules 1255390 (el corpus se movió; el pin lo sigue). |
+| [Informe de implementación ACT](docs/act-report-summary.md) | La ejecución archivada de v5.42.0 completó 33 de 37 reglas aprobadas y 6 de 42 propuestas según el algoritmo de consistencia del W3C. En 694 casos oficiales detectó 212 de 224 fallos esperados y no marcó ningún caso conforme. Para tres reglas que dependen del contenido, el motor hace una pregunta por elemento y `a11y_oracle` registra la respuesta y su evidencia. El informe usa la revisión 1255390 de w3c/wcag-act-rules, fijada el 2026-12-06. La [comparación posterior de zonas desplazables](docs/PRECISION.md#9-scroll-region-focus-across-browsers) muestra los resultados por navegador. |
 | [Precisión frente a axe-core](docs/PRECISION.md) | Comparación conductual con axe-core 4.14.1 en tres páginas públicas: por qué el pase renderizado omitía elementos, las correcciones (cobertura de candidatos, totales reales, listas de descripción, geometría de tamaño de objetivo, oclusión del foco), cifras antes y después y límites documentados. |
 | [Revisión ACT asistida](docs/act-oracle-review.md) | Un agente con visión revisó los 23 casos pendientes. Las 23 decisiones coincidieron con la referencia tras sellar las observaciones. La ejecución asistida detectó 224 de los 224 fallos esperados y coincidió exactamente en 520 de los 694 resultados. La revisión no fue a ciegas: en los 11 casos de texto en imagen, el título de la página nombra el resultado esperado. |
 | [Puerta de precisión](.github/workflows/precision.yml) | Los casos oficiales ACT del W3C corren en cada cambio a main y cada semana: acusar un caso conforme rompe el trabajo (cero falsos positivos hoy). El trabajo también falla cuando el corpus del W3C se mueve del commit fijado en el informe. |
