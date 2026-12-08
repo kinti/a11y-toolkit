@@ -84,12 +84,18 @@ with tempfile.TemporaryDirectory(prefix='a11y-gate-') as salida:
                   'se omite (corre el gate sobre el corpus fijado o regenera con '
                   'scripts/act_lock_update.py)' % (cierre['corpus_commit'][:12], commit_actual[:12]))
         else:
-            perdidos_cerrados = [p for p in cierre.get('pairs', []) if tuple(p) not in detectados]
+            sensibles = cierre.get('environment_sensitive', [])
+            en_cierre = [p for p in cierre.get('pairs', []) if p[0] not in sensibles]
+            perdidos_cerrados = [p for p in en_cierre if tuple(p) not in detectados]
             assert not perdidos_cerrados, \
                 ('DETECCIONES CONFIRMADAS PERDIDAS (%d): %s'
                  % (len(perdidos_cerrados),
                     ', '.join('%s %s' % (r, u.rsplit('/', 1)[-1]) for r, u in perdidos_cerrados[:6])))
-            print('cierre por caso: %d detecciones confirmadas intactas' % len(cierre.get('pairs', [])))
+            saltadas = sum(1 for p in cierre.get('pairs', []) if p[0] in sensibles)
+            print('cierre por caso: %d detecciones confirmadas intactas | '
+                  '%d pares de reglas medidas por píxeles fuera del cierre '
+                  '(entorno-sensible: %s; las fija test_act_sprint_r)'
+                  % (len(en_cierre), saltadas, ', '.join(sensibles)))
     else:
         print('aviso: sin tests/act_failures_locked.json; genéralo con scripts/act_lock_update.py')
     print('puerta de precisión: 0 falsos positivos en %d pares (regla, caso) | '

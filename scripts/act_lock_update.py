@@ -29,6 +29,14 @@ if not CLON or not os.path.isdir(CLON):
 from a11y_toolkit import a11yact as A  # noqa: E402
 from a11y_toolkit.server import VERSION  # noqa: E402
 
+# Reglas que el motor mide POR PÍXELES sobre el renderizado: su detección
+# depende del entorno (renderizado de fuentes, escala del dispositivo), así
+# que un par detectado en macOS puede no salir en ubuntu CON EL MISMO MOTOR.
+# El cierre por caso las deja fuera (su comportamiento lo fija test_act_sprint_r
+# con fixtures propios y navegador); la puerta las lista para que el salto sea
+# visible.
+ENV_SENSIBLES = ['oj04fd']
+
 senales_a_reglas = collections.defaultdict(set)
 for senal, pares in A.ACT_MAP.items():
     for rid, _nombre in pares:
@@ -62,6 +70,7 @@ cierre = {
     'corpus_commit': commit,
     'engine_version': VERSION,
     'generated': date.today().isoformat(),
+    'environment_sensitive': ENV_SENSIBLES,
     'pairs': sorted(detectados),
 }
 dest = ROOT / 'tests' / 'act_failures_locked.json'

@@ -711,5 +711,8 @@
    "oj04fd",
    "https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases/oj04fd/f1c9efb4c8d1b5f7870c693bce2e6ca046dd768d.html"
   ]
+ ],
+ "environment_sensitive": [
+  "oj04fd"
  ]
 }
