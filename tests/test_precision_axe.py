@@ -169,5 +169,71 @@ assert _finding(_rep, 'focus_obscured_review') is None, _rep.get('summary')
 print('7. foco tapado: oclusión real acusa (medium); cabecera alta sola es '
       'revisión low; scroll-padding adecuado limpia todo ✓')
 
+# ── 8. revisión externa 8-dic: los cinco probes reproducidos ────────────────
+# 2.4.11 exige ocultación TOTAL y que la capa pinte: 60 % cubierto no acusa,
+# una capa transparente tampoco, la opaca total sí.
+_foco = ('<style>#target{position:absolute;top:50px;left:40px;width:150px;height:40px}'
+         '.cover{position:fixed;top:0;left:0;width:100%;z-index:5}</style>'
+         '<div class="cover" aria-hidden="true"></div>'
+         '<button id="target">Focusable control</button>')
+_rep = audit_dom_url(_write(_tmp, 'foco_parcial', _foco,
+                            '<style>.cover{height:74px;background:#000}</style>'), lang='en')
+assert _finding(_rep, 'focus_obscured') is None, _rep.get('summary')
+assert _finding(_rep, 'focus_obscured_review') is not None, 'riesgo queda como revisión'
+_rep = audit_dom_url(_write(_tmp, 'foco_transparente', _foco,
+                            '<style>.cover{height:100px;background:transparent}</style>'),
+                     lang='en')
+assert _finding(_rep, 'focus_obscured') is None, _rep.get('summary')
+_rep = audit_dom_url(_write(_tmp, 'foco_total', _foco,
+                            '<style>.cover{height:100px;background:#000}</style>'), lang='en')
+_f = _finding(_rep, 'focus_obscured')
+assert _f and _f.get('count') == 1, _rep.get('summary')
+print('8a. foco 2.4.11: 60 % y transparente no acusan; opaco total sí ✓')
+
+# 2.5.8: los interactivo con tabindex="-1" SON objetivos (funcionan con
+# ratón) y dos enlaces contiguos al mismo destino son DOS objetivos.
+_peq = ('<style>.targets{position:absolute;left:40px;top:150px;display:flex}'
+        '.targets a{width:20px;height:20px;display:block;margin:0;padding:0}</style>')
+_rep = audit_dom_url(_write(_tmp, 'obj_pointer_only', _peq +
+    '<div class="targets"><a id="t1" tabindex="-1" href="#one" aria-label="One">1</a>'
+    '<a id="t2" tabindex="-1" href="#two" aria-label="Two">2</a></div>'), lang='en')
+_f = _finding(_rep, 'target_small')
+assert _f and _f.get('count') == 2, _rep.get('summary')
+_rep = audit_dom_url(_write(_tmp, 'obj_mismo_destino', _peq +
+    '<div class="targets"><a id="t1" href="#one" aria-label="One">1</a>'
+    '<a id="t2" href="#one" aria-label="One again">2</a></div>'), lang='en')
+_f = _finding(_rep, 'target_small')
+assert _f and _f.get('count') == 2, _rep.get('summary')
+print('8b. objetivos 2.5.8: tabindex=-1 y mismo destino cuentan ✓')
+
+# nombres: una imagen dentro del enlace se nombra por labelledby, aria-label,
+# alt o title (el pase renderizado solo leía alt y acusaba 3 conformes ACT);
+# placeholder nombra el campo como último recurso (4º conforme ACT) sin que
+# el hallazgo field_label deje de señalar el placeholder-only.
+_nombres = ('<a href="#x"><img src="i.png" aria-label="Buscar productos"></a>'
+            '<a href="#y"><img src="j.png" title="Ver carro"></a>'
+            '<div id="lbl-img">Enviar formulario</div>'
+            '<a href="#z"><img src="k.png" aria-labelledby="lbl-img"></a>'
+            '<input type="text" name="q" placeholder="Filter results">')
+_rep = audit_dom_url(_write(_tmp, 'nombres_imagen', _nombres), lang='en')
+assert _finding(_rep, 'ctrl_name') is None, _rep.get('summary')
+assert _finding(_rep, 'field_label') is None, _rep.get('summary')
+_nombres_calculados = {n['target']: n['name'] for n in _rep.get('computed_names') or []}
+assert 'Buscar productos' in list(_nombres_calculados.values()), _nombres_calculados
+assert 'Enviar formulario' in list(_nombres_calculados.values()), _nombres_calculados
+assert 'Filter results' in list(_nombres_calculados.values()), _nombres_calculados
+print('8c. nombres: imagen por aria-label/title/labelledby y placeholder último recurso ✓')
+
+# aria-hidden: un centinela que REDIRIGE el foco al diálogo saca al
+# candidato del árbol efectivo: no se acusa.
+_rep = audit_dom_url(_write(_tmp, 'ah_centinela',
+    '<div role="dialog" aria-modal="true" aria-label="Diálogo" id="dlg">'
+    '<button>Acción</button></div>'
+    '<div aria-hidden="true"><a href="#x" id="cand">Candidato</a></div>'
+    '<script>document.getElementById("cand").addEventListener("focus", () => {'
+    'document.querySelector("#dlg button").focus();});</script>'), lang='en')
+assert _finding(_rep, 'aria_hidden_focusable') is None, _rep.get('summary')
+print('8d. aria-hidden: el centinela que redirige el foco no expone ✓')
+
 print('OK test_precision_axe: cobertura, totales, dl, contraste, target-size, '
-      'aria-hidden y foco tapado')
+      'aria-hidden, foco tapado y los cinco probes de la revisión externa')

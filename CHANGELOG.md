@@ -1,5 +1,35 @@
 # Changelog
 
+## main — pendiente
+
+- **The five rendered false positives on the ACT suite are gone, measured
+  on the same 96 cases.** Focus obscured (2.4.11) requires full coverage
+  of the visible area AND a cover that actually paints (opacity and
+  background alpha along the elementFromPoint hit chain): a 60 percent
+  cover and a transparent layer no longer produce a wrong AA failure;
+  the fully opaque cover still does, and the tall fixed header without
+  proven occlusion stays focus_obscured_review (low). Target size (2.5.8)
+  counts pointer-operable interactives with tabindex="-1" as targets
+  (links, buttons, widget roles work with a mouse) and drops the
+  same-destination exemption: two adjacent links to the same href are two
+  targets. Accessible names: an image inside a link resolves its own name
+  (aria-labelledby, aria-label, alt, title, in that order) instead of only
+  alt, and a placeholder is the last-resort name for text inputs, matching
+  the Chromium tree (3.3.2 placeholder-only stays flagged by the static
+  pass). aria-hidden is flagged only when focusing the candidate keeps
+  focus on it: a focus sentinel redirecting to a dialog is not exposure.
+  Measured with the external reviewer's harness on the pinned ACT corpus
+  (six rules, 96 approved cases, paired runs with identical DOM state,
+  axe-core 4.14.1 as reference): failures auto-confirmed 45 of 45 (axe:
+  41 of 45 with 4 sent to review), false positives 0 of 51 conforming
+  (5.51.0 had 5; axe: 0). Both engines still missed the same two
+  20x20 tabindex=-1 targets; now neither does ours. The five probes are
+  regression tests in tests/test_precision_axe.py case 8 and the whole
+  comparison is documented in docs/PRECISION.md section 8. Honest
+  baseline, unchanged: axe-core carries far more rules for a CI gate;
+  this engine detects the known failures of these rules automatically
+  and adds reflow and contrast-over-images checks.
+
 ## 5.51.0 — 2026-12-08
 
 - **Precision pass against the axe-core comparison, without copying axe.**

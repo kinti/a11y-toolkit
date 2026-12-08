@@ -266,10 +266,13 @@ These limits are deliberate and documented rather than hidden:
 - **Focus sample.** The keyboard walk samples up to 40 stops. It is evidence
   for the sampled route, not a proof that every possible focus path is
   covered.
-- **Occlusion geometry.** `obscuredBy()` checks fixed/sticky elements that
-  cover at least half of the visible target and confirms the painted element
-  at the centre. A one pixel overlay or a cover that only touches an edge is
-  not reported as a failure.
+- **Occlusion geometry.** `obscuredBy()` requires FULL coverage of the
+  visible target (WCAG 2.4.11: entirely hidden) and that the covering layer
+  actually paints: the hit chain from `elementFromPoint()` up to the cover
+  must show opacity >= 0.95 and an opaque background (or a background
+  image). A 60 percent cover or a transparent layer is not a failure; a
+  tall fixed header without proven occlusion stays `focus_obscured_review`
+  (low).
 - **Automation is a filter.** A pass is not a conformance claim. The report
   says what the machine measured and what it did not.
 
@@ -322,6 +325,47 @@ static run reports zero false positives on the six applicable rules. Its
 rendered run also reports zero false positives; some fixtures return 404
 because the local harness does not reproduce the corpus URL layout, so those
 cases are counted as untested, never as engine failures.
+
+
+## 8. Second pass, 8 December 2026: the five ACT false positives
+
+An external review reproduced seven controlled cases on the clean v5.51.0
+tree and found five conforming ACT cases still flagged by the rendered
+pass. All five were fixed and measured with the same harness (96 approved
+ACT cases at the pinned corpus commit, six rules, paired runs with
+identical DOM state; axe-core 4.14.1 as the reference):
+
+| Engine | Failures auto-confirmed, of 45 | Failures sent to review | False positives in 51 conforming |
+| --- | ---: | ---: | ---: |
+| A11Y-MCP 5.51.0 | 45 | 0 | 5 |
+| A11Y-MCP 5.52.0 | 45 | 0 | 0 |
+| axe-core 4.14.1 | 41 | 4 | 0 |
+
+The fixes, all behaviour-driven from the WCAG understanding documents:
+
+- **Focus obscured (2.4.11)** now requires FULL coverage of the visible
+  area and a cover that actually paints (opacity >= 0.95 and opaque
+  background or background image along the hit chain). A 60 percent cover
+  and a transparent layer no longer fail; the fully opaque cover still
+  does; the tall fixed header without proven occlusion stays
+  `focus_obscured_review` (low).
+- **Target size (2.5.8)** counts pointer-operable interactives with
+  `tabindex="-1"` as targets (links, buttons and widget roles work with a
+  mouse without being in the tab order) and the same-destination exemption
+  is gone: two adjacent links to the same href are two targets.
+- **Accessible names**: an image inside a link resolves its own name by
+  aria-labelledby, then aria-label, then alt, then title (the rendered
+  pass only read alt); a placeholder is the last-resort name for text
+  inputs, matching the Chromium tree (the 3.3.2 gap stays covered by the
+  static `placeholder_only` signal).
+- **aria-hidden** is flagged only when focusing the candidate KEEPS focus
+  on it: a sentinel that immediately redirects focus to a dialog takes the
+  candidate out of effective exposure (ACT 6cfa84).
+
+Regression tests: `tests/test_precision_axe.py` case 8 reproduces the five
+external probes (partial and transparent covers, tabindex=-1 targets,
+same-destination targets, image-name resolution order, placeholder field,
+focus sentinel).
 
 ## 7. Publication
 

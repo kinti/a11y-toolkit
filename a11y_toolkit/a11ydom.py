@@ -443,7 +443,26 @@ _JS_NAMEOF = r'''
         continue;
       }
       if (c.tagName === 'IMG') {
-        if (c.alt) parts.push(' ', c.alt, ' ');
+        // el nombre de la imagen se resuelve por SUS fuentes de autor en
+        // orden accname (labelledby → aria-label → alt → title): solo leer
+        // alt acusaba tres casos conformes del corpus ACT donde el nombre
+        // viene de aria-label, title o labelledby (revisión externa 8-dic)
+        if (c.getAttribute('aria-labelledby')) {
+          const iroot = c.getRootNode();
+          const itxt = c.getAttribute('aria-labelledby').trim().split(/\s+/)
+            .map(id => {
+              const r = iroot.getElementById
+                ? iroot.getElementById(id) : iroot.querySelector('#' + CSS.escape(id));
+              return r ? ((r.innerText || r.textContent || '')).trim() : '';
+            }).filter(Boolean).join(' ').trim();
+          if (itxt) { parts.push(' ', itxt, ' '); continue; }
+        }
+        const ial = (c.getAttribute('aria-label') || '').trim();
+        if (ial) { parts.push(' ', ial, ' '); continue; }
+        if (c.alt) { parts.push(' ', c.alt, ' '); continue; }
+        const itt = (c.getAttribute('title') || '').trim();
+        if (itt) { parts.push(' ', itt, ' '); }
+        // sin nada: una imagen sin nombre no contribuye (alt="" decorativa)
         continue;
       }
       if (c.tagName === 'BR' || !['inline', 'contents'].includes(getComputedStyle(c).display)) {
@@ -457,7 +476,7 @@ _JS_NAMEOF = r'''
     if (referenced && !parts.join('').trim() && el.tagName === 'IMG') return el.alt || '';
     return parts.join('').replace(/\s+/g, ' ').trim();
   };
-  const nameOf = el => {
+  const nameOf = (el, noPlaceholder) => {
     let n = '';
     // 1. aria-labelledby: a whitespace-SEPARATED id list — resolve each id
     //    within the root (shadow roots carry getElementById too), join the
@@ -522,6 +541,19 @@ _JS_NAMEOF = r'''
     if (!n && el.tagName === 'IMG') n = el.getAttribute('alt') || '';
     // 5. title — the LAST resort in the accname order
     if (!n) n = (el.getAttribute('title') || '').trim();
+    // 6. placeholder para inputs de texto (último recurso): Chromium lo
+    // expone como nombre de reserva en el árbol; el cuarto caso conforme
+    // del corpus ACT (revisión externa 8-dic). El hallazgo field_label
+    // usa la variante estricta sin placeholder (3.3.2 sigue exigiendo
+    // etiqueta de verdad)
+    if (!n && !noPlaceholder) {
+      const t = ((el.tagName === 'INPUT' ? el.type : 'textarea') || '').toLowerCase();
+      if (el.tagName === 'TEXTAREA'
+          || ['text', 'search', 'tel', 'url', 'email', 'number', 'password']
+            .includes(t)) {
+        n = (el.getAttribute('placeholder') || '').trim();
+      }
+    }
     return n.trim();
   };
 '''
@@ -1166,8 +1198,20 @@ _JS = r'''(maxEj) => {
   // decide por el TEXTO que rodea al objetivo, no por la etiqueta del
   // ancestro: un enlace inline en un <td> vacío NO está exento.
   const targetModal = openModal();
+  // 2.5.8 aplica a TODO objetivo operable con puntero, no solo al orden de
+  // tabulación: un enlace/botón/rol de widget con tabindex="-1" funciona con
+  // ratón y es objetivo (revisión externa: dos 20×20 con tabindex=-1 que
+  // ambos motores se saltaban). Un div no interactivo con tabindex=-1 no lo
+  // es.
+  const pointerTarget = el => el.matches(
+    'a[href], button, input:not([type="hidden"]), select, textarea, summary, area, '
+    + '[role="button"], [role="link"], [role="checkbox"], [role="radio"], '
+    + '[role="switch"], [role="menuitem"], [role="menuitemcheckbox"], '
+    + '[role="menuitemradio"], [role="tab"], [role="option"], [role="treeitem"], '
+    + '[role="slider"], [role="spinbutton"], [role="combobox"]');
   const targetTabbable = el => {
-    if (el.tabIndex < 0 || el.type === 'hidden') return false;
+    if (el.type === 'hidden') return false;
+    if (el.tabIndex < 0 && !pointerTarget(el)) return false;
     try { if (el.matches(':disabled')) return false; } catch (e) { /* selector */ }
     if (inInert(el) || (targetModal && !targetModal.contains(el))) return false;
     return !hiddenInDetails(el) && vis(el);
@@ -1205,8 +1249,6 @@ _JS = r'''(maxEj) => {
     }
     return false;
   };
-  const destOf = el => ((el.tagName === 'A' || el.tagName === 'AREA') && el.href)
-    ? 'h:' + el.href : '';
   // Una sola pasada: filas aplicables y rejilla espacial. La rejilla evita
   // el O(n²) que con 600 candidatos era tolerable y con 8000 sería una
   // auditoría de minutos.
@@ -1217,7 +1259,7 @@ _JS = r'''(maxEj) => {
     const r = el.getBoundingClientRect();
     if (r.width <= 2 || r.height <= 2) continue;   // skip link / caja fantasma
     if (inlineTextBlock(el)) continue;             // excepción inline de 2.5.8
-    targetRows.push({ el, r, dest: destOf(el) });
+    targetRows.push({ el, r });
   }
   const CELL = 64;
   const grid = new Map();
@@ -1259,7 +1301,8 @@ _JS = r'''(maxEj) => {
     for (const q of near) {
       if (q === row || q.el === row.el) continue;
       if (q.el.contains(row.el) || row.el.contains(q.el)) continue;   // mismo widget
-      if (row.dest && q.dest && row.dest === q.dest) continue;        // mismo destino
+      // SIN exención por mismo destino: dos enlaces contiguos al mismo href
+      // son DOS objetivos y cada uno acredita sus 24 px (revisión externa)
       const nr = q.r;
       const nx = Math.max(nr.left, Math.min(cx, nr.right));
       const ny = Math.max(nr.top, Math.min(cy, nr.bottom));
@@ -1317,6 +1360,9 @@ _JS = r'''(maxEj) => {
     if (el.type === 'hidden' || !vis(el)) continue;
     const nm = nameOf(el);
     if (!namedSeen.has(el)) recordName(el, nm);
+    // placeholder nombra de verdad en el árbol (Chromium lo expone como
+    // reserva): el cuarto caso conforme del corpus ACT. El hueco 3.3.2 de
+    // placeholder-only lo cubre placeholder_only del pase estático
     if (!nm && !['submit', 'button', 'reset'].includes(el.type)) {
       out.fieldsTotal++;
       if (out.fields.length < 30) out.fields.push(path(el));
@@ -1658,7 +1704,20 @@ _JS = r'''(maxEj) => {
       for (const el of r.querySelectorAll('[aria-hidden="true"]')) {
         if (el.closest('[inert]') || inInert(el)) continue;
         const candidates = el.matches(INTER) ? [el] : [...el.querySelectorAll(INTER)];
-        if (candidates.some(d => inSeqFocus(d, ariaModal))) {
+        if (candidates.some(d => {
+          if (!inSeqFocus(d, ariaModal)) return false;
+          // exposición REAL: al enfocar el candidato, el foco debe QUEDARSE
+          // en él. Un centinela que redirige al diálogo (patrón ACT 6cfa84)
+          // lo saca del árbol efectivo: no se acusa (revisión externa 8-dic)
+          try { d.focus(); } catch (e) { return false; }
+          // activeEl se declara más abajo en este script (TDZ): resolución
+          // inline a través del shadow
+          let act = document.activeElement;
+          while (act && act.shadowRoot && act.shadowRoot.activeElement) {
+            act = act.shadowRoot.activeElement;
+          }
+          return act === d;
+        })) {
           out.ariaHiddenTotal++;
           if (out.ariaHidden.length < 60) out.ariaHidden.push(path(el));
         }
@@ -1788,10 +1847,31 @@ _JS = r'''(maxEj) => {
       const ir = Math.min(R, fr.right), ib = Math.min(B, fr.bottom);
       if (ir - il < 1 || ib - it < 1) continue;
       const overlap = ((ir - il) * (ib - it)) / area;
-      if (overlap < 0.5) continue;
+      // 2.4.11 exige ocultación TOTAL (WCAG Understanding: "entirely
+      // hidden"): un 60 % cubierto deja el resto a la vista y no es fallo
+      if (overlap < 0.98) continue;
       const top = document.elementFromPoint((il + ir) / 2, (it + ib) / 2);
-      if (top && (top === f || f.contains(top)))
-        return { cover: path(f), overlap: Math.round(overlap * 100) };
+      if (top && (top === f || f.contains(top))) {
+        // y la capa debe PINTAR de verdad: una capa transparente no oculta
+        // nada. Se recorre la cadena golpe→capa mirando opacidad compuesta
+        // y alfa del fondo (o imagen de fondo); si nada pinta opaco, no hay
+        // ocultación
+        let n = top, paints = false;
+        while (n) {
+          const s = getComputedStyle(n);
+          if (parseFloat(s.opacity || '1') < 0.95) break;   // compone: se ve a través
+          const bm = (s.backgroundColor || '').match(/^rgba?\(([^)]+)\)$/);
+          const ba = bm ? (bm[1].split(',').length === 4
+                            ? parseFloat(bm[1].split(',')[3]) : 1) : 0;
+          if (ba >= 0.95 || (s.backgroundImage && s.backgroundImage !== 'none')) {
+            paints = true;
+            break;
+          }
+          if (n === f) break;
+          n = n.parentElement;
+        }
+        if (paints) return { cover: path(f), overlap: Math.round(overlap * 100) };
+      }
     }
     return null;
   };
