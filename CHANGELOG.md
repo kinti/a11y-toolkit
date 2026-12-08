@@ -1,6 +1,6 @@
 # Changelog
 
-## main — pendiente
+## 5.51.0 — 2026-12-08
 
 - **Precision pass against the axe-core comparison, without copying axe.**
   The rendered candidate budget rises from 600 to 8,000 or 2 seconds and
