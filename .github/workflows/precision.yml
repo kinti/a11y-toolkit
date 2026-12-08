@@ -41,9 +41,15 @@ jobs:
           cd act
           git sparse-checkout set --skip-checks _data content/rules content-assets/wcag-act-rules/testcases content-assets/wcag-act-rules/testcases.json
           echo "ACT_SHA=$(git rev-parse HEAD)" >> "$GITHUB_ENV"
+      - name: Pinned clone for the gate (same corpus as docs and the case lock)
+        run: |
+          git clone --filter=blob:none --sparse https://github.com/w3c/wcag-act-rules act-pin
+          cd act-pin
+          git checkout --detach "$PIN"
+          git sparse-checkout set --skip-checks _data content/rules content-assets/wcag-act-rules/testcases content-assets/wcag-act-rules/testcases.json
       - name: Precision gate (zero false positives)
         env:
-          A11Y_ACT_REPO: ${{ github.workspace }}/act
+          A11Y_ACT_REPO: ${{ github.workspace }}/act-pin
         run: python tests/test_precision_gate.py
       - name: Corpus watch (testcases.json vs the pinned commit)
         run: |

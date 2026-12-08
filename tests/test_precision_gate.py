@@ -72,15 +72,24 @@ with tempfile.TemporaryDirectory(prefix='a11y-gate-') as salida:
 
     assert not fp, ('FALSOS POSITIVOS: la puerta de precisión bloquea (%d): %s'
                     % (len(fp), ', '.join(fp[:6])))
-    # cierre por caso: cada detección confirmada hoy debe SEGUIR detectándose
+    # cierre por caso: cada detección confirmada hoy debe SEGUIR detectándose.
+    # El cierre vale para SU commit del corpus; si el clon es otro, avisar y
+    # saltar (el workflow corre el gate sobre el commit fijado en PIN)
     if os.path.isfile(CIERRE):
         cierre = json.load(open(CIERRE, encoding='utf-8'))
-        perdidos_cerrados = [p for p in cierre.get('pairs', []) if tuple(p) not in detectados]
-        assert not perdidos_cerrados, \
-            ('DETECCIONES CONFIRMADAS PERDIDAS (%d): %s'
-             % (len(perdidos_cerrados),
-                ', '.join('%s %s' % (r, u.rsplit('/', 1)[-1]) for r, u in perdidos_cerrados[:6])))
-        print('cierre por caso: %d detecciones confirmadas intactas' % len(cierre.get('pairs', [])))
+        commit_actual = subprocess.run(['git', 'rev-parse', 'HEAD'], cwd=CLON,
+                                       capture_output=True, text=True).stdout.strip()
+        if cierre.get('corpus_commit') and commit_actual != cierre['corpus_commit']:
+            print('aviso: el cierre por caso es del corpus %s y este clon es %s; '
+                  'se omite (corre el gate sobre el corpus fijado o regenera con '
+                  'scripts/act_lock_update.py)' % (cierre['corpus_commit'][:12], commit_actual[:12]))
+        else:
+            perdidos_cerrados = [p for p in cierre.get('pairs', []) if tuple(p) not in detectados]
+            assert not perdidos_cerrados, \
+                ('DETECCIONES CONFIRMADAS PERDIDAS (%d): %s'
+                 % (len(perdidos_cerrados),
+                    ', '.join('%s %s' % (r, u.rsplit('/', 1)[-1]) for r, u in perdidos_cerrados[:6])))
+            print('cierre por caso: %d detecciones confirmadas intactas' % len(cierre.get('pairs', [])))
     else:
         print('aviso: sin tests/act_failures_locked.json; genéralo con scripts/act_lock_update.py')
     print('puerta de precisión: 0 falsos positivos en %d pares (regla, caso) | '
