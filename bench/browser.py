@@ -17,19 +17,19 @@ ROOT = os.path.dirname(HERE)
 if ROOT not in sys.path:
     sys.path.insert(0, ROOT)
 
-AXE_VERSION = '4.10.3'
+AXE_VERSION = '4.14.1'
 AXE_URL = f'https://cdn.jsdelivr.net/npm/axe-core@{AXE_VERSION}/axe.min.js'
 # the MPL binary lives in the user's cache, never inside the repo tree
 _CACHE = os.path.join(os.environ.get('XDG_CACHE_HOME', os.path.expanduser('~/.cache')),
                       'a11y-bench')
-AXE_CACHED = os.path.join(_CACHE, 'axe.min.js')
+AXE_CACHED = os.path.join(_CACHE, f'axe-{AXE_VERSION}.min.js')
 AXE_VENDORED = os.path.join(HERE, 'axe.min.js')     # optional local copy
 
 
 def axe_file():
     """Path of a local axe-core copy, or None (callers degrade with a notice)."""
-    for path in (AXE_VENDORED, AXE_CACHED):
-        if os.path.exists(path):
+    for path in (os.environ.get('A11Y_AXE_JS'), AXE_VENDORED, AXE_CACHED):
+        if path and os.path.exists(path):
             return path
     return None
 
@@ -59,14 +59,18 @@ def borrow_page():
     return _pooled_page(_get_browser())
 
 
-def axe_run(page, axe_js):
+def axe_run(page, axe_js, wcag_only=False):
     """axe-core on the open page: per-rule violations, every failing node's
     target, and how many rules ran. `inapplicable_count` is the proof that axe
     really executed: any page leaves dozens of rules inapplicable."""
     page.evaluate(axe_js)
     return page.evaluate(
-        "async () => { const r = await axe.run(document, {resultTypes: ['violations']});"
+        "async (wcag) => { const options = {resultTypes: ['violations', 'incomplete']};"
+        " if (wcag) options.runOnly = {type:'tag', values:"
+        " ['wcag2a','wcag2aa','wcag21a','wcag21aa','wcag22a','wcag22aa']};"
+        " const r = await axe.run(document, options);"
         " return {violations: r.violations.map(v => ({id: v.id, impact: v.impact,"
         " nodes: v.nodes.length, tags: v.tags.filter(t => t.startsWith('wcag')),"
         " targets: v.nodes.map(n => JSON.stringify(n.target))})),"
-        " inapplicable_count: r.inapplicable.length}; }")
+        " incomplete: r.incomplete.map(v => ({id:v.id, nodes:v.nodes.length})),"
+        " version:r.testEngine.version, inapplicable_count: r.inapplicable.length}; }", wcag_only)

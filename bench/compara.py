@@ -4,7 +4,7 @@
 Ejecuta en la MISMA página de Chromium, con el MISMO Playwright:
   1. a11y_audit (estático sobre el HTML servido)
   2. a11y_audit_dom (renderizado, nuestro colector)
-  3. axe-core 4.10 (el estándar de facto) — inyectado y ejecutado igual
+  3. axe-core — use --paired for both rule profiles on one browser state
 
 Salida: comparación por página — qué caza cada uno, solapamiento y divergencias.
 Este script es la prueba de que las afirmaciones del toolkit están contrastadas.
@@ -13,6 +13,7 @@ CLI:  python3 bench/compara.py https://www.gov.uk [otra-url ...]
       python3 bench/compara.py --check bench/results.json [--expect 4] [url ...]
 """
 import argparse
+from hashlib import sha256
 import json
 import os
 import re
@@ -25,8 +26,8 @@ sys.path.insert(0, RAIZ)
 sys.path.insert(0, AQUI)
 
 import browser  # noqa: E402  (bench/browser.py: pool loan + axe-core lookup)
-from a11y_toolkit.a11yaudit import audit_url, page_identity  # noqa: E402
-from a11y_toolkit.a11ydom import audit_dom_url  # noqa: E402
+from a11y_toolkit.a11yaudit import audit_html, audit_url, page_identity  # noqa: E402
+from a11y_toolkit.a11ydom import _audit_dom_url, audit_dom_url  # noqa: E402
 
 _ENGINES = ('toolkit_static', 'toolkit_rendered', 'axe')
 
@@ -40,14 +41,17 @@ def _page_url(url):
     return parts._replace(path=parts.path or '/', fragment='').geturl()
 
 
-def axe_en_pagina(page, axe_js=None):
-    bruto = browser.axe_run(page, axe_js or browser.load_axe(download=True))
+def _bench_shape(bruto):
     # el formato de results/ guarda las claves de cada regla en español
     # (nodos, impacto): se traduce aquí, en la costura con el módulo compartido
     bruto['violations'] = [{'id': v['id'], 'nodos': v['nodes'], 'impacto': v['impact'],
                             'tags': v['tags'], 'targets': v['targets']}
                            for v in bruto['violations']]
     return bruto
+
+
+def axe_en_pagina(page, axe_js=None):
+    return _bench_shape(browser.axe_run(page, axe_js or browser.load_axe(download=True)))
 
 
 from a11y_toolkit.a11ycrit import _C as _CRITERION_LEVELS  # noqa: E402
@@ -123,9 +127,16 @@ def compara(url, lang='en'):
             raise RuntimeError(
                 f'axe terminó en {axe_url} y el toolkit en {toolkit_url}: no es la misma página')
         axe_bruto = axe_en_pagina(page)
+        axe_bruto['url'] = axe_url
     finally:
         close_page()
 
+    return _result_row(url, informe_estatico, informe_dom, axe_bruto, axe_status)
+
+
+def _result_row(url, informe_estatico, informe_dom, axe_bruto, axe_status):
+    static_url = _page_url(informe_estatico.get('url'))
+    toolkit_url = _page_url(informe_dom.get('url'))
     toolkit_findings = {}
     for report in (informe_estatico, informe_dom):
         for finding in report.get('findings', []):
@@ -152,7 +163,7 @@ def compara(url, lang='en'):
                 'out_of_scope': axe_out_of_scope(axe_bruto),
                 'rules_inapplicable': axe_bruto.get('inapplicable_count'),
                 'http_status': axe_status,
-                'url_final': axe_url},
+                    'url_final': _page_url(axe_bruto.get('url') or toolkit_url)},
         'coinciden': sorted(tk & ax),
         'solo_axe': sorted(ax - tk),      # candidatos a hueco/falso negativo nuestro
         'solo_toolkit': sorted(tk - ax),  # candidatos a falso positivo o señal extra
@@ -163,7 +174,88 @@ def compara(url, lang='en'):
     }
 
 
-def problems(results, expected=None, min_signals=4, expected_urls=()):
+def _state(page):
+    state = page.evaluate('''() => ({html: document.documentElement.outerHTML,
+        viewport: [innerWidth, innerHeight, scrollX, scrollY],
+        focus: [...document.querySelectorAll('*')].indexOf(document.activeElement),
+        scheme: matchMedia('(prefers-color-scheme: dark)').matches})''')
+    html = state.pop('html')
+    state['dom_sha256'] = sha256(html.encode()).hexdigest()
+    state['frames'] = [(sha256(frame.url.encode()).hexdigest(), sha256(frame.evaluate(
+        'document.documentElement.outerHTML').encode()).hexdigest()) for frame in page.frames[1:]]
+    return state, html
+
+
+def _node_samples(html, report, axe):
+    toolkit_queries, axe_queries = [], []
+    for finding in report['findings']:
+        code = finding['criterion'].split(' ', 1)[0]
+        toolkit_queries.extend((code, selector) for selector in finding.get('paths', []))
+    for violation in axe['violations']:
+        for encoded in violation.get('targets', []):
+            target = json.loads(encoded)
+            if len(target) == 1 and isinstance(target[0], str):
+                axe_queries.extend((code, target[0]) for code in _axe_criteria(violation) & _AA)
+    if not toolkit_queries and not axe_queries:
+        return {'shared': [], 'toolkit_resolved': 0, 'axe_resolved': 0, 'sample_only': True}
+    page, close_page = browser.borrow_page()
+    try:
+        page.route('**/*', lambda route: route.abort())
+        resolved = page.evaluate('''({html, queries}) => {
+            const doc = new DOMParser().parseFromString(html, 'text/html');
+            const ids = new Map([...doc.querySelectorAll('*')].map((e, i) => [e, i]));
+            return queries.map(([code, selector]) => {
+                try {
+                    const nodes = doc.querySelectorAll(selector);
+                    return nodes.length === 1 ? [code, ids.get(nodes[0])] : null;
+                } catch { return null; }
+            });
+        }''', {'html': html, 'queries': toolkit_queries + axe_queries})
+    finally:
+        close_page()
+    toolkit_nodes = {tuple(row) for row in resolved[:len(toolkit_queries)] if row is not None}
+    axe_nodes = {tuple(row) for row in resolved[len(toolkit_queries):] if row is not None}
+    return {'shared': sorted(toolkit_nodes & axe_nodes),
+            'toolkit_resolved': len(toolkit_nodes), 'axe_resolved': len(axe_nodes), 'sample_only': True}
+
+
+def compara_paired(url, lang='en'):
+    """Run both axe profiles and the rendered audit on the same live document."""
+    axe_js = browser.load_axe(download=True)
+    captured = {}
+
+    def before_scan(page, response):
+        if response is None or not 200 <= response.status < 400:
+            raise RuntimeError('paired audit requires a successful main document response')
+        static = audit_html(response.text(), page.url, lang=lang)
+        if 'error' in static:
+            raise RuntimeError(f"static audit failed: {static['error']}")
+        initial, html = _state(page)
+        default = browser.axe_run(page, axe_js)
+        middle, _ = _state(page)
+        scoped = browser.axe_run(page, axe_js, wcag_only=True)
+        final, _ = _state(page)
+        if initial != middle or middle != final:
+            raise RuntimeError('page state changed during the paired audit')
+        captured.update(static=static, default=default, scoped=_bench_shape(scoped),
+                        html=html, state=final, status=response.status)
+
+    report = _audit_dom_url(url, lang=lang, browser='chromium', before_scan=before_scan)
+    if 'error' in report or report.get('page_errors') or not captured:
+        raise RuntimeError(f"rendered audit incomplete: {report.get('error') or report.get('page_errors')}")
+    captured['scoped']['url'] = report['url']
+    row = _result_row(url, captured['static'], report, captured['scoped'], captured['status'])
+    row['axe']['version'] = captured['scoped']['version']
+    row['axe']['default_profile'] = captured['default']
+    row['axe']['wcag_review'] = captured['scoped']['incomplete']
+    row['axe']['wcag_targets'] = {item['id']: item['targets'] for item in captured['scoped']['violations']}
+    row['comparison'] = {'mode': 'paired', 'state': captured['state'],
+                         'coverage_truncated': report.get('coverage_truncated', False)}
+    row['node_samples'] = _node_samples(captured['html'], report, captured['scoped'])
+    return row
+
+
+def problems(results, expected=None, min_signals=4, expected_urls=(), paired=False):
     """List measurement failures and missing, substituted or repeated pages."""
     if not isinstance(results, list):
         return ['results must be a JSON array']
@@ -198,6 +290,15 @@ def problems(results, expected=None, min_signals=4, expected_urls=()):
         for engine in _ENGINES:
             if ran.get(engine) != 'ok':
                 out.append(f'{url}: no results from {engine}')
+        if paired:
+            comparison = r.get('comparison')
+            state = comparison.get('state') if isinstance(comparison, dict) else None
+            default = axe.get('default_profile')
+            if (not isinstance(state, dict) or not re.fullmatch(r'[0-9a-f]{64}', str(state.get('dom_sha256')))
+                    or not isinstance(default, dict) or not default.get('version') or not axe.get('version')):
+                out.append(f'{url}: missing paired DOM state or axe profile')
+            elif comparison.get('coverage_truncated'):
+                out.append(f'{url}: truncated toolkit coverage in paired audit')
         inapplicable = axe.get('rules_inapplicable')
         if type(inapplicable) is not int or inapplicable < 1:
             out.append(f'{url}: axe executed no rules')
@@ -241,12 +342,15 @@ def main(argv):
                     help='validate a results file instead of running (the CI gate)')
     ap.add_argument('--expect', type=int,
                     help='with --check: how many rows the file must hold')
+    ap.add_argument('--paired', action='store_true',
+                    help='run both the default and WCAG 2.2 A/AA axe profiles on the same DOM')
     a = ap.parse_args(argv)
     if a.check:
         try:
             with open(a.check, encoding='utf-8') as f:
                 results = json.load(f)
-            found = problems(results, expected=a.expect, expected_urls=a.urls)
+            found = problems(results, expected=a.expect, expected_urls=a.urls,
+                             min_signals=0 if a.paired else 4, paired=a.paired)
         except (OSError, ValueError) as e:
             print(f'BENCH INVALID: {e}', file=sys.stderr)
             return 1
@@ -261,7 +365,7 @@ def main(argv):
     for u in urls:
         print(f'— {u} …', file=sys.stderr)
         try:
-            results.append(compara(u))
+            results.append((compara_paired if a.paired else compara)(u))
         except Exception as e:  # noqa: BLE001
             # la fila viaja en el JSON (--check la rechaza) y el código de
             # salida dice la verdad: run fallida

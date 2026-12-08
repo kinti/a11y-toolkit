@@ -86,12 +86,13 @@ fixture2 = os.path.join('/tmp', 'a11y_charts_fixture.html')
 with open(fixture2, 'w', encoding='utf-8') as fh:
     fh.write('<!doctype html><html lang="en"><head><meta charset="utf-8">'
              '<title>Charts fixture</title></head><body><main><h1>Quarterly</h1>'
-             '<figure><canvas id="near" aria-label="Sales by quarter" width="200" height="100"></canvas>'
+             '<figure><canvas id="near" aria-label="Sales by quarter chart" width="200" height="100"></canvas>'
              '<table><caption>Sales</caption><tr><th>Q1</th><td>10</td></tr></table></figure>'
-             '<canvas id="det" aria-label="Revenue trend" aria-details="revd" width="200" height="100"></canvas>'
+             '<canvas id="det" aria-label="Revenue trend chart" aria-details="revd" width="200" height="100"></canvas>'
              '<div id="revd">Revenue rose 12%</div>'
-             '<canvas id="naked" aria-label="Costs by region" width="200" height="100"></canvas>'
-             '<svg role="img" aria-label="Growth" width="200" height="100"><rect width="200" height="100"/></svg>'
+             '<canvas id="naked" aria-label="Costs by region chart" width="200" height="100"></canvas>'
+             '<svg role="img" aria-label="Growth chart" width="200" height="100"><rect width="200" height="100"/></svg>'
+             '<svg id="logo" role="img" aria-label="Company logo" width="50" height="30"><rect width="50" height="30"/></svg>'
              '</main></body></html>')
 r = audit_dom_url('file://' + fixture2)
 chs = [h for h in r['findings'] if h['signal'] == 'chart_no_data_equivalent']
@@ -100,6 +101,7 @@ assert chs[0]['criterion'].startswith('1.1.1')
 paths = chs[0]['examples']
 assert any('naked' in p for p in paths) and any('svg' in p for p in paths), paths
 assert not any('near' in p or '/det' in p for p in paths)   # tabla cerca y aria-details pasan
+assert chs[0]['count'] == 2 and not any('logo' in p for p in paths), paths
 assert not [h for h in r['findings'] if h['signal'] == 'canvas_no_accessible_layer']
 os.remove(fixture2)
 print('7. charts: con tabla/aria-details pasan; desnudo y svg sin equivalente acusan (low) ✓')

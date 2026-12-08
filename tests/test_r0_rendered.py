@@ -89,11 +89,9 @@ assert "i => !i.closest('[aria-hidden=\"true\" i]')" in a11ydom._JS_NAMEOF, \
 # hiddenInDetails: objetivo, vecinos y marcas de hover (esta última no se ve en
 # el informe, se fija en fuente). El recorrido de NOMBRE no lo usa: un control
 # de verdad sin nombre dentro de un <details> cerrado se sigue reportando
-assert a11ydom._JS.count('hiddenInDetails') == 3, \
-    'hiddenInDetails debe estar en tamaño de objetivo (aplicabilidad) y en hover'
-assert 'return !hiddenInDetails(el) && vis(el);' in a11ydom._JS, \
-    'targetTabbable debe excluir un control dentro de un <details> cerrado'
-assert 'if (!targetTabbable(el)) continue;' in a11ydom._JS, \
+assert 'return !hiddenInDetails(el) && style.display' in a11ydom._JS, \
+    'pointerTarget debe excluir un control dentro de un <details> cerrado'
+assert 'if (!pointerTarget(el)) continue;' in a11ydom._JS, \
     'los vecinos de tamaño salen del mismo filtro: <details> cerrado no es vecino'
 
 

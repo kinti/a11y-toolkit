@@ -933,7 +933,7 @@ MODES_BY_CRITERION = {
     '2.4.6': ('static', 'site', 'journey'),
     '2.5.1': ('static', 'site'),
     '2.5.2': ('static', 'site'),
-    '2.5.3': ('static', 'site'),
+    '2.5.3': ('static', 'site', 'rendered'),
     '2.5.4': ('static', 'site'),
     '2.5.7': ('static', 'site', 'journey'),
     '3.1.2': ('static', 'site'),

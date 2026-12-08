@@ -110,7 +110,19 @@
     },
     "nested_iframes": {
       "type": "integer",
-      "description": "Same-origin iframes scanned (rendered mode)"
+      "description": "Frame documents successfully scanned (rendered mode)"
+    },
+    "frame_coverage": {
+      "type": "object",
+      "description": "Frame documents found, scanned, skipped by the budget or unavailable (rendered mode)",
+      "required": ["found", "scanned", "skipped", "unavailable", "budget"],
+      "properties": {
+        "found": { "type": "integer", "minimum": 0 },
+        "scanned": { "type": "integer", "minimum": 0 },
+        "skipped": { "type": "integer", "minimum": 0 },
+        "unavailable": { "type": "integer", "minimum": 0 },
+        "budget": { "type": "integer", "minimum": 0 }
+      }
     },
     "coverage": {
       "type": "array",
@@ -124,13 +136,14 @@
           "examined": { "type": "integer", "minimum": 0 },
           "budget": { "type": "integer", "minimum": 0 },
           "truncated": { "type": "boolean" },
-          "reason": { "type": "string" }
+          "reason": { "type": "string" },
+          "frame": { "type": "integer", "minimum": 1 }
         }
       }
     },
     "coverage_truncated": {
       "type": "boolean",
-      "description": "True when at least one selector exhausted the candidate budget (rendered mode)"
+      "description": "True when a scan budget was exhausted or a frame was unavailable (rendered mode)"
     },
     "discovery": {
       "type": "string",

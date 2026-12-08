@@ -1,5 +1,23 @@
 # Changelog
 
+## main — pendiente
+
+- Check label in name (2.5.3) on the rendered controls with author-supplied
+  names, and count static candidates across the full HTML input instead of
+  stopping at 30. Include literal CSS pseudo-element text and image alternatives
+  when computing names from content.
+- Preserve frame totals independently of example limits. Report frame coverage
+  and propagate candidate truncation from frames. Count scrollable regions
+  beyond the example limit and test native focus when no tabindex is supplied.
+- Require a solid cover across the focused box for the automated 2.4.11
+  finding, including covers that ignore pointer events. Measure pointer widgets
+  from the same selector used to qualify them and use line geometry for the
+  2.5.8 inline exception. Accept consecutive terms in description lists and
+  require a chart indicator before requesting a data equivalent.
+- Add a paired benchmark with default and WCAG 2.2 A/AA axe profiles and
+  uniquely resolved node samples on an unchanged DOM. A paired run rejects
+  changed page states and the paired gate rejects declared partial coverage.
+
 ## 5.52.0 — 2026-12-08
 
 - **The five rendered false positives on the ACT suite are gone, measured

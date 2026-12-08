@@ -2313,9 +2313,8 @@ class _Auditor(HTMLParser):
         self._dl_stack = []          # 1.3.1: contexto por <dl> abierto
         self._dl_bad = 0
         self._dl_bad_elems = []      # attrs de los nodos implicados
-        self.label_no_name = []     # (texto visible, nombre efectivo) 2.5.3
-        self.label_no_name_elems = []   # marcas 2.5.3
         self.label_in_name_raw = []     # (visible, aria-label, ids labelledby, attrs) — crudo, POST-parse decide
+        self.label_in_name_seen = 0     # instancias TOTALES (el almacenamiento lleva tope, el conteo no)
         self.orphan_label_elems = []    # marcas 3.3.2
         self.lang_parts_invalid = []      # lang inválidos en elementos no-html
         self.down_events = []       # onmousedown/ontouchstart/onpointerdown
@@ -2431,8 +2430,10 @@ class _Auditor(HTMLParser):
         _vis = ''.join(c.get('text_visible', [])).strip()
         _al = (a.get('aria-label') or '').strip()
         _lb_ids = (a.get('aria-labelledby') or '').split()
-        if _vis and (_al or _lb_ids) and len(self.label_in_name_raw) < 30:
-            self.label_in_name_raw.append((_vis[:80], _al[:120], _lb_ids[:6], a))
+        if not c.get('hidden') and _vis and (_al or _lb_ids):
+            self.label_in_name_seen += 1
+            if len(self.label_in_name_raw) < 200:
+                self.label_in_name_raw.append((_vis, _al, _lb_ids, a))
         # enlaces de salto: el vocabulario se decide AQUÍ, con el texto ya
         # completo: el límite solo corta entre saltos, nunca delante de ellos
         # (antes se recogían los 12 primeros enlaces internos y un salto que
@@ -2610,6 +2611,18 @@ class _Auditor(HTMLParser):
                 self._dl_stack.append({'skip': True, 'group_dt': False,
                                        'group_dd': False, 'dt_attrs': a})
             return
+        if tag == 'div' and self._dl_effective_parent() == 'dl':
+            self._dl_stack.append({'skip': False, 'group_dt': False,
+                                   'group_dd': False, 'dt_attrs': a, 'wrapper_attrs': a})
+            return
+        # div ENCAJADO dentro del wrapper: el content model de <dl> solo
+        # admite UN nivel de div envolvente (hijos directos: dt, dd, div,
+        # script, template). El pase renderizado ya lo acusa: alineado
+        if tag == 'div' and self._dl_stack and not self._dl_stack[-1].get('skip')                 and self._dl_effective_parent() == 'div':
+            self._dl_bad_add(a)
+            self._dl_stack.append({'skip': False, 'group_dt': False,
+                                   'group_dd': False, 'dt_attrs': a})
+            return
         # hijo directo de <dl>: solo los permitidos
         if self._dl_effective_parent() == 'dl' \
                 and tag not in ('dt', 'dd', 'div', 'script', 'template'):
@@ -2626,11 +2639,11 @@ class _Auditor(HTMLParser):
             self._dl_bad_add(a)
             return
         if tag == 'dt':
-            if ctx['group_dt'] and not ctx['group_dd']:
-                self._dl_bad_add(ctx['dt_attrs'])
+            # Varios términos consecutivos comparten las descripciones del grupo.
+            if not ctx['group_dt'] or ctx['group_dd']:
+                ctx['dt_attrs'] = a
             ctx['group_dt'] = True
             ctx['group_dd'] = False
-            ctx['dt_attrs'] = a
         else:
             if not ctx['group_dt']:
                 self._dl_bad_add(a)
@@ -3666,6 +3679,9 @@ class _Auditor(HTMLParser):
                     break
                 _etag, _eattrs, _ebuf, _ = self._el_stack.pop()
                 if _etag == 'dl':
+                    self._dl_end()
+                elif (_etag == 'div' and self._dl_stack
+                      and self._dl_stack[-1].get('wrapper_attrs') is _eattrs):
                     self._dl_end()
                 if _etag == 'table':
                     self._finish_table(self._table_stack.pop())
@@ -5139,6 +5155,9 @@ def audit_html(html_text, url='(html)', lang='en', standard=None, target=None):
         getattr(p, '_styles_text', ''), re.I)) or bool(re.search(
         r'fonts\.googleapis\.com/icon|/material-icons|font-?awesome|/icomoon',
         ' '.join(getattr(p, '_icon_links', [])), re.I))
+    label_mismatch_count = 0
+    label_mismatches = []
+    label_mismatch_elements = []
     for _vis, _al, _lb_ids, _a in p.label_in_name_raw:
         _lb_txt = ' '.join((p._id_texts.get(i, '') or '').strip()
                            for i in _lb_ids if (p._id_texts.get(i, '') or '').strip())
@@ -5153,16 +5172,17 @@ def audit_html(html_text, url='(html)', lang='en', standard=None, target=None):
         if _icon_font and len(_vp) == 1:
             continue
         # RODAJA CONTIGUA EXACTA: «discover it» no cabe en «discover italy»
-        if not any(_np2[i:i + len(_vp)] == _vp for i in range(len(_np2) - len(_vp) + 1)):
-            p.label_no_name.append((_vis[:40], _name_eff[:60]))
-            if len(p.label_no_name_elems) < 5:
-                p.label_no_name_elems.append(_a)
-    if p.label_no_name:
-        _ln = p.label_no_name[0]
+        if ' ' + ' '.join(_vp) + ' ' not in ' ' + ' '.join(_np2) + ' ':
+            label_mismatch_count += 1
+            if len(label_mismatches) < 5:
+                label_mismatches.append((_vis[:40], _name_eff[:60]))
+                label_mismatch_elements.append(_a)
+    if label_mismatches:
+        _ln = label_mismatches[0]
         add_ej('medium', '2.5.3', 'label_in_name',
-               [f'«{t}» vs name «{al}»' for t, al in p.label_no_name],
-               n=len(p.label_no_name), example=f'{_ln[0]} ≠ {_ln[1]}',
-               paths=p._finding_paths(p.label_no_name_elems))
+               [f'«{t}» vs name «{al}»' for t, al in label_mismatches],
+               n=label_mismatch_count, example=f'{_ln[0]} ≠ {_ln[1]}',
+               paths=p._finding_paths(label_mismatch_elements))
     if p.lang_parts_invalid:
         add_ej('medium', '3.1.2', 'element_lang_invalid', p.lang_parts_invalid,
                n=len(p.lang_parts_invalid), example=', '.join(p.lang_parts_invalid[:4]))

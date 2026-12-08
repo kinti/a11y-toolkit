@@ -14,6 +14,7 @@ El pase renderizado se auto-omite si Playwright no está instalado.
 """
 import os
 import sys
+from html import escape
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
@@ -43,8 +44,12 @@ def _dl(body):
 
 
 assert _dl('<dl><dt>A</dt><dd>a</dd></dl>') is None
+assert _dl('<dl><dt>A</dt><dt>B</dt><dd>Shared</dd><dd>Alternative</dd></dl>') is None
 assert _dl('<dl><div><dt>A</dt><dd>a</dd></div></dl>') is None
 assert _dl('<dl><dt>A<dd>a<dt>B<dd>b</dl>') is None          # cierre implícito
+# div ENCAJADO dentro del wrapper: el content model solo permite UN nivel
+# de div envolvente; el estático y el renderizado acusan igual (alineado)
+assert _dl('<dl><div><div><dt>A</dt><dd>a</dd></div></div></dl>') is not None
 for _bad in ('<dl><dt>A</dt></dl>', '<dl><dd>a</dd></dl>',
              '<dl><p>x</p><dt>A</dt><dd>a</dd></dl>',
              '<dl><dd>a</dd><dt>A</dt><dd>b</dd></dl>'):
@@ -52,6 +57,11 @@ for _bad in ('<dl><dt>A</dt></dl>', '<dl><dd>a</dd></dl>',
     assert _f and _f.get('count') == 1, (_bad, _f)
 print('1. dl_structure: grupos válidos, div envolvente y cierres implícitos; '
       'dt sin dd, dd sin dt e hijos ilegales acusan ✓')
+
+good_labels = ''.join(f'<a href="#item{i}" aria-label="Item {i}">Item {i}</a>' for i in range(30))
+bad_label = '<a id="bad-label" href="#account" aria-label="Manage your account">Close my account</a>'
+static_labels = audit_html(PAGE.format(t='labels', css='', body=good_labels + bad_label))
+assert _finding(static_labels, 'label_in_name')['count'] == 1
 
 # ── 2. presupuesto de candidatos: 650 enlaces, el último sin nombre ──────────
 try:
@@ -223,6 +233,12 @@ assert 'Buscar productos' in list(_nombres_calculados.values()), _nombres_calcul
 assert 'Enviar formulario' in list(_nombres_calculados.values()), _nombres_calculados
 assert 'Filter results' in list(_nombres_calculados.values()), _nombres_calculados
 print('8c. nombres: imagen por aria-label/title/labelledby y placeholder último recurso ✓')
+name_css = '<style>#adorned::before{content:"Open"}#adorned::after{content:"menu"}</style>'
+names = ('<button id="adorned">account</button><button id="mixed">'
+         '<img alt="Download" width="18" height="18"> file</button>')
+name_report = audit_dom_url(_write(_tmp, 'name_content', names, name_css))
+computed = {item['target']: item['name'] for item in name_report['computed_names']}
+assert computed['#adorned'] == 'Open account menu' and computed['#mixed'] == 'Download file', computed
 
 # aria-hidden: un centinela que REDIRIGE el foco al diálogo saca al
 # candidato del árbol efectivo: no se acusa.
@@ -235,5 +251,73 @@ _rep = audit_dom_url(_write(_tmp, 'ah_centinela',
 assert _finding(_rep, 'aria_hidden_focusable') is None, _rep.get('summary')
 print('8d. aria-hidden: el centinela que redirige el foco no expone ✓')
 
+# Regression cases from the public-page review.
+valid_dl = '<dl><dt>First term</dt><dt>Second term</dt><dd>Shared definition</dd></dl>'
+assert _finding(audit_dom_url(_write(_tmp, 'valid_group', valid_dl)), 'dl_structure') is None
+empty_dd = '<dl><dt>Declaration</dt><dd></dd></dl>'
+assert _finding(audit_dom_url(_write(_tmp, 'empty_description', empty_dd)), 'dl_structure') is None
+split_dl = '<dl><div><dt>Term</dt></div><div><dd>Description</dd></div></dl>'
+assert _dl(split_dl)['count'] == 2
+assert _finding(audit_dom_url(_write(_tmp, 'split_group', split_dl)), 'dl_structure')['count'] == 2
+
+labels = (good_labels + '<span id="effective">Save changes after review</span>'
+          '<button aria-label="Ignored" aria-labelledby="effective">Save changes</button>'
+          '<button aria-label="Home"><span class="sr">Previous page</span>Home</button>'
+          f'<script>document.body.insertAdjacentHTML("beforeend", {bad_label!r})</script>')
+sr_style = '<style>.sr{position:absolute;width:1px;height:1px;clip:rect(0,0,0,0);overflow:hidden}</style>'
+label_report = audit_dom_url(_write(_tmp, 'rendered_labels', labels, sr_style))
+label_finding = _finding(label_report, 'label_in_name')
+assert label_finding and label_finding['count'] == 1 and label_finding['paths'] == ['#bad-label'], label_report
+
+part = '<p style="color:#999;background:white">Low-contrast text</p><button style="width:40px;height:30px"></button>'
+child = PAGE.format(t='frame', css='', body=part * 2)
+container = f'{part}<iframe title="Test frame" srcdoc="{escape(child, quote=True)}"></iframe>'
+frame_report = audit_dom_url(_write(_tmp, 'frame_totals', container))
+assert _finding(frame_report, 'contrast_fail')['count'] == 3, frame_report
+assert _finding(frame_report, 'ctrl_name')['count'] == 3, frame_report
+assert frame_report['frame_coverage'] == {'found': 1, 'scanned': 1, 'skipped': 0, 'unavailable': 0, 'budget': 4}
+assert any(row.get('frame') == 1 for row in frame_report['coverage'])
+five = '<iframe title="Empty frame" srcdoc="<p>Safe text</p>"></iframe>' * 4
+five += f'<iframe title="Last frame" srcdoc="{escape(child, quote=True)}"></iframe>'
+limited = audit_dom_url(_write(_tmp, 'frame_budget', five))
+assert limited['frame_coverage'] == {'found': 5, 'scanned': 4, 'skipped': 1, 'unavailable': 0, 'budget': 4}
+assert limited['coverage_truncated'] is True
+
+scroll_text = 'Scrollable text that does not fit in the viewport of this preformatted block.'
+scrollers = f'<pre tabindex="-1">{scroll_text}</pre>' * 25
+scroll_style = '<style>pre{width:125px;max-height:40px;overflow:auto;white-space:pre}</style>'
+scroll_report = audit_dom_url(_write(_tmp, 'scroll_totals', scrollers, scroll_style), browser='chromium')
+assert _finding(scroll_report, 'scroll_region_unfocusable')['count'] == 25, scroll_report
+auto_url = _write(_tmp, 'scroll_native', f'<button>Start</button><pre id="native">{scroll_text}</pre>', scroll_style)
+from a11y_toolkit.a11ydom import _get_browser, _pooled_page  # noqa: E402
+page, close_page = _pooled_page(_get_browser(preferred='chromium'))
+try:
+    page.goto(auto_url)
+    page.locator('button').focus()
+    page.keyboard.press('Tab')
+    assert page.evaluate('document.activeElement.id') == 'native'
+    page.keyboard.press('ArrowRight')
+    page.wait_for_function('document.querySelector("pre").scrollLeft > 0')
+finally:
+    close_page()
+assert _finding(audit_dom_url(auto_url, browser='chromium'), 'scroll_region_unfocusable') is None
+
+for case, css, expected in (
+    ('opaque_pointerless', 'background:#000;pointer-events:none', True),
+    ('transparent_gradient', 'background-image:linear-gradient(transparent,transparent)', False),
+    ('translucent_layer', 'background:#000;opacity:.97', False),
+):
+    cover = '<style>.cover{height:100px;' + css + '}</style>'
+    report = audit_dom_url(_write(_tmp, case, _foco, cover))
+    assert bool(_finding(report, 'focus_obscured')) == expected, (case, report)
+
+switches = ('<style>.switches{display:flex}.switches>div{width:20px;height:20px}</style>'
+            '<div class="switches"><div role="switch" aria-checked="false" aria-label="One">1</div>'
+            '<div role="switch" aria-checked="false" aria-label="Two">2</div></div>')
+assert _finding(audit_dom_url(_write(_tmp, 'pointer_switches', switches)), 'target_small')['count'] == 2
+separate_line = ('<style>p a{display:inline-block;width:20px;height:20px}</style>'
+                 '<p>Separate explanatory text.<br><a href="#one">1</a><a href="#two">2</a></p>')
+assert _finding(audit_dom_url(_write(_tmp, 'pointer_other_line', separate_line)), 'target_small')['count'] == 2
+
 print('OK test_precision_axe: cobertura, totales, dl, contraste, target-size, '
-      'aria-hidden, foco tapado y los cinco probes de la revisión externa')
+      'aria-hidden, foco tapado, etiqueta visible y regresiones de la revisión externa')

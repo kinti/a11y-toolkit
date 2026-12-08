@@ -269,11 +269,11 @@ print('2c. iframe_taborder_excluded NO aplica: oculto, 1 px, fuera de pantalla, 
 INSIGNIAS = ''.join(f'<span style="display:inline-block;width:140px;height:30px;background:#{ 112 + i * 20:03x}030"></span>'
                     for i in range(8))
 r = senales(audit('zona_pos',
-                  f'<div id="v" style="height:50px;width:220px;overflow:auto">{TEXTO}</div>'
-                  f'<div id="h" style="height:40px;width:300px;overflow-x:auto;white-space:nowrap">{INSIGNIAS}</div>'
+                  f'<div id="v" tabindex="-1" style="height:50px;width:220px;overflow:auto">{TEXTO}</div>'
+                  f'<div id="h" tabindex="-1" style="height:40px;width:300px;overflow-x:auto;white-space:nowrap">{INSIGNIAS}</div>'
                   f'<div id="m" style="height:60px;width:220px;overflow-y:scroll" tabindex="-1">{TEXTO}</div>'
                   # un botón deshabilitado no está en el orden de foco
-                  f'<div id="d" style="height:60px;width:220px;overflow:auto">{TEXTO}<button disabled>b</button></div>'))
+                  f'<div id="d" tabindex="-1" style="height:60px;width:220px;overflow:auto">{TEXTO}<button disabled>b</button></div>'))
 assert set(r) == {'scroll_region_unfocusable'} and r['scroll_region_unfocusable']['severity'] == 'medium', r
 assert r['scroll_region_unfocusable']['count'] == 4, r['scroll_region_unfocusable']
 assert [e.split(' ')[0] for e in r['scroll_region_unfocusable']['examples']] == ['#v', '#h', '#m', '#d'], \
@@ -283,7 +283,7 @@ print('3a. scroll_region_unfocusable: desborda y nada enfocable dentro (vertical
 # la zona está ARRIBA y la página acaba desplazada abajo (el pase de foco trae
 # los enlaces a pantalla): lo que se alcanza desplazando no depende de dónde
 # esté el viewport ahora
-r = senales(audit('zona_pos_arriba', f'<div id="v" style="height:50px;width:220px;overflow:auto">{TEXTO}</div>'
+r = senales(audit('zona_pos_arriba', f'<div id="v" tabindex="-1" style="height:50px;width:220px;overflow:auto">{TEXTO}</div>'
                                      + ''.join(f'<p style="height:200px"><a href="#i{i}">enlace {i}</a></p>' for i in range(12))))
 assert set(r) == {'scroll_region_unfocusable'} and re.fullmatch(r'#v \(\d+px\)', r['scroll_region_unfocusable']['examples'][0]), r
 

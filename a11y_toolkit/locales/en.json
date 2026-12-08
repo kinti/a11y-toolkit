@@ -140,7 +140,7 @@
    "other": "{n} <object> embedding an image, audio or video with no accessible name (no aria-label, aria-labelledby, title or fallback text)."
   },
   "object_no_name_rem": "Give each <object> an accessible name with aria-label or title (or aria-labelledby pointing to visible text), or link to an equivalent text alternative. If it is purely decorative, mark it with role=\"presentation\".",
-  "label_in_name": "{n} controls whose aria-label does not contain the visible text («{example}»): voice-input users say what they see (2.5.3).",
+  "label_in_name": "{n} controls whose accessible name does not contain the visible text («{example}»): voice-input users say what they see (2.5.3).",
   "label_in_name_rem": "The accessible name must CONTAIN the visible label: \"Summer offers (opens in new window)\", not \"More info\". Use visible text + suffix.",
   "label_orphan": "{n} <label> without for and without a nested field: they label nothing.",
   "label_orphan_rem": "Connect the label to its field via for=\"id\", or move the field inside the label.",

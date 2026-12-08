@@ -91,6 +91,11 @@ class _H(BaseHTTPRequestHandler):
         if self.path == '/asset.html':
             body = (b'<!doctype html><html lang="en"><head><title>Fixture</title></head>'
                     b'<body><main><img src="/outage.html" alt="Fixture"></main></body></html>')
+        if self.path == '/paired.html':
+            body = (b'<!doctype html><html lang="en"><title>Paired</title>'
+                    b'<style>nav{display:flex}nav a{width:20px;height:20px}</style>'
+                    b'<main><h1>Paired</h1><nav><a href="#x">One</a><a href="#y">Two</a></nav>'
+                    b'<button id="mislabel" aria-label="Manage your account">Close my account</button></main>')
         if self.path == '/account.html':
             account = b'<img src="/picture.png">' if 'qa_session=fixture' in self.headers.get('Cookie', '') \
                 else b'<p>Sign in to continue</p>'
@@ -153,9 +158,29 @@ if _HAS_AXE:
     assert _both['axe']['http_status'] == 200, _both['axe']
     assert _both['axe']['url_final'] == _both['toolkit']['url_final'] == URL, _both
     assert compara.problems([_both], expected=1, min_signals=0) == []
+    _paired = compara.compara_paired(URL.rsplit('/', 1)[0] + '/paired.html')
+    assert _paired['comparison']['mode'] == 'paired', _paired
+    assert 'target-size' in {row[0] for row in _paired['axe']['violaciones']}, _paired
+    assert any(code == '2.5.3' for code, _ in _paired['node_samples']['shared']), _paired
+    assert compara.problems([_paired], expected=1, min_signals=0, paired=True) == []
+    assert compara.problems([_both], expected=1, min_signals=0, paired=True)
     print('2. compara: toolkit y axe devuelven resultados de verdad sobre la misma página ✓')
 else:
     print('2. compara con axe real: SKIP (sin axe.min.js local ni en caché)')
+
+def _changing_axe(page, axe_js, wcag_only=False):
+    if wcag_only:
+        page.evaluate('document.body.dataset.changed = "true"')
+    return {'violations': [], 'incomplete': [], 'version': 'fixture', 'inapplicable_count': 1}
+
+with patch.object(compara.browser, 'load_axe', return_value=''), \
+        patch.object(compara.browser, 'axe_run', side_effect=_changing_axe):
+    try:
+        compara.compara_paired(URL)
+    except RuntimeError as err:
+        assert 'page state changed' in str(err), err
+    else:
+        raise AssertionError('paired comparison accepted two different DOM states')
 
 # ── 2b. la carga de axe tiene que ser LA MISMA página y una respuesta sana ────
 # Antes: con 200 para los dos pases del toolkit y un 404 en la carga de axe,
@@ -459,7 +484,8 @@ else:
 _v, _c = pr_flow.browser.AXE_VENDORED, pr_flow.browser.AXE_CACHED
 pr_flow.browser.AXE_VENDORED = pr_flow.browser.AXE_CACHED = os.path.join(_D, 'no-axe.min.js')
 try:
-    rc, r = _run(F['mv_b'], F['mv_a'], '--axe')
+    with patch.dict(os.environ, {'A11Y_AXE_JS': ''}):
+        rc, r = _run(F['mv_b'], F['mv_a'], '--axe')
 finally:
     pr_flow.browser.AXE_VENDORED, pr_flow.browser.AXE_CACHED = _v, _c
 assert rc == 0 and 'axe-core not found' in r['tools']['axe']['skipped'], r['tools']

@@ -107,7 +107,7 @@ decodificar imágenes al medir el contraste por píxeles.
 ```sh
 python -m pip install a11y-toolkit playwright pillow
 python -m playwright install chromium
-a11ytoolkit dom https://example.com > renderizado.json   # nombres calculados y revisión de texto recortado
+a11ytoolkit dom https://example.com > renderizado.json   # etiquetas visibles frente al nombre accesible, cobertura de marcos y evidencia de foco
 a11ytoolkit audit --url https://example.com/horario      # incluye revisión de cabeceras multinivel
 ```
 

@@ -101,7 +101,7 @@ pixel-based contrast checks.
 ```sh
 python -m pip install a11y-toolkit playwright pillow
 python -m playwright install chromium
-a11ytoolkit dom https://example.com > rendered.json  # computed names and text truncation review
+a11ytoolkit dom https://example.com > rendered.json  # visible labels vs accessible names, frame coverage, and focus evidence
 a11ytoolkit audit --url https://example.com/schedule  # includes multilevel header review
 ```
 

@@ -32,7 +32,19 @@ and a declared scope.
 ```bash
 python3 bench/compara.py --check results.json --expect 4
 python3 bench/compara.py --check results.json https://example.com https://www.gov.uk https://es.wikipedia.org/wiki/Wikipedia:Portada https://www.jquin.net
+python3 bench/compara.py --paired https://www.gov.uk/browse/driving > paired.json
+python3 bench/compara.py --paired --check paired.json --expect 1
 ```
+
+In paired mode each URL loads once. The static audit reads the main
+response. The rendered audit and both axe profiles share the DOM, frame
+snapshots, viewport and focus state. A changed state aborts the row.
+The explicit WCAG 2.2 A/AA profile includes rules such as 2.5.8 that may
+be disabled in the default axe configuration. The paired gate refuses
+partial rendered coverage and requires evidence of both profiles.
+Node overlaps are samples of uniquely resolved selectors from the main
+document. A finding without a comparable selector remains in the normal
+report. Set `A11Y_AXE_JS` to an existing axe script to use a local copy.
 
 CI uses the second form with the same page list for capture and
 validation. Each declared URL must appear once and resolve to a distinct

@@ -273,6 +273,13 @@ These limits are deliberate and documented rather than hidden:
   image). A 60 percent cover or a transparent layer is not a failure; a
   tall fixed header without proven occlusion stays `focus_obscured_review`
   (low).
+- **Browser-behaviour checks.** Two signals measure what the BROWSER does,
+  not only what the page declares: `scroll_region_unfocusable` (a region
+  focusable and scrollable with Tab/arrows depends on native focus and
+  scroll behaviour; fixtures need tabindex on the scroller) and the
+  aria-hidden exposure check (focus must STAY on the candidate). A browser
+  update can move both; the paired bench declares the DOM state it
+  measured.
 - **Automation is a filter.** A pass is not a conformance claim. The report
   says what the machine measured and what it did not.
 
@@ -327,7 +334,7 @@ because the local harness does not reproduce the corpus URL layout, so those
 cases are counted as untested, never as engine failures.
 
 
-## 8. Second pass, 8 December 2026: the five ACT false positives
+## 7. Second pass, 8 December 2026: the five ACT false positives
 
 An external review reproduced seven controlled cases on the clean v5.51.0
 tree and found five conforming ACT cases still flagged by the rendered
@@ -367,7 +374,56 @@ external probes (partial and transparent covers, tabindex=-1 targets,
 same-destination targets, image-name resolution order, placeholder field,
 focus sentinel).
 
-## 7. Publication
+## 8. Repeating the precision review after 5.52.0
+
+- The static label-in-name check previously stopped after 30 candidates.
+  The current static pass keeps the total independent of the examples,
+  and the rendered pass compares visible labels with effective author names.
+  The seven footer links previously omitted in the RTVE comparison were
+  reproduced in the rendered pass. The check covers author-supplied names,
+  and still has the limits of the computed-name implementation.
+- Frame counts include the instances found by each scanned frame, even when
+  the parent already has the same finding. Reports expose `frame_coverage`
+  with found, scanned, skipped, unavailable and budget counts. Candidate
+  truncation inside a frame propagates to the report. The main collector
+  examines at most four frame documents. Frame scans do not run every
+  top-level keyboard or screenshot probe.
+- A named scroll region can take native focus even when its DOM `tabIndex`
+  is negative. The collector tests native focus when there is no authored
+  tabindex and counts failures independently of the 20 stored examples.
+  Tests use real Tab and Arrow keys to verify this behavior in Chromium.
+- The focus occlusion failure requires a solid cover across the visible
+  focused box with confirmed stacking at multiple points. The stack probe
+  includes layers that ignore the pointer. Transparent gradients alone
+  leave the result unconfirmed. Complex painting and combinations of layers
+  can require visual verification.
+- Size checks enumerate the widget roles they accept and compare the
+  surrounding text and control on the line axis. The description-list check
+  allows multiple terms to share descriptions and checks wrapped groups
+  independently. The data-equivalent review requires a chart indicator.
+
+On the same six ACT rules and 96 approved cases, the toolkit retained 45 of
+45 expected failures with zero false positives in the 51 conforming cases.
+The pinned WPT AccName corpus at `7291071` yielded 411 matches out of the
+490 expectations confirmed by Chromium, up from 389. All 389 previous
+matches held. Of the remaining 79, 48 still differ and 31 have no diagnostic
+name. Two previously wrong nonempty names are now empty and fall in that
+last category because the diagnostic only returns nonempty names. This is
+a sample of the name-from-content changes, not full AccName conformance.
+
+The repository's broader ACT gate still found zero false positives in
+596 evaluated rule–case pairs. It recorded 14 cases below expected
+detection, up from 12 on 5.52.0. The two changed cases are the pinned
+rule `0ssw9k` failing examples. Both received Tab focus in Chromium 147,
+and their content moved 40 px with the corresponding Arrow key. The
+corpus expectations remain intact. Those two results are browser-dependent.
+
+The paired benchmark described in [bench/README.md](../bench/README.md)
+records both axe profiles and resolves available node samples on one DOM
+snapshot. A match at criterion level alone does not establish a match at
+element level.
+
+## 9. Publication
 
 A change that moves a score or a count is a public behavior change. This
 work ships with:

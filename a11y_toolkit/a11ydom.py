@@ -375,6 +375,14 @@ _JS_NAMEOF = r'''
   // the same text is read from the tree — when the user opens the disclosure
   // that IS the name — while a really empty element keeps giving ''.
   const hiddenKid = '[aria-hidden="true" i]';
+  const generatedText = (el, pseudo) => {
+    const style = getComputedStyle(el, pseudo);
+    if (style.display === 'none' || style.visibility !== 'visible') return '';
+    // Solo texto literal que CSSOM ya resolvió. Contadores, imágenes y
+    // cadenas CSS escapadas necesitan su propia resolución.
+    const literal = /^"([^"\\]*)"$/.exec(style.content.trim());
+    return literal ? literal[1].trim() : '';
+  };
   const embeddedControl = 'input, select, textarea, [role~="textbox" i], '
     + '[role~="searchbox" i], [role~="combobox" i], [role~="listbox" i], '
     + '[role~="slider" i], [role~="spinbutton" i], [role~="scrollbar" i]';
@@ -418,9 +426,11 @@ _JS_NAMEOF = r'''
       if (label) return label;
     }
     const source = el.shadowRoot || el;
-    if (source === el && !el.querySelector(hiddenKid + ', ' + embeddedControl)) {
+    const before = generatedText(el, '::before'), after = generatedText(el, '::after');
+    const withGenerated = text => [before, text, after].filter(Boolean).join(' ');
+    if (source === el && !el.querySelector(hiddenKid + ', img, ' + embeddedControl)) {
       const painted = (el.innerText || '').trim();
-      if (painted) return painted;
+      if (painted) return withGenerated(painted);
     }
     const parts = [];
     const hidden = node => {
@@ -474,7 +484,7 @@ _JS_NAMEOF = r'''
       for (let i = children.length - 1; i >= 0; i--) queue.push(children[i]);
     }
     if (referenced && !parts.join('').trim() && el.tagName === 'IMG') return el.alt || '';
-    return parts.join('').replace(/\s+/g, ' ').trim();
+    return withGenerated(parts.join('').replace(/\s+/g, ' ').trim());
   };
   const nameOf = (el, noPlaceholder) => {
     let n = '';
@@ -529,15 +539,7 @@ _JS_NAMEOF = r'''
     //    paso, un botón etiquetado SOLO con ::before salía «sin nombre» y
     //    «objetivo pequeño» — falso positivo medido (6-dic). Solo texto
     //    resuelto entre comillas: counters y url() no se inventan.
-    if (!n) {
-      for (const pseudo of ['::before', '::after']) {
-        const c = (getComputedStyle(el, pseudo).content || '').trim();
-        if (c.length > 1 && c.startsWith('"') && c.endsWith('"')) {
-          const t = c.slice(1, -1).trim();
-          if (t) { n = t; break; }
-        }
-      }
-    }
+    if (!n) n = [generatedText(el, '::before'), generatedText(el, '::after')].filter(Boolean).join(' ');
     if (!n && el.tagName === 'IMG') n = el.getAttribute('alt') || '';
     // 5. title — the LAST resort in the accname order
     if (!n) n = (el.getAttribute('title') || '').trim();
@@ -654,8 +656,8 @@ _JS_SEQ_HELPERS = r'''
   const SEQ_SEL = 'a[href],area[href],button,input,select,textarea,iframe,frame,summary,audio[controls],video[controls],[tabindex],[contenteditable]';
   // ¿está en el orden de foco secuencial? Por la regla del estándar (tabindex
   // ≥ 0, no disabled, no inert, no bloqueado por un diálogo modal, renderizado)
-  // y no por el foco real: Chromium ≥ 130 hace enfocable con teclado cualquier
-  // contenedor desplazable y eso NO lo mete en el orden de tab
+  // El foco nativo de regiones desplazables se comprueba por separado,
+  // porque algunos navegadores las incluyen aunque tabIndex siga siendo -1.
   const inSeqFocus = (el, modal) => {
     if (el.tabIndex < 0 || !el.matches) return false;
     if (el.tagName === 'INPUT' && el.type === 'hidden') return false;
@@ -713,6 +715,11 @@ _JS_SEQ_HELPERS = r'''
 
 _JS = r'''(maxEj) => {
   const INTER = 'a[href], button, input, select, textarea, summary, [role="button"], [role="link"], [tabindex]';
+  const POINTER_TARGETS = 'a[href], button, input:not([type="hidden"]), select, textarea, summary, area[href], '
+    + '[role~="button" i], [role~="link" i], [role~="checkbox" i], [role~="radio" i], '
+    + '[role~="switch" i], [role~="menuitem" i], [role~="menuitemcheckbox" i], '
+    + '[role~="menuitemradio" i], [role~="tab" i], [role~="option" i], [role~="treeitem" i], '
+    + '[role~="slider" i], [role~="spinbutton" i], [role~="combobox" i]';
   const out = { contrast: {}, contrastEnhanced: [], contrastReview: 0, contrastZones: [], targets: [], unnamed: [], named: [], fields: [],
                 placeholderContrast: [],
                 imgs: [], canvasNoName: [], chartsNoEquiv: [], iframes: [], headings: [], tabindex: [], ariaHidden: [],
@@ -733,6 +740,7 @@ _JS = r'''(maxEj) => {
                 contrastTotal: 0, contrastEnhancedTotal: 0,
                 placeholderTotal: 0, targetsTotal: 0, unnamedTotal: 0,
                 fieldsTotal: 0, imgsTotal: 0, colorOnlyTotal: 0,
+                labelInName: [], labelInNameTotal: 0, scrollUnfocusableTotal: 0,
                 ariaHiddenTotal: 0, iframesTotal: 0, canvasNoNameTotal: 0,
                 chartsNoEquivTotal: 0, tabindexTotal: 0,
                 dlBad: [], dlBadTotal: 0,
@@ -740,11 +748,12 @@ _JS = r'''(maxEj) => {
                 // truncated, reason}. deepQ la rellena.
                 coverage: [], coverageTruncated: false };
   /*__SEQHELPERS__*/
-  const fixed_els = [...document.querySelectorAll('*')].filter(el => {
+  const fixedCandidates = [...document.querySelectorAll('*')].filter(el => {
     const s = getComputedStyle(el);
     return (s.position === 'fixed' || s.position === 'sticky') && s.display !== 'none'
            && el.getBoundingClientRect().height > 8;
-  }).slice(0, 12);
+  });
+  const fixed_els = fixedCandidates.slice(0, 12);
 
   // ---- raíces: document + shadow roots ABIERTOS (tope 20, profundidad 6) ----
   const roots = [document];
@@ -761,6 +770,9 @@ _JS = r'''(maxEj) => {
   // puede distinguir "no hay más" de "nos cortamos". Un selector se registra
   // una sola vez: varias pasadas comparten la peor cobertura observada.
   const coverage = new Map();
+  coverage.set('focus occluders', {selector: 'focus occluders', found: fixedCandidates.length,
+    examined: fixed_els.length, budget: 12, truncated: fixedCandidates.length > fixed_els.length,
+    reason: fixedCandidates.length > fixed_els.length ? 'count' : ''});
   const deepQ = (sel, shadowSelector = sel) => {
     const acc = [];
     const lists = roots.map(r => r.querySelectorAll(r === document ? sel : shadowSelector));
@@ -1191,30 +1203,17 @@ _JS = r'''(maxEj) => {
   }
 
   // ---- target size 2.5.8 (todas las raíces) ----
-  // Aplicabilidad WCAG, no "todo lo que case con INTER": el objetivo debe
-  // estar en el orden de foco secuencial (tabindex >= 0, no disabled, no
-  // inert, no bloqueado por modal, no dentro de un details cerrado) y no
-  // puede ser un enlace inline dentro de una frase. La excepción inline se
-  // decide por el TEXTO que rodea al objetivo, no por la etiqueta del
-  // ancestro: un enlace inline en un <td> vacío NO está exento.
+  // El puntero y el teclado tienen conjuntos distintos de objetivos. La
+  // excepción inline requiere texto no interactivo en la misma línea.
   const targetModal = openModal();
-  // 2.5.8 aplica a TODO objetivo operable con puntero, no solo al orden de
-  // tabulación: un enlace/botón/rol de widget con tabindex="-1" funciona con
-  // ratón y es objetivo (revisión externa: dos 20×20 con tabindex=-1 que
-  // ambos motores se saltaban). Un div no interactivo con tabindex=-1 no lo
-  // es.
-  const pointerTarget = el => el.matches(
-    'a[href], button, input:not([type="hidden"]), select, textarea, summary, area, '
-    + '[role="button"], [role="link"], [role="checkbox"], [role="radio"], '
-    + '[role="switch"], [role="menuitem"], [role="menuitemcheckbox"], '
-    + '[role="menuitemradio"], [role="tab"], [role="option"], [role="treeitem"], '
-    + '[role="slider"], [role="spinbutton"], [role="combobox"]');
-  const targetTabbable = el => {
+  const pointerTarget = el => {
     if (el.type === 'hidden') return false;
-    if (el.tabIndex < 0 && !pointerTarget(el)) return false;
+    if (el.tabIndex < 0 && !el.matches(POINTER_TARGETS)) return false;
     try { if (el.matches(':disabled')) return false; } catch (e) { /* selector */ }
     if (inInert(el) || (targetModal && !targetModal.contains(el))) return false;
-    return !hiddenInDetails(el) && vis(el);
+    const style = getComputedStyle(el);
+    return !hiddenInDetails(el) && style.display !== 'none' && style.visibility === 'visible'
+      && parseFloat(style.opacity || '1') > 0.05 && style.pointerEvents !== 'none';
   };
   const inlineTextBlock = el => {
     if (!getComputedStyle(el).display.includes('inline')) return false;
@@ -1225,6 +1224,9 @@ _JS = r'''(maxEj) => {
       block = block.parentElement;
     }
     if (!block) return false;
+    const vertical = getComputedStyle(block).writingMode !== 'horizontal-tb';
+    const rects = [...el.getClientRects()];
+    const range = document.createRange();
     let seen = 0;
     const walker = document.createTreeWalker(block, NodeFilter.SHOW_TEXT);
     let n;
@@ -1233,7 +1235,7 @@ _JS = r'''(maxEj) => {
       if (!(n.nodeValue || '').trim()) continue;
       const p = n.parentElement;
       if (!p || el.contains(p)) continue;
-      if (p.closest(INTER)) continue;   // texto dentro de OTRO widget no exime
+      if (p.closest(POINTER_TARGETS + ', [tabindex]')) continue;   // texto de otro widget
       // Solo texto de la MISMA línea de flujo: si el nodo vive en un bloque
       // descendiente (un <p>, <h1>, <li>) no es texto que rodee al enlace.
       let q = p, inlineChain = true;
@@ -1245,7 +1247,11 @@ _JS = r'''(maxEj) => {
         q = q.parentElement;
       }
       if (!inlineChain) continue;
-      if (visText(p)) return true;
+      if (!visText(p)) continue;
+      range.selectNodeContents(n);
+      if ([...range.getClientRects()].some(text => rects.some(rect => vertical
+        ? Math.min(text.right, rect.right) > Math.max(text.left, rect.left)
+        : Math.min(text.bottom, rect.bottom) > Math.max(text.top, rect.top)))) return true;
     }
     return false;
   };
@@ -1253,9 +1259,9 @@ _JS = r'''(maxEj) => {
   // el O(n²) que con 600 candidatos era tolerable y con 8000 sería una
   // auditoría de minutos.
   const targetRows = [];
-  for (const el of deepQ(INTER)) {
-    out.elements++;
-    if (!targetTabbable(el)) continue;
+  for (const el of deepQ(POINTER_TARGETS + ', ' + INTER)) {
+    if (el.matches(INTER)) out.elements++;
+    if (!pointerTarget(el)) continue;
     const r = el.getBoundingClientRect();
     if (r.width <= 2 || r.height <= 2) continue;   // skip link / caja fantasma
     if (inlineTextBlock(el)) continue;             // excepción inline de 2.5.8
@@ -1330,6 +1336,40 @@ _JS = r'''(maxEj) => {
   // ---- nombres accesibles renderizados ----
   /*__NAMEOF__*/
   const nameTarget = /*__NAME_TARGET__*/;
+  // 2.5.3 compara la etiqueta pintada, incluidos los textos visibles con
+  // aria-hidden, con el nombre efectivo tras resolver aria-labelledby.
+  const labelWords = text => text.replace(/\([^)]*\)/g, ' ').toLowerCase()
+    .replace(/[^\p{L}\p{N}\p{M}\s]/gu, '').trim().split(/\s+/).filter(Boolean);
+  const visibleLabel = el => {
+    if (el.tagName === 'INPUT' && ['button', 'submit', 'reset'].includes(el.type)) return el.value;
+    const parts = [];
+    for (const root of el.labels?.length ? el.labels : [el]) {
+      const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+      for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+        const p = node.parentElement;
+        if (!p || p.closest('script, style, template') || !visibleBox(p)) continue;
+        const s = getComputedStyle(p);
+        const r = p.getBoundingClientRect();
+        if ((s.clip !== 'auto' || s.clipPath !== 'none') && r.width <= 2 && r.height <= 2) continue;
+        if (parseFloat(s.textIndent || '0') < -100 && /hidden|clip/.test(s.overflowX)) continue;
+        parts.push(node.nodeValue);
+      }
+    }
+    return parts.join(' ');
+  };
+  for (const el of deepQ(POINTER_TARGETS)) {
+    if (!(el.getAttribute('aria-label')?.trim() || el.getAttribute('aria-labelledby')?.trim())
+        || !vis(el) || hiddenInDetails(el)) continue;
+    const visible = visibleLabel(el).trim();
+    const words = labelWords(visible);
+    if (!words.length || (words.length === 1 && /^\p{L}{1,2}$/u.test(words[0]))) continue;
+    const name = nameOf(el);
+    const nameWords = labelWords(name);
+    if (!nameWords.length || (' ' + nameWords.join(' ') + ' ').includes(' ' + words.join(' ') + ' ')) continue;
+    out.labelInNameTotal++;
+    if (out.labelInName.length < 20)
+      out.labelInName.push({example: nameTarget(el), visible: visible.slice(0, 80), name: name.slice(0, 120)});
+  }
   const namedSeen = new Set();
   const recordName = (el, name) => {
     namedSeen.add(el);
@@ -1609,7 +1649,11 @@ _JS = r'''(maxEj) => {
     if (el.closest('[aria-hidden="true"]')) continue;
     const _r = (el.getAttribute('role') || '').toLowerCase();
     if (el.tagName.toLowerCase() === 'svg' && _r !== 'img') continue;
-    if (!_chartName(el)) continue;   // sin nombre: ya lo acusan las señales de nombre
+    const name = _chartName(el);
+    if (!name) continue;   // sin nombre: ya lo acusan las señales de nombre
+    const markers = [name, el.id, el.getAttribute('class') || ''].join(' ');
+    if (!/(?:^|[^\p{L}])(?:chart|graphs?|plot|histogram|diagram|gráfic[oa]|diagrama|histograma)s?(?:$|[^\p{L}])/iu.test(markers)
+        && !el.closest('[data-chart]')) continue;
     let _equiv = [...(el.getAttribute('aria-details') || '').split(/\s+/),
                   ...(el.getAttribute('aria-describedby') || '').split(/\s+/)]
                  .filter(Boolean).some(id => document.getElementById(id));
@@ -1657,17 +1701,19 @@ _JS = r'''(maxEj) => {
       const role = (el.getAttribute('role') || '').trim().toLowerCase();
       if (role && role !== 'list' && role !== 'presentation'
           && role !== 'none') return true;
-      return hiddenStatic(el) || notRendered(el);
+      const style = getComputedStyle(el);
+      return hiddenStatic(el) || style.display === 'none' || style.visibility !== 'visible';
     };
-    const _walkDl = (parent, state) => {
+    const _walkDl = (parent, allowWrappers) => {
+      const state = {dt: false, dd: false, lastDt: null};
       for (const kid of parent.children) {
         if (_dlSkipped(kid)) continue;
         const tag = kid.tagName.toLowerCase();
         if (tag === 'script' || tag === 'template') continue;
-        if (tag === 'div') { _walkDl(kid, state); continue; }
+        if (tag === 'div' && allowWrappers) { _walkDl(kid, false); continue; }
         if (tag === 'dt') {
-          if (state.dt && !state.dd) _dlBad(state.lastDt);
-          state.dt = true; state.dd = false; state.lastDt = kid;
+          if (!state.dt || state.dd) state.lastDt = kid;
+          state.dt = true; state.dd = false;
         } else if (tag === 'dd') {
           if (!state.dt) _dlBad(kid);
           else state.dd = true;
@@ -1675,12 +1721,11 @@ _JS = r'''(maxEj) => {
           _dlBad(kid);
         }
       }
+      if (state.dt && !state.dd) _dlBad(state.lastDt);
     };
     for (const dl of deepQ('dl')) {
       if (_dlSkipped(dl)) continue;
-      const state = { dt: false, dd: false, lastDt: null };
-      _walkDl(dl, state);
-      if (state.dt && !state.dd) _dlBad(state.lastDt);
+      _walkDl(dl, true);
     }
     for (const item of deepQ('dt,dd')) {
       if (!item.parentElement || !item.parentElement.closest('dl')) _dlBad(item);
@@ -1829,49 +1874,53 @@ _JS = r'''(maxEj) => {
     try { el.setAttribute('data-a11yfp', String(i)); } catch (e) { return; }
     out.focusProbe.push({ i, kind, example: path(el) });
   };
-  // 2.4.11 con evidencia, no con geometría de cabecera: el foco está tapado
-  // cuando un fixed/sticky pintado ENCIMA cubre al menos la mitad del
-  // rectángulo visible del objetivo. La comprobación de elementFromPoint
-  // evita acusar a una cabecera que está detrás del control.
+  // 2.4.11: una capa rectangular de fondo opaco debe cubrir toda la caja
+  // visible y quedar encima de ella. Una imagen CSS no acredita opacidad.
+  const opaqueCover = layer => {
+    const paint = getComputedStyle(layer);
+    if (!/^rgba?\(/.test(paint.backgroundColor) || alphaOf(paint.backgroundColor) !== 1
+        || paint.backgroundClip !== 'border-box'
+        || [paint.borderTopLeftRadius, paint.borderTopRightRadius,
+            paint.borderBottomLeftRadius, paint.borderBottomRightRadius].some(r => parseFloat(r))) return false;
+    for (const n of chain(layer)) {
+      const s = getComputedStyle(n);
+      if (s.opacity !== '1' || s.visibility !== 'visible' || s.filter !== 'none'
+          || s.clipPath !== 'none' || (s.maskImage && s.maskImage !== 'none')
+          || s.mixBlendMode !== 'normal') return false;
+    }
+    return true;
+  };
+  const coverPaintsAbove = (layer, points) => {
+    // elementFromPoint excluye pointer-events:none aunque la capa pinte.
+    // Activarlo solo durante el sondeo conserva el orden de apilamiento.
+    const pointerless = getComputedStyle(layer).pointerEvents === 'none';
+    const style = layer.getAttribute('style');
+    try {
+      if (pointerless) layer.style.setProperty('pointer-events', 'auto', 'important');
+      return points.every(([x, y]) => {
+        const top = document.elementFromPoint(x, y);
+        return top && (top === layer || layer.contains(top));
+      });
+    } finally {
+      if (pointerless) {
+        if (style === null) layer.removeAttribute('style');
+        else layer.setAttribute('style', style);
+      }
+    }
+  };
   const obscuredBy = el => {
     const r = el.getBoundingClientRect();
     const vw = window.innerWidth || 0, vh = window.innerHeight || 0;
     const L = Math.max(r.left, 0), T = Math.max(r.top, 0);
     const R = Math.min(r.right, vw), B = Math.min(r.bottom, vh);
     if (R - L < 1 || B - T < 1) return null;
-    const area = (R - L) * (B - T);
     for (const f of fixed_els) {
       if (f === el || f.contains(el) || el.contains(f)) continue;
       const fr = f.getBoundingClientRect();
-      const il = Math.max(L, fr.left), it = Math.max(T, fr.top);
-      const ir = Math.min(R, fr.right), ib = Math.min(B, fr.bottom);
-      if (ir - il < 1 || ib - it < 1) continue;
-      const overlap = ((ir - il) * (ib - it)) / area;
-      // 2.4.11 exige ocultación TOTAL (WCAG Understanding: "entirely
-      // hidden"): un 60 % cubierto deja el resto a la vista y no es fallo
-      if (overlap < 0.98) continue;
-      const top = document.elementFromPoint((il + ir) / 2, (it + ib) / 2);
-      if (top && (top === f || f.contains(top))) {
-        // y la capa debe PINTAR de verdad: una capa transparente no oculta
-        // nada. Se recorre la cadena golpe→capa mirando opacidad compuesta
-        // y alfa del fondo (o imagen de fondo); si nada pinta opaco, no hay
-        // ocultación
-        let n = top, paints = false;
-        while (n) {
-          const s = getComputedStyle(n);
-          if (parseFloat(s.opacity || '1') < 0.95) break;   // compone: se ve a través
-          const bm = (s.backgroundColor || '').match(/^rgba?\(([^)]+)\)$/);
-          const ba = bm ? (bm[1].split(',').length === 4
-                            ? parseFloat(bm[1].split(',')[3]) : 1) : 0;
-          if (ba >= 0.95 || (s.backgroundImage && s.backgroundImage !== 'none')) {
-            paints = true;
-            break;
-          }
-          if (n === f) break;
-          n = n.parentElement;
-        }
-        if (paints) return { cover: path(f), overlap: Math.round(overlap * 100) };
-      }
+      if (fr.left > L || fr.right < R || fr.top > T || fr.bottom < B || !opaqueCover(f)) continue;
+      const points = [[L + 0.25, T + 0.25], [R - 0.25, T + 0.25], [L + 0.25, B - 0.25],
+                      [R - 0.25, B - 0.25], [(L + R) / 2, (T + B) / 2]];
+      if (coverPaintsAbove(f, points)) return {cover: path(f), overlap: 100};
     }
     return null;
   };
@@ -1941,11 +1990,22 @@ _JS = r'''(maxEj) => {
       }
       return false;
     };
-    let seen = 0;
-    for (const root of roots) {
-      for (const el of root.querySelectorAll('*')) {
-        if (++seen > 8000) break;
-        if (out.scrollUnfocusable.length >= 20) break;
+    const nativeScrollFocus = el => {
+      if (el.hasAttribute('tabindex') || typeof el.focus !== 'function') return false;
+      const before = activeEl();
+      try {
+        el.focus({preventScroll: true});
+        return activeEl() === el;
+      } catch (e) {
+        return false;
+      } finally {
+        if (activeEl() !== before) {
+          if (before && before !== document.body) before.focus({preventScroll: true});
+          else activeEl()?.blur();
+        }
+      }
+    };
+    for (const el of deepQ('*')) {
         if (NESTED.has(el.tagName) || el.tagName === 'HTML' || el.tagName === 'BODY') continue;
         if (hiddenContent(el) || inInert(el) || (modal && !modal.contains(el))) continue;
         const s = getComputedStyle(el);
@@ -1962,9 +2022,11 @@ _JS = r'''(maxEj) => {
         if (!ink) continue;
         // descendientes en el flat tree: el DOM ligero y el shadow root abierto del propio elemento
         if (inSeqFocus(el, modal) || seqDescendant(el, 0)
-            || (el.shadowRoot && seqDescendant(el.shadowRoot, 1))) continue;
-        out.scrollUnfocusable.push(where(el) + ' (' + Math.max(dx, dy) + 'px)');
-      }
+            || (el.shadowRoot && seqDescendant(el.shadowRoot, 1))
+            || nativeScrollFocus(el)) continue;
+        out.scrollUnfocusableTotal++;
+        if (out.scrollUnfocusable.length < 20)
+          out.scrollUnfocusable.push(where(el) + ' (' + Math.max(dx, dy) + 'px)');
     }
   }
 
@@ -2177,7 +2239,8 @@ def audit_dom(data, url='(rendered)', lang='en', color_scheme='light'):
              det=', '.join(data['iframeTabExcluded'][:2]))
     if data.get('scrollUnfocusable'):
         _add(findings, lang, 'medium', '2.1.1', 'scroll_region_unfocusable',
-             examples=data['scrollUnfocusable'], n=len(data['scrollUnfocusable']),
+             examples=data['scrollUnfocusable'],
+             n=data.get('scrollUnfocusableTotal') or len(data['scrollUnfocusable']),
              det=', '.join(data['scrollUnfocusable'][:3]))
     # caret oculto (2.4.7): quien teclea no ve el indicador de escritura
     if data.get('caretHidden'):
@@ -2231,6 +2294,13 @@ def audit_dom(data, url='(rendered)', lang='en', color_scheme='light'):
                  examples=_labels, n=len(_labels), det=', '.join(_labels[:3]))
 
     # 4. Resto de señales (renderizadas)
+    if data.get('labelInName'):
+        labels = data['labelInName']
+        examples = [f"«{item['visible']}» ≠ «{item['name']}»" for item in labels]
+        _add(findings, lang, 'medium', '2.5.3', 'label_in_name',
+             examples=examples, n=data.get('labelInNameTotal') or len(labels),
+             example=examples[0])
+        findings[-1]['paths'] = [item['example'] for item in labels[:5]]
     if data.get('unnamed'):
         _add(findings, lang, 'high', '4.1.2', 'ctrl_name',
                 examples=data['unnamed'],
@@ -2349,6 +2419,7 @@ def audit_dom(data, url='(rendered)', lang='en', color_scheme='light'):
         # candidatos había y si el presupuesto cortó alguno. Sin esto, un tope
         # de candidatos podía ocultar hallazgos en silencio.
         'coverage': data.get('coverage') or [],
+        **({'frame_coverage': data['frame_coverage']} if 'frame_coverage' in data else {}),
         **({'coverage_truncated': True} if data.get('coverageTruncated') else {}),
         # nivel AAA (1.4.6): informa, no penaliza — siempre una lista
         'aaa': aaa,
@@ -3346,25 +3417,33 @@ def _probe_focus_pixels(nav, page, data):
         data[key] = kept
 
 
-# claves de lista que se fusionan de iframes same-origin (con prefijo)
+# Muestras acotadas por documento. Los totales se agregan por separado.
 _IFRAME_LISTS = ('contrast', 'contrastEnhanced', 'targets', 'unnamed', 'fields', 'imgs', 'iframes',
                   'headings', 'tabindex', 'ariaHidden', 'scrollUnfocusable',
                   'caretHidden', 'tableStripped', 'baseSelectUnnamed',
                   'caretContrast', 'unnamedDialogs', 'cssContentNoAlt', 'letterSplit',
-                  'lineClampTrunc')
+                  'lineClampTrunc', 'labelInName', 'dlBad', 'colorOnly',
+                  'placeholderContrast', 'canvasNoName', 'chartsNoEquiv')
 _IFRAME_COUNTERS = ('blank', 'videos', 'videoSubs', 'tables', 'tableTh',
-                    'elements', 'contrastReview', 'lineClampCount')
+                    'elements', 'contrastReview', 'lineClampCount',
+                    'contrastTotal', 'contrastEnhancedTotal', 'placeholderTotal',
+                    'targetsTotal', 'unnamedTotal', 'fieldsTotal', 'imgsTotal', 'iframesTotal',
+                    'tabindexTotal', 'ariaHiddenTotal', 'scrollUnfocusableTotal',
+                    'labelInNameTotal', 'dlBadTotal', 'colorOnlyTotal',
+                    'canvasNoNameTotal', 'chartsNoEquivTotal')
+_FRAME_LIMIT = 4
 
 
 def _merge_iframes(data):
-    """Integra los escaneos de iframes same-origin en el informe principal."""
+    """Merge frame samples, instance counts and coverage independently."""
     subframes = data.pop('iframes_data', [])
     data['nested_iframes'] = len(subframes)
     for i, sub in enumerate(subframes, 1):
+        frame_index = sub.get('frameIndex', i)
         pref = 'iframe: '
         if sub.get('named'):
             named = data.setdefault('named', [])
-            named.extend(dict(item, target=f'iframe {i}: {item["target"]}')
+            named.extend(dict(item, target=f'iframe {frame_index}: {item["target"]}')
                          for item in sub['named'][:max(0, 200 - len(named))])
         for k in _IFRAME_LISTS:
             for item in (sub.get(k) or [])[:12]:
@@ -3377,6 +3456,14 @@ def _merge_iframes(data):
                     data[k].append(item)
         for k in _IFRAME_COUNTERS:
             data[k] = data.get(k, 0) + (sub.get(k) or 0)
+        if sub.get('coverage'):
+            data.setdefault('coverage', []).extend(
+                dict(row, frame=frame_index) for row in sub['coverage'])
+        if sub.get('coverageTruncated'):
+            data['coverageTruncated'] = True
+    coverage = data.get('frame_coverage')
+    if coverage and (coverage['skipped'] or coverage['unavailable']):
+        data['coverageTruncated'] = True
 
 
 _JS_OVERFLOW = r'''() => {
@@ -4041,10 +4128,15 @@ def audit_reduced_motion(url, timeout=45, lang='en', auth_state=None, browser='a
 def audit_dom_url(url, timeout=45, lang='en', auth_state=None, browser='auto', color_scheme='light'):
     """Carga la URL en Chromium y devuelve el informe renderizado.
 
-    Escanea también los iframes same-origin (hasta 4) y contrasta los estados
+    Escanea hasta cuatro marcos legibles y contrasta los estados
     :hover reales de los primeros controles marcados. auth_state: ruta a un
     storage_state de Playwright (cookies/localStorage exportados con la sesión
     iniciada) para auditar detrás de login."""
+    return _audit_dom_url(url, timeout, lang, auth_state, browser, color_scheme)
+
+
+def _audit_dom_url(url, timeout=45, lang='en', auth_state=None, browser='auto',
+                   color_scheme='light', before_scan=None):
     nav = _get_browser(preferred=browser)
     browser_kind = nav.kind if isinstance(nav, _NoPoolBrowser) else _POOL['type']
     page, close_page = _pooled_page(nav, auth_state)
@@ -4067,6 +4159,8 @@ def audit_dom_url(url, timeout=45, lang='en', auth_state=None, browser='auto', c
             # `load` timed out on a hanging subresource but the document is
             # parsed and rendered: audit it and leave the record below
             slow_load = page.evaluate('document.readyState')
+        if before_scan is not None:
+            before_scan(page, _resp)
         data = page.evaluate(_JS, MAX_EXAMPLES)
         # 1.4.12: inject the WCAG spacing overrides, count clipped texts
         data['spacingClipped'] = page.evaluate(_JS_SPACING)
@@ -4090,14 +4184,23 @@ def audit_dom_url(url, timeout=45, lang='en', auth_state=None, browser='auto', c
             except Exception:  # noqa: BLE001
                 continue
         data['contrastMeasured'] = measured
-        # iframes same-origin: mismo colector por frame
+        # Se registra también lo que queda fuera del presupuesto o no se lee.
         subframes = []
-        for fr in page.frames[1:5]:
+        frames = page.frames[1:]
+        unavailable = 0
+        for i, fr in enumerate(frames[:_FRAME_LIMIT], 1):
             try:
-                subframes.append(fr.evaluate(_JS, MAX_EXAMPLES))
+                child = fr.evaluate(_JS, MAX_EXAMPLES)
+                child['frameIndex'] = i
+                subframes.append(child)
             except Exception:  # noqa: BLE001
-                continue  # cross-origin o no escaneable
+                unavailable += 1
         data['iframes_data'] = subframes
+        data['frame_coverage'] = {
+            'found': len(frames), 'scanned': len(subframes),
+            'skipped': max(0, len(frames) - _FRAME_LIMIT), 'unavailable': unavailable,
+            'budget': _FRAME_LIMIT,
+        }
         # akn7bn: iframes fuera del orden de tab con controles visibles dentro
         try:
             _iframes_excluded_from_tab(page, data)
