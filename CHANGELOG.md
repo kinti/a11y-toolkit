@@ -1,6 +1,6 @@
 # Changelog
 
-## main — pendiente
+## 5.55.0 — 2026-12-08
 
 - Accessible-name computation (2.4.6/4.1.2/1.1.1 evidence) measured per element
   against the original WPT AccName corpus: the engine's own name resolver is
