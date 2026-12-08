@@ -1,6 +1,6 @@
 # Changelog
 
-## main — pendiente
+## 5.53.0 — 2026-12-08
 
 - Check label in name (2.5.3) on the rendered controls with author-supplied
   names, and count static candidates across the full HTML input instead of
