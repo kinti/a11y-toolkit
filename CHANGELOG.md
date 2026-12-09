@@ -1,6 +1,6 @@
 # Changelog
 
-## main — pendiente
+## 5.56.0 — 2026-12-09
 
 - Refresh the pinned ACT report with the original fixture assets. The
   keyboard test for scroll regions (`0ssw9k`) uses WebKit, where the failing
