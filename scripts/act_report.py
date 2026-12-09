@@ -418,6 +418,8 @@ def main():
                     'verifican mueven los casos de las reglas semiautomáticas a '
                     'earl:passed/earl:failed (mode earl:semiAuto, observación en result.info); '
                     'el informe se escribe con sufijo -semiauto')
+    ap.add_argument('--scroll-browser', choices=('chromium', 'firefox', 'webkit'),
+                    help='Use this browser for ACT 0ssw9k and Chromium for the other rendered rules')
     ap.add_argument('--out-dir', help='directorio de salida (por defecto docs/)')
     a = ap.parse_args()
 
@@ -473,6 +475,7 @@ def main():
     resultados = defaultdict(list)     # regla → [{expected, outcomes, approved}]
     requisitos = {}                    # regla → (criterios principales, secundarios)
     nombres = {}                       # regla → título oficial
+    browsers = defaultdict(set)
     _dom_disponible = True
     servidor = None
     try:
@@ -501,13 +504,22 @@ def main():
                     raise ValueError('rendered case requires a local clone and Playwright')
                 # motor renderizado con el caso servido en 127.0.0.1
                 from a11y_toolkit.a11ydom import audit_dom_url
-                rep = audit_dom_url(servidor.url(c['relativePath']), timeout=25, lang='en')
+                required = None
+                if a.scroll_browser:
+                    required = a.scroll_browser if c['ruleId'] == '0ssw9k' else 'chromium'
+                rep = audit_dom_url(servidor.url(c['relativePath']), timeout=25, lang='en',
+                                    browser=required or 'auto')
             else:
                 rep = audit_html(html.decode('utf-8', 'replace'),
                                  url=c['url'], lang='en')
             _pages, failure = completed_report_pages(rep)
             if failure:
                 raise ValueError(failure['error'])
+            if c['ruleId'] in REGLAS_RENDERIZADAS:
+                actual = rep['browser']
+                if required and actual != required:
+                    raise ValueError(f'{c["ruleId"]} requires {required}; audit used {actual}')
+                browsers[c['ruleId']].add(actual)
             disparadas = {f.get('signal') for f in rep['findings']}
             disparadas.update(f.get('signal') for f in rep.get('aaa', []))
         except Exception as e:  # noqa: BLE001
@@ -617,6 +629,12 @@ def main():
               'completa (ningún falso positivo ni negativo, todo probado y los criterios '
               'declarados), parcial, incoherente o sin probar. El estado de la regla '
               '(aprobada, propuesta, retirada) es el del clon.', '']
+    if browsers:
+        groups = defaultdict(list)
+        for rid, engines in sorted(browsers.items()):
+            groups[', '.join(sorted(engines))].append(rid)
+        lineas += ['Navegadores usados: ' + '; '.join(
+            f'{engine} ({", ".join(rules)})' for engine, rules in sorted(groups.items())) + '.', '']
     semis = sorted(rid for rid in nivel if rid in REGLAS_SEMIAUTO)
     if semis:
         lineas += [f'Reglas semiautomáticas ({", ".join(semis)}): exigen juzgar el '

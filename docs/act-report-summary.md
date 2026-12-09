@@ -6,6 +6,8 @@ Fuente: clon local de w3c/wcag-act-rules (regenerable con `git clone --depth 1` 
 
 Nivel por regla con el algoritmo del W3C (act-tools, `getConsistency`): completa (ningún falso positivo ni negativo, todo probado y los criterios declarados), parcial, incoherente o sin probar. El estado de la regla (aprobada, propuesta, retirada) es el del clon.
 
+Navegadores usados: chromium (09o5cg, 59br37, afw4f7, akn7bn, oj04fd); webkit (0ssw9k).
+
 Reglas semiautomáticas (0va7u6, c4a8a4, qt1vmo): exigen juzgar el contenido. El motor pregunta (questions del informe estático) y una persona o un agente responde con evidencia (a11y_oracle, registro sellado a11y-oracle/1). Sin respuestas sus casos salen earl:cantTell si preguntó y earl:inapplicable si no había nada que preguntar; nunca earl:passed por sí solas. El W3C no ha dicho si acepta respuestas de un agente con visión.
 
 - ✓ `09o5cg` (aprobada): completa; declara WCAG2:contrast-enhanced · earl:failed→earl:failed: 13; earl:inapplicable→earl:passed: 11; earl:passed→earl:passed: 11
@@ -49,15 +51,15 @@ Reglas semiautomáticas (0va7u6, c4a8a4, qt1vmo): exigen juzgar el contenido. El
 - ✓ `e086e5` (aprobada): completa; declara WCAG2:name-role-value · earl:failed→earl:failed: 9; earl:inapplicable→earl:passed: 3; earl:passed→earl:inapplicable: 2; earl:passed→earl:passed: 8
 - ✓ `ffd0e9` (propuesta): completa; declara ningún criterio · earl:failed→earl:failed: 8; earl:inapplicable→earl:inapplicable: 1; earl:inapplicable→earl:passed: 1; earl:passed→earl:inapplicable: 1; earl:passed→earl:passed: 4
 - ✓ `m6b1q3` (aprobada): completa; declara WCAG2:name-role-value · earl:failed→earl:failed: 2; earl:inapplicable→earl:passed: 2; earl:passed→earl:passed: 4
-- ○ `oj04fd` (aprobada): sin probar; declara WCAG2:focus-visible · earl:failed→earl:passed: 1; earl:inapplicable→earl:inapplicable: 3; earl:passed→earl:passed: 5
+- ✓ `oj04fd` (aprobada): completa; declara WCAG2:focus-visible · earl:failed→earl:failed: 1; earl:inapplicable→earl:inapplicable: 3; earl:passed→earl:passed: 5
 - ◐ `qt1vmo` (aprobada; semiautomática: el motor pregunta, alguien responde): parcial; declara WCAG2:non-text-content · earl:failed→earl:cantTell: 3; earl:inapplicable→earl:inapplicable: 10; earl:passed→earl:cantTell: 3
 
-**Reglas aprobadas del W3C: 33 completas, 3 parciales, 0 incoherentes, de 37**
+**Reglas aprobadas del W3C: 34 completas, 3 parciales, 0 incoherentes, de 37**
 **Reglas propuestas: 6 completas, 0 parciales, 0 incoherentes, de 42**
-**Fallos esperados detectados: 212/224** (hay fallos perdidos)
-**Coincidencia exacta de outcome: 496/694 (71%)**. De las 198 discrepancias, 174 son cambios entre passed e inapplicable y 24 tienen otros resultados.
+**Fallos esperados detectados: 213/224** (hay fallos perdidos)
+**Coincidencia exacta de outcome: 497/694 (72%)**. De las 197 discrepancias, 174 son cambios entre passed e inapplicable y 23 tienen otros resultados.
 **Casos de reglas semiautomáticas: 0 con respuesta verificada del oráculo (earl:semiAuto), 23 preguntados sin respuesta (earl:cantTell), 15 sin pregunta (earl:inapplicable)**
-Generado el 2026-12-06 contra w3c/wcag-act-rules 1255390.
+Generado el 2026-12-09 contra w3c/wcag-act-rules 1255390.
 
 Datos aportados por el proveedor; el W3C no los verifica
 ni respalda (alcance del listado oficial).

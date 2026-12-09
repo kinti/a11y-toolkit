@@ -22,7 +22,9 @@ import json
 import re
 import sys
 
-from .a11yaudit import CRIT, T, compute_score
+from .a11yaudit import (CRIT, T, _ARIA_GLOBAL, _GRAPHICS_ROLES, _IMPLICIT_ROLE,
+                        _IMPLICIT_ROLE_FIXED, _INPUT_ROLE, _INPUT_TEXTUAL, _ROLES_ARIA,
+                        compute_score)
 from .contrast import parse_color, decode_png, sample_rgb, hexs, luminance, ratio
 
 # textos de las funciones renderizadas que NO viven en locales (errores de
@@ -402,7 +404,7 @@ _JS_NAMEOF = r'''
   // aria-owns reubica: el elemento poseído deja de aportar al nombre del padre
   // ORIGINAL. Mapa id→propietario por raíz (un dueño aria-hidden no reubica)
   const __ownedCache = new WeakMap();
-  const ownedElsewhere = (c, owner) => {
+  const ownerOf = c => {
     const root = c.getRootNode();
     if (!__ownedCache.has(root)) {
       const map = new Map();
@@ -414,7 +416,10 @@ _JS_NAMEOF = r'''
       }
       __ownedCache.set(root, map);
     }
-    const holder = __ownedCache.get(root).get(c.id);
+    return __ownedCache.get(root).get(c.id);
+  };
+  const ownedElsewhere = (c, owner) => {
+    const holder = ownerOf(c);
     return !!holder && holder !== owner && !owner.contains(holder);
   };
   // oculto para TODOS (hidden propio o heredado, display:none, visibility):
@@ -566,9 +571,8 @@ _JS_NAMEOF = r'''
     if (referenced && !parts.join('').trim() && el.tagName === 'IMG') return el.alt || '';
     return withGenerated(parts.join('').replace(/\s+/g, ' ').trim());
   };
-  const nameOf = (el, noPlaceholder, seen = new Set()) => {
+  const authorNameOf = (el, seen) => {
     let n = '';
-    let imgAltCloses = false;
     // 1. aria-labelledby: a whitespace-SEPARATED id list — resolve each id
     //    within the root (shadow roots carry getElementById too), join the
     //    name texts in ORDER, skip missing ids (accname step 2B). Una
@@ -597,7 +601,11 @@ _JS_NAMEOF = r'''
       n = parts.filter(p => p && p.trim()).join(' ').trim();
     }
     // 2. aria-label
-    if (!n) n = (el.getAttribute('aria-label') || '').trim();
+    return n || (el.getAttribute('aria-label') || '').trim();
+  };
+  const nameOf = (el, noPlaceholder, seen = new Set()) => {
+    let n = authorNameOf(el, seen);
+    let imgAltCloses = false;
     // 3. implicit <label>
     if (!n && el.labels) n = [...el.labels].map(label => textOf(label, el, true, seen)).filter(Boolean).join(' ');
     // 4. content: input value/image alt, element text, descendant img alt
@@ -832,6 +840,105 @@ _JS_SEQ_HELPERS = r'''
   };
 '''
 
+# Rendered role mapping for the evidence diagnostic. The static ACT checks
+# apply their own rule-specific applicability and do not use this sample.
+_JS_ROLEOF = r'''
+  const htmlRoles = __HTML_ROLES__;
+  const inputRoles = __INPUT_ROLES__;
+  const textInputs = new Set(__TEXT_INPUTS__);
+  const explicitRoles = new Set(__EXPLICIT_ROLES__);
+  const globalAria = new Set(__GLOBAL_ARIA__);
+  const sectioning = 'article, aside, nav, section';
+  const explicitRole = el => (el.getAttribute('role') || '').toLowerCase()
+    .split(/[\t\n\f\r ]+/).find(role => explicitRoles.has(role));
+  const landmarkName = el => authorNameOf(el, new Set()) || (el.getAttribute('title') || '').trim();
+  const focusableForRole = el => !el.matches(':disabled')
+    && (/^[\t\n\f\r ]*[+-]?\d/.test(el.getAttribute('tabindex') || '')
+        || el.matches('a[href], area[href], button, select, textarea, iframe, input:not([type="hidden" i]), '
+                      + 'audio[controls], video[controls], [contenteditable=""], [contenteditable="true" i]')
+        || isSummary(el));
+  const isSummary = el => el.localName === 'summary' && el.parentElement?.localName === 'details'
+    && el.parentElement.querySelector(':scope > summary') === el;
+  const hasListParent = el => {
+    for (let parent = ownerOf(el) || el.parentElement; parent; parent = parent.parentElement) {
+      const authored = explicitRole(parent);
+      if (!authored && parent.localName === 'li') return false;
+      const role = authored || implicitRole(parent);
+      if (role !== 'generic') return role === 'list';
+    }
+    return false;
+  };
+  const implicitRole = el => {
+    const tag = el.localName;
+    if (el.namespaceURI !== 'http://www.w3.org/1999/xhtml') return '';
+    switch (tag) {
+    case 'a':
+    case 'area': return el.hasAttribute('href') ? 'link' : 'generic';
+    case 'aside': return el.parentElement?.closest(sectioning) && !landmarkName(el) ? 'generic' : 'complementary';
+    case 'header':
+    case 'footer': return el.parentElement?.closest(sectioning + ', main')
+      ? 'section' + tag : tag === 'header' ? 'banner' : 'contentinfo';
+    case 'form':
+    case 'section': return landmarkName(el) ? (tag === 'form' ? 'form' : 'region') : 'generic';
+    case 'img': {
+      const alt = el.getAttribute('alt');
+      if (authorNameOf(el, new Set()) || alt?.trim()) return 'image';
+      if ((alt !== null && !focusableForRole(el))
+          || (!el.getAttribute('src')?.trim() && !el.getAttribute('srcset')?.trim()
+              && !(alt === null && el.getAttribute('title')?.trim()))) return 'generic';
+      return 'image';
+    }
+    case 'input':
+      if (el.type === 'checkbox' && el.hasAttribute('switch')) return 'switch';
+      if (textInputs.has(el.type)) return el.list ? 'combobox'
+        : el.type === 'search' ? 'searchbox' : 'textbox';
+      return inputRoles[el.type] || '';
+    case 'li': return hasListParent(el) ? 'listitem' : 'generic';
+    case 'select': return el.multiple || el.size > 1 ? 'listbox' : 'combobox';
+    case 'summary': return isSummary(el) ? 'html-summary' : 'generic';
+    case 'td': return ['grid', 'treegrid'].includes(explicitRole(el.closest('table') || el)) ? 'gridcell' : 'cell';
+    case 'th': {
+      const scope = (el.getAttribute('scope') || '').toLowerCase();
+      if (scope === 'row' || scope === 'rowgroup') return 'rowheader';
+      if (scope === 'col' || scope === 'colgroup') return 'columnheader';
+      return el.parentElement?.querySelector(':scope > td') ? 'rowheader' : 'columnheader';
+    }
+    default: return Object.hasOwn(htmlRoles, tag) ? htmlRoles[tag] : 'generic';
+    }
+  };
+  const computedRoleOf = el => {
+    if (!el.isConnected || el.matches('input[type="hidden" i]')) return '';
+    const role = explicitRole(el);
+    const presentational = role === 'none' || role === 'presentation';
+    if (role === 'region' || role === 'form') return landmarkName(el) ? role : 'generic';
+    if (role === 'img') return 'image';
+    if (role && !presentational && role !== 'generic') return role;
+    const native = implicitRole(el);
+    if (native === 'generic' && el.matches('[autofocus], [draggable]:not([draggable="false" i]), [popover]'))
+      return 'group';
+    if (presentational && !focusableForRole(el) && ![...globalAria].some(name => el.hasAttribute(name)))
+      return 'none';
+    return role === 'generic' ? role : native;
+  };
+'''
+for _placeholder, _values in {
+    '__HTML_ROLES__': dict(_IMPLICIT_ROLE, **_IMPLICIT_ROLE_FIXED, address='group',
+                           blockquote='blockquote', caption='caption', cite='html-cite', code='code',
+                           dd='definition', dfn='term', dir='list',
+                           dt='term', em='emphasis', hgroup='group', ins='insertion',
+                           mark='mark', menu='list', p='paragraph', s='deletion',
+                           strong='strong', sub='subscript', sup='superscript', tbody='rowgroup',
+                           tfoot='rowgroup', thead='rowgroup', time='time', tr='row',
+                           **{'del': 'deletion'}),
+    '__INPUT_ROLES__': _INPUT_ROLE,
+    '__TEXT_INPUTS__': sorted(_INPUT_TEXTUAL),
+    '__EXPLICIT_ROLES__': sorted((_ROLES_ARIA | _GRAPHICS_ROLES)
+                                 - {'input', 'section', 'sectionhead', 'select', 'searchfield'}),
+    '__GLOBAL_ARIA__': sorted(_ARIA_GLOBAL),
+}.items():
+    _JS_ROLEOF = _JS_ROLEOF.replace(_placeholder, json.dumps(_values))
+
+
 _JS = r'''(maxEj) => {
   const INTER = 'a[href], button, input, select, textarea, summary, [role="button"], [role="link"], [tabindex]';
   const POINTER_TARGETS = 'a[href], button, input:not([type="hidden"]), select, textarea, summary, area[href], '
@@ -839,7 +946,7 @@ _JS = r'''(maxEj) => {
     + '[role~="switch" i], [role~="menuitem" i], [role~="menuitemcheckbox" i], '
     + '[role~="menuitemradio" i], [role~="tab" i], [role~="option" i], [role~="treeitem" i], '
     + '[role~="slider" i], [role~="spinbutton" i], [role~="combobox" i]';
-  const out = { contrast: {}, contrastEnhanced: [], contrastReview: 0, contrastZones: [], targets: [], unnamed: [], named: [], fields: [],
+  const out = { contrast: {}, contrastEnhanced: [], contrastReview: 0, contrastZones: [], targets: [], unnamed: [], named: [], roles: [], fields: [],
                 placeholderContrast: [],
                 imgs: [], canvasNoName: [], chartsNoEquiv: [], iframes: [], headings: [], tabindex: [], ariaHidden: [],
                 blank: 0, videos: 0, videoSubs: 0, tables: 0, tableTh: 0,
@@ -1464,6 +1571,7 @@ _JS = r'''(maxEj) => {
 
   // ---- nombres accesibles renderizados ----
   /*__NAMEOF__*/
+  /*__ROLEOF__*/
   const nameTarget = /*__NAME_TARGET__*/;
   // 2.5.3 compara la etiqueta pintada, incluidos los textos visibles con
   // aria-hidden, con el nombre efectivo tras resolver aria-labelledby.
@@ -1543,8 +1651,13 @@ _JS = r'''(maxEj) => {
   }
   // El resto de nombres visibles es diagnóstico, sin generar hallazgos.
   for (const el of deepQ('body, body *', '*')) {
-    if (out.named.length >= 200) break;
-    if (namedSeen.has(el) || hiddenStatic(el) || paintedHidden(el)) continue;
+    if (out.named.length >= 200 && out.roles.length >= 200) break;
+    if (hiddenStatic(el) || paintedHidden(el)) continue;
+    if (out.roles.length < 200 && !hiddenInDetails(el)) {
+      const role = computedRoleOf(el);
+      if (role && role !== 'generic' && role !== 'none') out.roles.push({target: nameTarget(el), role});
+    }
+    if (out.named.length >= 200 || namedSeen.has(el)) continue;
     const rv = roleOf(el);
     if (rv === 'presentation' || rv === 'none') continue;
     recordName(el, nameOf(el));
@@ -2190,6 +2303,7 @@ _JS = r'''(maxEj) => {
   return out;
 }'''  # /*__NAMEOF__*/ is spliced in below — keep nameOf in _JS_NAMEOF only
 _JS = _JS.replace('/*__NAMEOF__*/', _JS_NAMEOF.strip('\n'))
+_JS = _JS.replace('/*__ROLEOF__*/', _JS_ROLEOF.strip('\n'))
 _JS = _JS.replace('/*__NAME_TARGET__*/', _JS_NAME_TARGET)
 _JS = _JS.replace('/*__MAX_CANDIDATES__*/', str(MAX_CANDIDATES))
 _JS = _JS.replace('/*__CANDIDATE_TIME_MS__*/', str(CANDIDATE_TIME_MS))
@@ -2559,6 +2673,7 @@ def audit_dom(data, url='(rendered)', lang='en', color_scheme='light'):
         'url': url,
         'mode': 'rendered',
         'computed_names': data.get('named') or [],
+        'computed_roles': data.get('roles') or [],
         'color_scheme': color_scheme,
         'nested_iframes': data.get('nested_iframes', 0),
         'shadow_roots': data.get('shadow_roots', 0),
@@ -3630,10 +3745,11 @@ def _merge_iframes(data):
     for i, sub in enumerate(subframes, 1):
         frame_index = sub.get('frameIndex', i)
         pref = 'iframe: '
-        if sub.get('named'):
-            named = data.setdefault('named', [])
-            named.extend(dict(item, target=f'iframe {frame_index}: {item["target"]}')
-                         for item in sub['named'][:max(0, 200 - len(named))])
+        for field in ('named', 'roles'):
+            if sub.get(field):
+                sample = data.setdefault(field, [])
+                sample.extend(dict(item, target=f'iframe {frame_index}: {item["target"]}')
+                              for item in sub[field][:max(0, 200 - len(sample))])
         for k in _IFRAME_LISTS:
             for item in (sub.get(k) or [])[:12]:
                 if isinstance(item, dict):

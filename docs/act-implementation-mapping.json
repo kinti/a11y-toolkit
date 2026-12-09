@@ -1,6 +1,6 @@
 {
  "name": "a11y-toolkit",
- "version": "5.42.0",
+ "version": "5.55.0",
  "report": "docs/act-implementation-report.json",
  "actRuleMapping": [
   {
@@ -456,7 +456,7 @@
    "failedAccessibilityRequirements": [
     "WCAG2:focus-visible"
    ],
-   "consistency": "untested"
+   "consistency": "complete"
   },
   {
    "ruleId": "qt1vmo",

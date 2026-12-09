@@ -29,7 +29,7 @@ Prefer auditing in the browser? The free Lince extension works in Chrome and Fir
 [![Socket score](https://socket.dev/api/badge/pypi/package/a11y-toolkit)](https://socket.dev/pypi/package/a11y-toolkit/overview)
 [![OpenSSF Scorecard](https://api.securityscorecards.dev/projects/github.com/kinti/a11y-toolkit/badge)](https://scorecard.dev/viewer/?uri=github.com/kinti/a11y-toolkit)
 [![OpenSSF Best Practices](https://www.bestpractices.dev/projects/16107/badge)](https://www.bestpractices.dev/en/projects/16107)
-[![ACT report for v5.42.0](https://img.shields.io/badge/ACT%20v5.42.0-33%20of%2037%20approved%20rules%20complete-brightgreen)](https://github.com/kinti/a11y-toolkit/blob/main/docs/act-report-summary.md)
+[![ACT assisted: 37 of 37 approved rules complete](https://img.shields.io/badge/ACT%20assisted-37%2F37%20approved%20rules%20complete-brightgreen)](https://github.com/kinti/a11y-toolkit/blob/main/docs/act-oracle-review.md)
 [![Releases](https://img.shields.io/badge/releases-OIDC%20provenance%20signed-blue)](.github/workflows/publish.yml)
 [![Dependencies](https://img.shields.io/badge/core%20dependencies-zero-blue)](pyproject.toml)
 [![Python Versions](https://img.shields.io/pypi/pyversions/a11y-toolkit)](https://pypi.org/project/a11y-toolkit/)
@@ -325,10 +325,11 @@ shows those distinctions criterion by criterion. [Manual review checklist](skill
 
 | Evidence | What it measures |
 | --- | --- |
-| [ACT implementation report](docs/act-report-summary.md) | The archived v5.42.0 run completed 33 of 37 approved rules and 6 of 42 proposed rules, using the W3C consistency algorithm. Across 694 official cases it detected 212 of 224 expected failures and flagged no conforming case. For three content-dependent rules, the engine asks one question per element and `a11y_oracle` records the answer and evidence. The report uses the w3c/wcag-act-rules 1255390 pin from 2026-12-06. See the [newer scroll-region comparison](docs/PRECISION.md#9-scroll-region-focus-across-browsers) for browser-specific outcomes. |
+| [Automatic ACT implementation report](docs/act-report-summary.md) | 34 of 37 approved rules and 6 of 42 proposed rules complete by the W3C consistency algorithm, with 213 of 224 expected failures detected across 694 fixtures at `1255390`. Scroll-region keyboard access uses WebKit. The other rendered rules use Chromium. |
 | [Precision against axe-core](docs/PRECISION.md) | A behavioral comparison with axe-core 4.14.1 on three public pages: why the rendered pass missed elements, the fixes (candidate coverage, real totals, description lists, target size geometry, focus occlusion), before and after numbers, and documented limits. |
-| [Assisted ACT review](docs/act-oracle-review.md) | An agent with vision reviewed the 23 pending cases. All 23 outcomes matched the references after the observations were sealed. The assisted run detected 224 of 224 expected failures and matched 520 of 694 outcomes exactly. The review was not blind: in the 11 images-of-text cases the page title names the expected outcome. |
-| [Precision gate](.github/workflows/precision.yml) | The official W3C ACT cases run on every change to main and weekly: flagging a conforming case fails the job (zero false positives today), and so does losing a confirmed detection — 177 detected pairs are case-locked in `tests/act_failures_locked.json` (regenerate on purpose with `scripts/act_lock_update.py`). The job also fails when the W3C corpus moves from the commit pinned in the report. |
+| [Assisted ACT review](docs/act-oracle-review.md) | 37 of 37 approved rules complete with 23 verified oracle records. The assisted run detected 224 of 224 expected failures and matched 520 of 694 outcomes exactly. The page title exposed the expected outcome in the 11 images-of-text cases. |
+| [WPT role mapping](docs/PRECISION.md#11-computed-roles-from-html-aam-and-core-aam) | The toolkit matched 219 of 219 HTML-AAM role subtests in WebKit, 212 in Chromium, and all 8 Core-AAM role subtests in both. The rendered audit includes a `computed_roles` sample. |
+| [Precision gate](.github/workflows/precision.yml) | The official W3C ACT cases run on every change to main and weekly. The gate rejects false positives and enforces 176 confirmed detections from `tests/act_failures_locked.json`. Browser regressions exercise the focus rule separately. The job also detects changes to the pinned W3C corpus. |
 | [Frozen corpus](corpus/README.md) | The toolkit detected all 18 injected faults and flagged none of the three controls. These cases come from the toolkit's own mutation bank. Other engines can submit results to the same scorer. |
 | [Live axe-core benchmark](bench/README.md) | Four public pages compared across static, rendered and axe passes. Differences identify cases for manual review. Raw results and the validation procedure are public. |
 
@@ -343,6 +344,8 @@ comes out as a question; `a11y_oracle` records the answer with its evidence.
 
 ```sh
 a11ytoolkit audit --url https://example.com > audit.json
+python3 scripts/act_report.py --repo /path/to/wcag-act-rules --scroll-browser webkit \
+  --answers docs/act-oracle-review-records.json --out-dir /tmp/act-assisted
 ```
 
 Pass the static report to the MCP tool `a11y_oracle` with `answers` containing
@@ -354,6 +357,17 @@ CSS backgrounds. Visual inspection remains the reviewer's job.
 source hash and questions. Unanswered or omitted image questions keep a
 case at `cantTell` unless a reviewed image already fails. Failed captures
 are `untested` and the generator exits 1. [MCP reference](docs/tools.md#a11y_oracle)
+
+### Check role mappings against Web Platform Tests
+
+```sh
+a11ytoolkit dom https://example.com > rendered.json
+python3 scripts/wpt_aam.py --repo /path/to/wpt --toolkit-browser webkit --output /tmp/wpt-aam.json
+```
+
+The audit's `computed_roles` field samples up to 200 elements with specific
+roles. The test runner uses a local WPT checkout and Playwright's Chromium
+and WebKit. [Pinned fixtures and results](docs/PRECISION.md#11-computed-roles-from-html-aam-and-core-aam)
 
 For browser-based transcripts, the browser's accessibility tree is the
 source. Use a real screen reader for spoken-output verification. [Screen-reader cross-check](docs/sr-crosscheck.md)

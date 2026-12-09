@@ -46,7 +46,9 @@ jobs:
           git clone --filter=blob:none --sparse https://github.com/w3c/wcag-act-rules act-pin
           cd act-pin
           git checkout --detach "$PIN"
-          git sparse-checkout set --skip-checks _data content/rules content-assets/wcag-act-rules/testcases content-assets/wcag-act-rules/testcases.json
+          git sparse-checkout set --skip-checks _data content/rules \
+            content-assets/wcag-act-rules/testcases content-assets/wcag-act-rules/testcases.json \
+            content-assets/wcag-act-rules/test-assets
       - name: Browser for the rendered rules (the case lock guards them too)
         run: |
           pip install playwright

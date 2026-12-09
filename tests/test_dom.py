@@ -21,18 +21,19 @@ sys.path.insert(0, ROOT)
 from a11y_toolkit.a11ydom import _JS_NAMEOF, _JS as _JS_FULL  # noqa: E402
 assert _JS_FULL.count('const nameOf') == 1 and '/*__NAMEOF__*/' not in _JS_FULL, \
     'el splice del nameOf dejó restos o copias'
-_name_of = _JS_NAMEOF.split('const nameOf =', 1)[1]
-_o_lb = _name_of.index("getAttribute('aria-labelledby')")
-_o_al = _name_of.index("getAttribute('aria-label')")
+_author_name, _name_of = _JS_NAMEOF.split('const authorNameOf =', 1)[1].split('const nameOf =', 1)
+_o_lb = _author_name.index("getAttribute('aria-labelledby')")
+_o_al = _author_name.index("return n || (el.getAttribute('aria-label')")
+_o_author = _name_of.index('authorNameOf(el, seen)')
 _o_il = _name_of.index('el.labels')
 _o_ct = _name_of.index('el.value')
 _o_ti = _name_of.index("getAttribute('title')")
-assert _o_lb < _o_al < _o_il < _o_ct < _o_ti, 'precedencia accname rota en nameOf'
+assert _o_lb < _o_al and _o_author < _o_il < _o_ct < _o_ti, 'precedencia accname rota en nameOf'
 # multi-id: split por espacios + join en orden (antes se pasaba el string
 # ENTERO como un solo id a getElementById)
 # zona = pasos 1-2 (labelledby completo, incluidas las refs que son control,
 # hasta el <label> implícito): split por espacios + join en orden
-_lb_zone = _name_of[_o_lb:_o_il]
+_lb_zone = _author_name[_o_lb:_o_al]
 assert '.split(/\\s+/)' in _lb_zone and ".join(' ')" in _lb_zone, \
     'aria-labelledby no separa la lista de ids ni une en orden'
 print('NAMEOF STRING OK ✓ (labelledby multi-id > aria-label > label > contenido > title)')

@@ -30,7 +30,7 @@ accesibilidad.
 [![Socket score](https://socket.dev/api/badge/pypi/package/a11y-toolkit)](https://socket.dev/pypi/package/a11y-toolkit/overview)
 [![OpenSSF Scorecard](https://api.securityscorecards.dev/projects/github.com/kinti/a11y-toolkit/badge)](https://scorecard.dev/viewer/?uri=github.com/kinti/a11y-toolkit)
 [![OpenSSF Best Practices](https://www.bestpractices.dev/projects/16107/badge)](https://www.bestpractices.dev/en/projects/16107)
-[![Informe ACT de v5.42.0](https://img.shields.io/badge/ACT%20v5.42.0-33%20de%2037%20reglas%20aprobadas%20completas-brightgreen)](https://github.com/kinti/a11y-toolkit/blob/main/docs/act-report-summary.md)
+[![ACT asistido: 37 de 37 reglas aprobadas completas](https://img.shields.io/badge/ACT%20asistido-37%2F37%20reglas%20aprobadas%20completas-brightgreen)](https://github.com/kinti/a11y-toolkit/blob/main/docs/act-oracle-review.md)
 [![Releases](https://img.shields.io/badge/releases-OIDC%20provenance%20signed-blue)](.github/workflows/publish.yml)
 [![Dependencies](https://img.shields.io/badge/core%20dependencies-zero-blue)](pyproject.toml)
 [![Python Versions](https://img.shields.io/pypi/pyversions/a11y-toolkit)](https://pypi.org/project/a11y-toolkit/)
@@ -346,10 +346,11 @@ por criterio. [Lista de comprobación manual](skills/a11y-toolkit/references/wca
 
 | Evidencia | Qué mide |
 | --- | --- |
-| [Informe de implementación ACT](docs/act-report-summary.md) | La ejecución archivada de v5.42.0 completó 33 de 37 reglas aprobadas y 6 de 42 propuestas según el algoritmo de consistencia del W3C. En 694 casos oficiales detectó 212 de 224 fallos esperados y no marcó ningún caso conforme. Para tres reglas que dependen del contenido, el motor hace una pregunta por elemento y `a11y_oracle` registra la respuesta y su evidencia. El informe usa la revisión 1255390 de w3c/wcag-act-rules, fijada el 2026-12-06. La [comparación posterior de zonas desplazables](docs/PRECISION.md#9-scroll-region-focus-across-browsers) muestra los resultados por navegador. |
+| [Informe ACT automático](docs/act-report-summary.md) | 34 de 37 reglas aprobadas y 6 de 42 propuestas completas según el algoritmo de consistencia del W3C. Detectó 213 de 224 fallos esperados en 694 casos del commit `1255390`. El acceso por teclado a las zonas desplazables se prueba en WebKit y las demás reglas renderizadas en Chromium. |
 | [Precisión frente a axe-core](docs/PRECISION.md) | Comparación conductual con axe-core 4.14.1 en tres páginas públicas: por qué el pase renderizado omitía elementos, las correcciones (cobertura de candidatos, totales reales, listas de descripción, geometría de tamaño de objetivo, oclusión del foco), cifras antes y después y límites documentados. |
-| [Revisión ACT asistida](docs/act-oracle-review.md) | Un agente con visión revisó los 23 casos pendientes. Las 23 decisiones coincidieron con la referencia tras sellar las observaciones. La ejecución asistida detectó 224 de los 224 fallos esperados y coincidió exactamente en 520 de los 694 resultados. La revisión no fue a ciegas: en los 11 casos de texto en imagen, el título de la página nombra el resultado esperado. |
-| [Puerta de precisión](.github/workflows/precision.yml) | Los casos oficiales ACT del W3C corren en cada cambio a main y cada semana: acusar un caso conforme rompe el trabajo (cero falsos positivos hoy), y también perder una detección confirmada: 177 pares detectados están cerrados por caso en `tests/act_failures_locked.json` (se regenera a propósito con `scripts/act_lock_update.py`). El trabajo también falla cuando el corpus del W3C se mueve del commit fijado en el informe. |
+| [Revisión ACT asistida](docs/act-oracle-review.md) | 37 de 37 reglas aprobadas completas con 23 registros verificados del oráculo. La ejecución asistida detectó los 224 fallos esperados y coincidió exactamente en 520 de los 694 resultados. El título de la página revelaba el resultado esperado en los 11 casos de texto en imagen. |
+| [Mapeo de roles con WPT](docs/PRECISION.md#11-computed-roles-from-html-aam-and-core-aam) | El motor coincidió en 219 de 219 pruebas de rol HTML-AAM en WebKit, 212 en Chromium y las 8 pruebas Core-AAM en ambos. El informe renderizado incluye una muestra en `computed_roles`. |
+| [Puerta de precisión](.github/workflows/precision.yml) | Los casos oficiales ACT del W3C se ejecutan en cada cambio a main y cada semana. La puerta rechaza falsos positivos y protege 176 detecciones confirmadas de `tests/act_failures_locked.json`. Las pruebas de regresión en navegador cubren la regla de foco. El trabajo también detecta cambios en el corpus fijado del W3C. |
 | [Corpus congelado](corpus/README.md) | El toolkit detectó los 18 fallos introducidos y evaluó los tres controles sin alertas. Los casos proceden de su propio banco de mutaciones. Otros motores pueden enviar sus resultados al mismo evaluador. |
 | [Comparación con axe-core en páginas reales](bench/README.md) | Se comparan cuatro páginas públicas mediante una auditoría estática, una renderizada y una pasada de axe. Las diferencias señalan casos para revisión manual. Los resultados originales y el método de validación son públicos. |
 
@@ -365,6 +366,8 @@ hallazgos automáticos. Lo que exige juzgar el contenido sale como pregunta;
 
 ```sh
 a11ytoolkit audit --url https://example.com --lang es > audit.json
+python3 scripts/act_report.py --repo /ruta/a/wcag-act-rules --scroll-browser webkit \
+  --answers docs/act-oracle-review-records.json --out-dir /tmp/act-assisted
 ```
 
 Pasa el informe estático a la herramienta MCP `a11y_oracle` junto con
@@ -378,6 +381,17 @@ URL, el mismo hash del HTML y las mismas preguntas. Las preguntas de imagen
 sin respuesta u omitidas dejan el caso en `cantTell`, salvo que una imagen
 revisada ya incumpla la regla. Las capturas fallidas se registran como
 `untested` y el generador termina con código 1. [Referencia MCP](docs/tools.md#a11y_oracle)
+
+### Comprueba el mapeo de roles con Web Platform Tests
+
+```sh
+a11ytoolkit dom https://example.com --lang es > renderizado.json
+python3 scripts/wpt_aam.py --repo /ruta/a/wpt --toolkit-browser webkit --output /tmp/wpt-aam.json
+```
+
+El campo `computed_roles` del informe muestra hasta 200 elementos con roles
+específicos. El comparador usa un clon local de WPT y los navegadores
+Chromium y WebKit de Playwright. [Corpus fijado y resultados](docs/PRECISION.md#11-computed-roles-from-html-aam-and-core-aam)
 
 La transcripción se obtiene del árbol de accesibilidad del navegador.
 Comprueba la salida hablada con un lector de pantalla.

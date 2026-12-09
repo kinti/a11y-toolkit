@@ -4,12 +4,12 @@
  "website": "https://github.com/kinti/a11y-toolkit",
  "@graph": [
   {
-   "@id": "https://github.com/kinti/a11y-toolkit/releases/tag/v5.42.0",
+   "@id": "https://github.com/kinti/a11y-toolkit/releases/tag/v5.55.0",
    "@type": "Assertor",
    "name": "a11y-toolkit",
    "release": {
     "@type": "Version",
-    "revision": "5.42.0"
+    "revision": "5.55.0"
    }
   },
   {
@@ -8939,7 +8939,7 @@
      "mode": "earl:automatic",
      "result": {
       "@type": "TestResult",
-      "outcome": "earl:passed"
+      "outcome": "earl:failed"
      },
      "test": {
       "@type": "TestCase",

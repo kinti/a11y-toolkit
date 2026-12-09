@@ -23,20 +23,26 @@ The 12 cases of the other two rules carry content titles.
 | [qt1vmo · Image accessible name is descriptive](https://www.w3.org/WAI/standards-guidelines/act/rules/qt1vmo/) | 6 | 3 | 3 | 6 |
 | **Total** | **23** | **12** | **11** | **23** |
 
-The assisted run covered **694 test cases with zero capture errors**. It
-detected **224 of 224 expected failures** and matched **520 of 694 outcomes
-exactly**. The 174 remaining differences were between `passed` and
-`inapplicable`. The generator's consistency calculation reported 37
-complete approved rules for this assisted run. The separate automatic
-baseline reports 34 complete approved rules and 3 partial rules.
-These are project measurements on the pinned fixture set. The assisted
-results use visual observations by an agent. [Automatic baseline](act-report-summary.md)
+The 2026-12-09 run verified all 23 sealed records against the current rule
+questions and the HTML at commit `1255390731136befaf5935642af5e53d778739df`.
+It covered **694 cases with zero capture errors**, detected **224 of 224
+expected failures** and completed **37 of 37 approved rules** under the
+W3C consistency algorithm. It matched 520 outcomes exactly. The other
+174 differed between `passed` and `inapplicable`. These are project results
+on the pinned corpus. The reproduction command below writes the assisted
+EARL report and rule mapping to `/tmp/act-assisted`.
 
-Reproduce the assisted report from a checkout of the pinned corpus with
-Playwright and Chromium available.
+Chromium detected the missing visible-focus indicator (`oj04fd`) using
+the fixture's original CSS. WebKit detected the two scroll regions that
+rely on browser-provided focus (`0ssw9k`). The same browser profile without
+oracle answers completed 34 of 37 approved rules. [Automatic report](act-report-summary.md)
+· [Scroll-region browser comparison](PRECISION.md#9-scroll-region-focus-across-browsers)
+
+To reproduce the assisted report, check out the pinned corpus with its
+`test-assets` directory and install Playwright's Chromium and WebKit.
 
 ```sh
-python3 scripts/act_report.py --repo /path/to/wcag-act-rules \
+python3 scripts/act_report.py --repo /path/to/wcag-act-rules --scroll-browser webkit \
   --answers docs/act-oracle-review-records.json --out-dir /tmp/act-assisted
 ```
 

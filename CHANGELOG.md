@@ -1,5 +1,22 @@
 # Changelog
 
+## main — pendiente
+
+- Refresh the pinned ACT report with the original fixture assets. The
+  keyboard test for scroll regions (`0ssw9k`) uses WebKit, where the failing
+  examples lack native focus. Chromium verifies visible focus (`oj04fd`)
+  and the other rendered rules. Across 694 fixtures, the automatic run
+  completes 34 of 37 approved rules. With 23 verified oracle records for
+  `0va7u6`, `c4a8a4` and `qt1vmo`, the assisted run completes 37 of 37 and
+  detects all 224 expected failures. The README badge identifies the
+  assisted run on this corpus.
+- Rendered audits include a `computed_roles` diagnostic based on the original
+  WPT HTML-AAM and Core-AAM role fixtures. It covers native form controls,
+  contextual landmarks and lists, tables, decorative images, and fallback
+  from explicit roles. The WPT runner executes upstream role assertions and
+  reports toolkit and Chromium AX results by subtest. The diagnostic samples
+  up to 200 specific roles and leaves scoring to the audit findings.
+
 ## 5.55.0 — 2026-12-08
 
 - Accessible-name computation (2.4.6/4.1.2/1.1.1 evidence) measured per element

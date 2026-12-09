@@ -91,11 +91,20 @@ PyPI `a11y-toolkit` · GitHub releases · official MCP registry
    `A11Y_BROWSER_POOL=0` to give each call its own browser lifecycle.
 
 For the ACT report, run `python3 scripts/act_report.py --repo /path/to/wcag-act-rules`
-with Playwright and Chromium. Capture failures produce `earl:untested` and
-exit 1. The `--answers` import requires a verified record for the current
+with Playwright, Chromium and the pinned fixture assets. The documented
+profile adds `--scroll-browser webkit` to measure ACT `0ssw9k` in WebKit
+and requires Chromium for the other rendered rules. Capture failures produce
+`earl:untested` and exit 1. The `--answers` import requires a verified record for the current
 URL, pinned HTML hash and rule questions. A recorded failure takes
 precedence over an unanswered or omitted question, which otherwise keeps
 the case at `cantTell`.
+
+`a11ydom.py` computes roles from live DOM attributes, native HTML semantics
+and contextual naming. Its rendered report samples the results in
+`computed_roles` using the same target paths and frame budget as computed
+names. `scripts/wpt_aam.py` runs the computed-role fixtures of HTML-AAM
+and Core-AAM against that same resolver and Chromium's accessibility tree.
+The audit findings and scores come from their existing rule checks.
 
 ## Decision log (the why, ADR-lite)
 

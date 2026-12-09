@@ -482,7 +482,43 @@ and box-less rendered elements entering the name diagnostic. The comparison
 script is scripts/wpt_fase2b.py; the corpus is served from its root so
 shadow-DOM fixtures keep their dependencies.
 
-## 11. Publication
+## 11. Computed roles from HTML-AAM and Core-AAM
+
+The comparator runs the original WPT role fixtures at
+`7291071b80df569915186e71abdec8c93c51d5ac`, the same revision used for
+AccName. WPT's testharness executes its own assertions on the original pages,
+including acceptable variants and script-driven attribute changes. The
+toolkit pass calls the resolver used by `a11ytoolkit dom`. The Chromium CDP
+pass reads the target element's role from Chromium's accessibility tree.
+
+| Computed-role suite | Subtests | Toolkit in WebKit 26.4 | Toolkit in Chromium 147 | Chromium 147 CDP |
+| --- | ---: | ---: | ---: | ---: |
+| HTML-AAM | 219 | 219 | 212 | 171 |
+| Core-AAM | 8 | 8 | 8 | 7 |
+
+The seven Chromium-hosted toolkit failures come from the dynamic checkbox
+fixture. Chromium 147 lacks the `HTMLInputElement.switch` reflection used
+by that fixture. The static `switch` attribute maps correctly in the toolkit
+in both browsers. The comparison covers computed-role assertions, including
+tentative ones. [HTML-AAM fixtures](https://github.com/web-platform-tests/wpt/tree/7291071b80df569915186e71abdec8c93c51d5ac/html-aam)
+· [Core-AAM fixtures](https://github.com/web-platform-tests/wpt/tree/7291071b80df569915186e71abdec8c93c51d5ac/core-aam)
+
+With Chromium and WebKit installed through Playwright, run these commands
+from the toolkit checkout. The WPT checkout needs both AAM directories,
+`resources` and `wai-aria/scripts`.
+
+```sh
+python3 scripts/wpt_aam.py --repo /path/to/wpt --output /tmp/wpt-aam-chromium.json
+python3 scripts/wpt_aam.py --repo /path/to/wpt --toolkit-browser webkit --output /tmp/wpt-aam-webkit.json
+```
+
+Rendered reports expose `computed_roles` as a sample of up to 200 specific
+roles across the audited frames. The sample is advisory. Audit findings
+determine the score. `tests/test_aam_wpt.py` exercises the diagnostic through
+the rendered audit, including contextual landmarks, native controls, list
+and table structure, minimum roles and fallback from explicit ARIA roles.
+
+## 12. Publication
 
 A change that moves a score or a count is a public behavior change. This
 work ships with:
