@@ -1,0 +1,33 @@
+# Publish the VS Code extension to the Marketplace. Needs the VSCE_PAT
+# secret (Azure DevOps PAT with Marketplace > Manage scope, owner kinti);
+# without it the run explains and exits green, like the PyPI guards.
+name: publish vscode
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  vsix:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Package and publish the extension
+        env:
+          VSCE_PAT: ${{ secrets.VSCE_PAT }}
+        run: |
+          cd vscode
+          npx --yes @vscode/vsce package --no-dependencies
+          if [ -z "$VSCE_PAT" ]; then
+            echo "::warning::VSCE_PAT is not configured; the vsix is built but not published. Create the PAT in Azure DevOps (Marketplace > Manage) and add it as the VSCE_PAT secret; the next tag publishes."
+            exit 0
+          fi
+          npx --yes @vscode/vsce publish --no-dependencies -p "$VSCE_PAT"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: vsix
+          path: vscode/*.vsix
+          if-no-files-found: error
