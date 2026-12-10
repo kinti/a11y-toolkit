@@ -224,12 +224,6 @@ The audit findings and scores come from their existing rule checks.
 
 ## Where things live
 
-- Public website preview: `website/` builds static Astro pages in Spanish,
-  English, and Galician from a shared route map and separate locale content.
-  Its MCP catalogue reads the generated README tables and applies the
-  Galician catalogue text at build time. Astro a11y runs as a site development
-  check. The site build and its Node dependencies are independent of all
-  Python engine entry points.
 - Spec of the pack: `docs/evidence-pack-schema.md` (+ `evidence-pack.sample.json`)
 - Effort table (citable, generated from `_EFFORT`): `docs/effort-class-table.md`
 - Client configs: `docs/clients.md` · visuals: `docs/gen-visuals.py` (`make visual`)
