@@ -10,7 +10,7 @@ Creado en Galicia, España, por un equipo de especialistas en accesibilidad.
 El proyecto nace de la trayectoria de [Jesús Quintana Fernández](https://jquin.net/),
 que audita webs desde 2003. El castellano es nuestra lengua de trabajo y
 queremos ampliar el motor a otras lenguas romances. Puedes ejecutarlo por tu
-cuenta con licencia MIT. [a11y.es](https://a11y.es) lo utiliza para su servicio
+cuenta con licencia MIT. [achander.com](https://achander.com) lo utiliza para su servicio
 de monitorización web.
 
 [English](README.md) · [Español](README.es.md)
@@ -523,13 +523,10 @@ Comprueba los paquetes de traducción con `python3 tests/test_locales.py`.
 
 ## Sobre el proyecto
 
-Audito webs desde 2003. Construí este toolkit para que quien corrige un
-problema pueda encontrarlo y quien revisa la corrección pueda comprobar
-la evidencia. Si algún resultado te sorprende, comparte la página más
-sencilla que permita reproducirlo. [Jesús Quintana Fernández](https://jquin.net/) ·
+Audito webs desde 2003. Construí este motor de accesibilidad para que quien corrige un problema pueda encontrarlo y quien revisa la corrección pueda comprobar la evidencia. Si algún resultado te sorprende, comparte la página más sencilla que permita reproducirlo. [Jesús Quintana Fernández](https://jquin.net/) ·
 [Comunicar un problema](https://github.com/kinti/achander/issues/new/choose)
 
-a11y.es usa este motor en su servicio de monitorización de accesibilidad. [a11y.es](https://a11y.es)
+achander.com usa este motor en su servicio de monitorización de accesibilidad. [achander.com](https://achander.com)
 
 El código se distribuye bajo licencia MIT. Las distribuciones modificadas
 usan nombre e identidad propios. [Licencia](LICENSE)
