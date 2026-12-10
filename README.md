@@ -10,7 +10,7 @@ Built in Galicia, Spain, by accessibility specialists. The project draws on
 the work of [Jesús Quintana Fernández](https://jquin.net/), who has been
 auditing websites since 2003. Spanish is our working language, and we want to
 extend the engine to more Romance languages. Run it yourself under the MIT
-license. [a11y.es](https://a11y.es) uses it for hosted monitoring.
+license. [achander.com](https://achander.com) uses it for hosted monitoring.
 
 [English](README.md) · [Español](README.es.md)
 
@@ -497,7 +497,7 @@ the fix can check the evidence. If a result surprises you, share the smallest
 page that reproduces it. [Jesús Quintana Fernández](https://jquin.net/) ·
 [Report an issue](https://github.com/kinti/achander/issues/new/choose)
 
-The toolkit is used by a11y.es for hosted accessibility monitoring. [a11y.es](https://a11y.es)
+The Achander is used by achander.com for hosted accessibility monitoring. [achander.com](https://achander.com)
 
 The code is MIT-licensed. Modified distributions use their own name and
 branding. [License](LICENSE)
