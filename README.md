@@ -42,23 +42,6 @@ Python 3.9+ · Zero dependencies at the core · Zero telemetry · No language mo
 
 ## ⚡ Quickstart
 
-### Preview the website locally
-
-Run the Astro site with Node 22.12 or later. Spanish opens at `/`, English at
-`/en`, and Galician at `/gl`. Read about the team, language focus and roadmap
-under **About**, see worked examples under **Standards**, and browse the
-MCP catalogue from **Documentation**.
-
-```sh
-cd website
-npm ci
-npm run dev
-```
-
-Use `npm run build` for a static build. With Playwright Chromium installed
-(`npx playwright install chromium`), `npm run audit` checks all three language
-editions with Astro a11y.
-
 ### Try the CLI
 
 Run a local contrast check with `uvx`. The expected ratio is **4.54:1**.
@@ -115,8 +98,10 @@ args: --from a11y-toolkit a11y-toolkit-mcp
 ```
 
 For the npm launcher, use `npx -y -p @kinti/a11y-toolkit a11y-toolkit-mcp`.
-It bundles the engine and uses a local Python 3.9+ interpreter. [Install options](llms-install.md) ·
-[Release workflow](docs/ARCHITECTURE.md#release-workflow)
+It bundles the engine and uses a local Python 3.9+ interpreter. [Install options](llms-install.md)
+
+npm releases use GitHub OIDC. The official MCP registry entry is published
+once PyPI and npm serve the version. [Release workflow](docs/ARCHITECTURE.md#release-workflow)
 
 Once connected, ask your agent to call `a11y_contrast_pair` for `#767676` on
 `#ffffff`. The expected contrast ratio is **4.54:1**.
@@ -357,9 +342,9 @@ shows those distinctions criterion by criterion. [Manual review checklist](skill
 | [Automatic ACT implementation report](docs/act-report-summary.md) | 34 of 37 approved rules and 6 of 42 proposed rules complete by the W3C consistency algorithm, with 213 of 224 expected failures detected across 694 fixtures at `1255390`. Scroll-region keyboard access uses WebKit. The other rendered rules use Chromium. |
 | [Precision against axe-core](docs/PRECISION.md) | A behavioral comparison with axe-core 4.14.1 on three public pages: why the rendered pass missed elements, the fixes (candidate coverage, real totals, description lists, target size geometry, focus occlusion), before and after numbers, and documented limits. |
 | [Assisted ACT review](docs/act-oracle-review.md) | 37 of 37 approved rules complete with 23 verified oracle records. The assisted run detected 224 of 224 expected failures and matched 520 of 694 outcomes exactly. The page title exposed the expected outcome in the 11 images-of-text cases. |
-| [WPT role mapping](docs/PRECISION.md#11-computed-roles-from-html-aam-and-core-aam) | The toolkit matched 219 of 219 HTML-AAM role subtests in WebKit, 212 in Chromium, and all 8 Core-AAM role subtests in both. The rendered audit includes a `computed_roles` sample. |
+| [WPT role mapping](docs/PRECISION.md#11-computed-roles-from-html-aam-and-core-aam) | The engine matched 219 of 219 HTML-AAM role subtests in WebKit, 212 in Chromium, and all 8 Core-AAM role subtests in both. The rendered audit includes a `computed_roles` sample. |
 | [Precision gate](.github/workflows/precision.yml) | The official W3C ACT cases run on every change to main and weekly. The gate rejects false positives and enforces 176 confirmed detections from `tests/act_failures_locked.json`. Browser regressions exercise the focus rule separately. The job also detects changes to the pinned W3C corpus. |
-| [Frozen corpus](corpus/README.md) | The toolkit detected all 18 injected faults and flagged none of the three controls. These cases come from the toolkit's own mutation bank. Other engines can submit results to the same scorer. |
+| [Frozen corpus](corpus/README.md) | The engine detected all 18 injected faults and flagged none of the three controls. These cases come from the engine's own mutation bank. Other engines can submit results to the same scorer. |
 | [Live axe-core benchmark](bench/README.md) | Four public pages compared across static, rendered and axe passes. Differences identify cases for manual review. Raw results and the validation procedure are public. |
 
 The score is 100 minus 12, 6 or 2 points for each high, medium or low finding.
@@ -471,7 +456,7 @@ Full reference: descriptions, arguments, return shapes and behavior in [docs/too
 
 ## 🔒 Data and security
 
-The toolkit runs as your local user. Local file arguments can read or write
+The engine runs as your local user. Local file arguments can read or write
 files that user can access. URL and browser checks contact the pages you
 specify. The optional Nu HTML validation tool sends the selected URL or
 HTML to its configured validator. Keep authenticated browser session
@@ -489,15 +474,24 @@ with `python3 tests/test_locales.py`. [Translation guide](docs/i18n.md) ·
 [Good first issues](https://github.com/kinti/achander/issues?q=is%3Aissue+is%3Aopen+label%3A%22good%20first%20issue%22) ·
 [Discussions](https://github.com/kinti/achander/discussions)
 
+The documentation site in `website/` runs on Astro with Node 22.12 or later:
+`cd website`, `npm ci`, `npm run dev`. Spanish opens at `/`, English at
+`/en` and Galician at `/gl`. `npm run build` makes the static build; with
+Playwright Chromium installed, `npm run audit` checks all three editions
+with Astro a11y. Editorial pages (guides, blog posts, sector pages, FAQs,
+legal notices) live in `website/src/content/editorial/`. Live features such
+as the scanner, billing and evidence verification are served by the hosted
+application at [achander.com](https://achander.com).
+
 ## About
 
 I have been auditing websites for accessibility since 2003. I built this
-toolkit so the person fixing an issue can find it and the person reviewing
+engine so the person fixing an issue can find it and the person reviewing
 the fix can check the evidence. If a result surprises you, share the smallest
 page that reproduces it. [Jesús Quintana Fernández](https://jquin.net/) ·
 [Report an issue](https://github.com/kinti/achander/issues/new/choose)
 
-The Achander is used by achander.com for hosted accessibility monitoring. [achander.com](https://achander.com)
+achander.com uses the engine for its hosted accessibility monitoring service. [achander.com](https://achander.com)
 
 The code is MIT-licensed. Modified distributions use their own name and
 branding. [License](LICENSE)

@@ -1,4 +1,4 @@
-# Achander
+# Achander (antes a11y-toolkit)
 
 **Motor de accesibilidad web para agentes de programación, equipos de desarrollo y CI.**
 
@@ -42,23 +42,6 @@ de monitorización web.
 Python 3.9+ · Cero dependencias en el núcleo · Cero telemetría · Ningún modelo de lenguaje decide ningún resultado · Resultados en español e inglés
 
 ## ⚡ Inicio rápido
-
-### Previsualiza la web en local
-
-Ejecuta la web de Astro con Node 22.12 o posterior. El español abre en `/`,
-el inglés en `/en` y el gallego en `/gl`. En **Proyecto** puedes leer sobre el
-equipo, las lenguas y la hoja de ruta. **Estándares** incluye ejemplos de
-auditoría y **Documentación** enlaza al catálogo MCP.
-
-```sh
-cd website
-npm ci
-npm run dev
-```
-
-Usa `npm run build` para generar la web estática. Una vez instalado Chromium
-de Playwright (`npx playwright install chromium`), `npm run audit` comprueba
-las tres ediciones con Astro a11y.
 
 ### Prueba la CLI
 
@@ -380,7 +363,7 @@ por criterio. [Lista de comprobación manual](skills/a11y-toolkit/references/wca
 | [Revisión ACT asistida](docs/act-oracle-review.md) | 37 de 37 reglas aprobadas completas con 23 registros verificados del oráculo. La ejecución asistida detectó los 224 fallos esperados y coincidió exactamente en 520 de los 694 resultados. El título de la página revelaba el resultado esperado en los 11 casos de texto en imagen. |
 | [Mapeo de roles con WPT](docs/PRECISION.md#11-computed-roles-from-html-aam-and-core-aam) | El motor coincidió en 219 de 219 pruebas de rol HTML-AAM en WebKit, 212 en Chromium y las 8 pruebas Core-AAM en ambos. El informe renderizado incluye una muestra en `computed_roles`. |
 | [Puerta de precisión](.github/workflows/precision.yml) | Los casos oficiales ACT del W3C se ejecutan en cada cambio a main y cada semana. La puerta rechaza falsos positivos y protege 176 detecciones confirmadas de `tests/act_failures_locked.json`. Las pruebas de regresión en navegador cubren la regla de foco. El trabajo también detecta cambios en el corpus fijado del W3C. |
-| [Corpus congelado](corpus/README.md) | El toolkit detectó los 18 fallos introducidos y evaluó los tres controles sin alertas. Los casos proceden de su propio banco de mutaciones. Otros motores pueden enviar sus resultados al mismo evaluador. |
+| [Corpus congelado](corpus/README.md) | El motor detectó los 18 fallos introducidos y evaluó los tres controles sin alertas. Los casos proceden de su propio banco de mutaciones. Otros motores pueden enviar sus resultados al mismo evaluador. |
 | [Comparación con axe-core en páginas reales](bench/README.md) | Se comparan cuatro páginas públicas mediante una auditoría estática, una renderizada y una pasada de axe. Las diferencias señalan casos para revisión manual. Los resultados originales y el método de validación son públicos. |
 
 La nota es 100 menos 12, 6 o 2 puntos por cada hallazgo alto, medio o bajo.
@@ -499,7 +482,7 @@ aceptan `lang` (`en` o `es`) y devuelven JSON. [Referencia MCP](docs/tools.md)
 
 ## 🔒 Datos y seguridad
 
-El toolkit se ejecuta con los permisos de tu usuario. Los argumentos de
+El motor se ejecuta con los permisos de tu usuario. Los argumentos de
 archivo permiten leer o escribir en las rutas a las que tiene acceso ese
 usuario. Las comprobaciones de URL y las del navegador se conectan a las
 páginas que indiques. La validación HTML opcional con Nu envía la URL o
@@ -520,6 +503,16 @@ Comprueba los paquetes de traducción con `python3 tests/test_locales.py`.
 [Guía de traducción](docs/i18n.md) ·
 [Tareas para empezar](https://github.com/kinti/achander/issues?q=is%3Aissue+is%3Aopen+label%3A%22good%20first%20issue%22) ·
 [Debates](https://github.com/kinti/achander/discussions)
+
+La web de documentación de `website/` funciona con Astro y Node 22.12 o
+posterior: `cd website`, `npm ci`, `npm run dev`. El español abre en `/`,
+el inglés en `/en` y el gallego en `/gl`. `npm run build` genera la web
+estática y, con Chromium de Playwright instalado, `npm run audit` comprueba
+las tres ediciones con Astro a11y. Las páginas editoriales (guías, entradas
+del blog, páginas por sector, ayuda y textos legales) viven en
+`website/src/content/editorial/`. El analizador, los precios y la
+verificación de evidencias los sirve la aplicación alojada en
+[achander.com](https://achander.com).
 
 ## Sobre el proyecto
 
