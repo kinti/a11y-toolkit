@@ -12,7 +12,7 @@
   "dependencies": {
     "@fontsource-variable/dm-sans": "^5.2.0",
     "@fontsource/instrument-serif": "^5.2.0",
-    "astro": "^6.0.0"
+    "astro": "^7.5.0"
   },
   "devDependencies": {
     "@astro-a11y/astro-integration": "0.2.3"
