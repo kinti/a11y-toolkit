@@ -504,16 +504,6 @@ Comprueba los paquetes de traducción con `python3 tests/test_locales.py`.
 [Tareas para empezar](https://github.com/kinti/achander/issues?q=is%3Aissue+is%3Aopen+label%3A%22good%20first%20issue%22) ·
 [Debates](https://github.com/kinti/achander/discussions)
 
-La web de documentación de `website/` funciona con Astro y Node 22.12 o
-posterior: `cd website`, `npm ci`, `npm run dev`. El español abre en `/`,
-el inglés en `/en` y el gallego en `/gl`. `npm run build` genera la web
-estática y, con Chromium de Playwright instalado, `npm run audit` comprueba
-las tres ediciones con Astro a11y. Las páginas editoriales (guías, entradas
-del blog, páginas por sector, ayuda y textos legales) viven en
-`website/src/content/editorial/`. El analizador, los precios y la
-verificación de evidencias los sirve la aplicación alojada en
-[achander.com](https://achander.com).
-
 ## Sobre el proyecto
 
 Audito webs desde 2003. Construí este motor de accesibilidad para que quien corrige un problema pueda encontrarlo y quien revisa la corrección pueda comprobar la evidencia. Si algún resultado te sorprende, comparte la página más sencilla que permita reproducirlo. [Jesús Quintana Fernández](https://jquin.net/) ·

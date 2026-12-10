@@ -474,15 +474,6 @@ with `python3 tests/test_locales.py`. [Translation guide](docs/i18n.md) ·
 [Good first issues](https://github.com/kinti/achander/issues?q=is%3Aissue+is%3Aopen+label%3A%22good%20first%20issue%22) ·
 [Discussions](https://github.com/kinti/achander/discussions)
 
-The documentation site in `website/` runs on Astro with Node 22.12 or later:
-`cd website`, `npm ci`, `npm run dev`. Spanish opens at `/`, English at
-`/en` and Galician at `/gl`. `npm run build` makes the static build; with
-Playwright Chromium installed, `npm run audit` checks all three editions
-with Astro a11y. Editorial pages (guides, blog posts, sector pages, FAQs,
-legal notices) live in `website/src/content/editorial/`. Live features such
-as the scanner, billing and evidence verification are served by the hosted
-application at [achander.com](https://achander.com).
-
 ## About
 
 I have been auditing websites for accessibility since 2003. I built this
