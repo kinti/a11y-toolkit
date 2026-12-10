@@ -1,0 +1,93 @@
+---
+import '@fontsource-variable/dm-sans';
+import '@fontsource/instrument-serif/latin-400.css';
+import '@fontsource/instrument-serif/latin-400-italic.css';
+import '../styles/site.css';
+import { languageNames, languages, paths, repository, source, type Language, type Page } from '../content/routes';
+import type { Copy } from '../content/types';
+
+interface Props {
+  language: Language;
+  page: Page;
+  title: string;
+  description: string;
+  ui: Copy['ui'];
+}
+
+const { language, page, title, description, ui } = Astro.props;
+const site = Astro.site;
+const alternateHref = (locale: Language) => site ? new URL(paths[page][locale], site) : paths[page][locale];
+const nav = [
+  { page: 'start', text: ui.start },
+  { page: 'capabilities', text: ui.capabilities },
+  { page: 'docs', text: ui.docs },
+  { page: 'standards', text: ui.standards },
+  { page: 'line', text: ui.line },
+  { page: 'project', text: ui.project },
+] as const;
+const inCapabilities = page === 'web' || page === 'documents' || page === 'apps';
+---
+<!doctype html>
+<html lang={language}>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{title} · Achander</title>
+    <meta name="description" content={description} />
+    <meta name="theme-color" content="#faf6f0" />
+    <link rel="icon" type="image/svg+xml" href="/images/achander-mark.svg" />
+    {site && <link rel="canonical" href={new URL(paths[page][language], site)} />}
+    {languages.map((locale) => (
+      <link rel="alternate" hreflang={locale} href={alternateHref(locale)} />
+    ))}
+    <link rel="alternate" hreflang="x-default" href={alternateHref('es')} />
+  </head>
+  <body>
+    <a class="skip-link" href="#main">{ui.skip}</a>
+    <header class="site-header">
+      <div class="frame header-inner">
+        <a class="wordmark" href={paths.home[language]} aria-current={page === 'home' ? 'page' : undefined}>
+          <img width="38" height="38" src="/images/achander-mark.svg" alt="" />
+          <span>Achander</span>
+        </a>
+        <nav class="site-nav" aria-label={ui.nav}>
+          {nav.map((item) => (
+            <a
+              href={paths[item.page][language]}
+              aria-current={page === item.page ? 'page' : item.page === 'capabilities' && inCapabilities ? 'true' : undefined}
+            >{item.text}</a>
+          ))}
+        </nav>
+        <nav class="language-nav" aria-label={ui.languages}>
+          {languages.map((locale) => (
+            <a
+              href={paths[page][locale]}
+              aria-current={locale === language ? 'page' : undefined}
+              lang={locale}
+              hreflang={locale}
+            >{locale.toUpperCase()}<span class="sr-only"> · {languageNames[locale]}</span></a>
+          ))}
+        </nav>
+      </div>
+    </header>
+    <main id="main" tabindex="-1">
+      <slot />
+    </main>
+    <footer class="site-footer">
+      <div class="frame footer-inner">
+        <a class="wordmark" href={paths.home[language]}>
+          <img width="34" height="34" src="/images/achander-mark.svg" alt="" />
+          <span>Achander</span>
+        </a>
+        <ul class="footer-links">
+          <li><a href={repository}>GitHub</a></li>
+          <li><a href={`${source}/CHANGELOG.md`}>{ui.changes}</a></li>
+          <li><a href={`${source}/LICENSE`}>{ui.license}</a></li>
+          <li><a href={paths.accessibility[language]} aria-current={page === 'accessibility' ? 'page' : undefined}>{ui.accessibility}</a></li>
+          <li><a href={paths.sitemap[language]} aria-current={page === 'sitemap' ? 'page' : undefined}>{ui.sitemap}</a></li>
+          <li><a href={`${repository}/issues/new/choose`}>{ui.report}</a></li>
+        </ul>
+      </div>
+    </footer>
+  </body>
+</html>

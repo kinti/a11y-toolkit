@@ -1,5 +1,26 @@
 # Changelog
 
+## main — pendiente
+
+- Add a local static Astro website with Spanish at `/`, English at `/en`, and
+  Galician at `/gl`. Use the same page identifiers across translations so the
+  language links preserve the current page, with a site map in each language.
+  The homepage reproduces the CLI contrast example and distinguishes shipped
+  web checks, document screening, and planned native app work. Astro a11y
+  audits the local build independently of the Python engine. This preview does
+  not publish to a hosting service.
+- Give the website its own Achander monogram, serif wordmark, and plum and
+  ivory palette. Use the same mark in the header, footer, and favicon.
+- Introduce Achander as an open web accessibility engine built in Galicia.
+  Add a project page in each site language covering the team's experience
+  since 2003, why it built its own engine, and its focus on Spanish and other
+  Romance languages. Describe app and other interface work as roadmap items.
+- Document the WCAG, EN 301 549, RGAA, EAA and Section 508 workflows on the
+  website, following the public standards map and draft reporting boundaries.
+  Add a localized MCP catalogue generated from the README tool and prompt
+  tables, and expand the testing guides with CLI examples and ACT and WPT
+  results. The engine's checks and legal reporting scope are unchanged.
+
 ## 5.57.0 — 2026-12-10
 
 - Introduce Achander as the name of the web accessibility engine and move

@@ -6,10 +6,12 @@ Audita un archivo HTML o una página web contra WCAG 2.2, averigua cómo corregi
 cada hallazgo y comprueba qué ha cambiado antes de publicar. Exporta un paquete
 de evidencias verificable para la revisión humana y vigila las regresiones en CI.
 
-Gratis para usarlo por tu cuenta bajo licencia MIT. Lo construyó [Jesús
-Quintana Fernández](https://jquin.net/), que audita webs desde 2003, y
-[a11y.es](https://a11y.es) lo usa en su servicio de monitorización de
-accesibilidad.
+Creado en Galicia, España, por un equipo de especialistas en accesibilidad.
+El proyecto nace de la trayectoria de [Jesús Quintana Fernández](https://jquin.net/),
+que audita webs desde 2003. El castellano es nuestra lengua de trabajo y
+queremos ampliar el motor a otras lenguas romances. Puedes ejecutarlo por tu
+cuenta con licencia MIT. [a11y.es](https://a11y.es) lo utiliza para su servicio
+de monitorización web.
 
 [English](README.md) · [Español](README.es.md)
 
@@ -41,6 +43,23 @@ Python 3.9+ · Cero dependencias en el núcleo · Cero telemetría · Ningún mo
 
 ## ⚡ Inicio rápido
 
+### Previsualiza la web en local
+
+Ejecuta la web de Astro con Node 22.12 o posterior. El español abre en `/`,
+el inglés en `/en` y el gallego en `/gl`. En **Proyecto** puedes leer sobre el
+equipo, las lenguas y la hoja de ruta. **Estándares** incluye ejemplos de
+auditoría y **Documentación** enlaza al catálogo MCP.
+
+```sh
+cd website
+npm ci
+npm run dev
+```
+
+Usa `npm run build` para generar la web estática. Una vez instalado Chromium
+de Playwright (`npx playwright install chromium`), `npm run audit` comprueba
+las tres ediciones con Astro a11y.
+
 ### Prueba la CLI
 
 Mide el contraste entre dos colores con `uvx`. La relación esperada es
@@ -57,6 +76,15 @@ un archivo HTML local. Usa `--lang es` para recibir el informe en español.
 
 ```sh
 achander audit --url https://example.com
+```
+
+Si el informe requiere referencias europeas o francesas, añade el perfil
+correspondiente. La guía recoge también el trabajo para la EAA y las evidencias
+y borradores disponibles para Section 508. [Estándares y correspondencias](docs/standards-coverage.md)
+
+```sh
+achander audit --url https://example.com --standard en301549 --lang es
+achander audit --url https://example.com --standard rgaa --lang es
 ```
 
 Si ya usas a11y-toolkit, tus instalaciones, configuraciones MCP y scripts con

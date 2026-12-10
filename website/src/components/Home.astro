@@ -1,0 +1,134 @@
+---
+import { linkUrl } from '../content';
+import { contrastCommand, paths, type Language } from '../content/routes';
+import { frameworkIds, frameworkNames } from '../content/standards';
+import { catalogCopy, toolCatalog } from '../content/tool-catalog';
+import type { Copy } from '../content/types';
+import Arrow from './Arrow.astro';
+import CodeBlock from './CodeBlock.astro';
+
+interface Props {
+  language: Language;
+  copy: Copy;
+}
+
+const { language, copy } = Astro.props;
+const { home, ui } = copy;
+const { toolCount, prompts } = toolCatalog(language);
+---
+<section class="hero frame">
+  <div class="hero-copy">
+    <p class="hero-location">{home.location}</p>
+    <h1>{home.title[0]} <em>{home.title[1]}</em></h1>
+    <p class="hero-intro">{home.intro}</p>
+    <div class="actions">
+      <a class="button button-primary" href={paths.start[language]}>{home.start}<Arrow /></a>
+      <a class="button button-quiet" href={paths.standards[language]}>{ui.standards}</a>
+    </div>
+  </div>
+  <div class="hero-art">
+    <img
+      src="/images/rose-ribbon.webp"
+      srcset="/images/rose-ribbon-small.webp 768w, /images/rose-ribbon.webp 1440w"
+      sizes="(max-width: 760px) calc(100vw - 40px), (max-width: 1264px) 52vw, 650px"
+      width="1440"
+      height="960"
+      fetchpriority="high"
+      alt=""
+    />
+  </div>
+  <ul class="proofs">
+    {home.proofs.map((proof) => <li><span aria-hidden="true">✓</span>{proof}</li>)}
+  </ul>
+</section>
+
+<section class="frame frameworks" aria-labelledby="frameworks-heading">
+  <h2 id="frameworks-heading">{ui.standards}</h2>
+  <ul>
+    {frameworkIds.map((id) => (
+      <li><a href={`${paths.standards[language]}#${id}`}>{frameworkNames[id]} <Arrow /></a></li>
+    ))}
+  </ul>
+</section>
+
+<section class="project-story" aria-labelledby="project-heading">
+  <div class="frame project-grid">
+    <h2 id="project-heading">{home.projectTitle}</h2>
+    <div class="project-copy">
+      <p>{home.projectIntro}</p>
+      <p>{home.projectLanguages}</p>
+      <a class="text-link" href={paths.project[language]}>{home.projectAction} <Arrow /></a>
+    </div>
+  </div>
+</section>
+
+<section class="demo" aria-labelledby="demo-heading">
+  <div class="frame demo-grid">
+    <div class="demo-copy">
+      <h2 id="demo-heading">{home.demoTitle}</h2>
+      <p>{home.demoIntro}</p>
+      <a class="text-link" href={paths.start[language]}>{home.start} <Arrow /></a>
+    </div>
+    <div class="contrast-panel">
+      <CodeBlock command={contrastCommand} ui={ui} />
+      <dl class="contrast-comparison">
+        <div class="contrast-result">
+          <dt><span class="swatch swatch-before" aria-hidden="true"></span>{home.before}</dt>
+          <dd class="contrast-ratio">{home.beforeRatio}</dd>
+          <dd class="contrast-status">{home.fail}</dd>
+        </div>
+        <div class="contrast-result contrast-after">
+          <dt><span class="swatch swatch-after" aria-hidden="true"></span>{home.after}</dt>
+          <dd class="contrast-ratio">{home.afterRatio}</dd>
+          <dd class="contrast-status">{home.pass}</dd>
+        </div>
+      </dl>
+    </div>
+  </div>
+</section>
+
+<section class="frame capabilities" aria-labelledby="capabilities-heading">
+  <h2 id="capabilities-heading">{home.capabilitiesTitle}</h2>
+  <p class="capabilities-intro">{home.capabilitiesIntro}</p>
+  <div class="capabilities-grid">
+    {home.capabilities.map((entry) => (
+      <article class="capability">
+        <div class="capability-names">
+          <h3><a href={paths[entry.to][language]}>{entry.title}<Arrow /></a></h3>
+          <p class="capability-state">{entry.status}</p>
+        </div>
+        <p>{entry.text}</p>
+      </article>
+    ))}
+  </div>
+  <a class="text-link tools-link" href={paths.tools[language]}>{catalogCopy[language].count(toolCount, prompts.length)} <Arrow /></a>
+</section>
+
+<section class="audience" aria-labelledby="audience-heading">
+  <div class="frame audience-grid">
+    <h2 id="audience-heading">{home.audienceTitle}</h2>
+    <div class="audience-list">
+      {home.audiences.map((entry) => (
+        <article class="audience-entry">
+          <h3>{entry.title}</h3>
+          <p>{entry.body}</p>
+          <a class="text-link" href={linkUrl(entry.link, language)}>{entry.link.label} <Arrow /></a>
+        </article>
+      ))}
+    </div>
+  </div>
+</section>
+
+<section class="frame enterprise-block" aria-labelledby="enterprise-heading">
+  <div class="enterprise-content">
+    <div>
+      <p class="eyebrow">Achander Enterprise</p>
+      <h2 id="enterprise-heading">{home.enterpriseTitle}</h2>
+      <p>{home.enterpriseBody}</p>
+      <a class="button button-primary" href={paths.enterprise[language]}>{home.enterpriseAction}<Arrow /></a>
+    </div>
+    <div class="enterprise-art" aria-hidden="true">
+      <span></span><span></span><span></span>
+    </div>
+  </div>
+</section>

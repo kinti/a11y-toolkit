@@ -6,10 +6,11 @@ Audit an HTML file or a live page against WCAG 2.2, see how to fix each finding,
 and check what changed before you ship. Export a verifiable evidence pack for
 human review and watch for regressions in CI.
 
-Free to run yourself under the MIT license. Built by [Jesús Quintana
-Fernández](https://jquin.net/), who has been auditing websites for
-accessibility since 2003, and used by [a11y.es](https://a11y.es) for hosted
-monitoring.
+Built in Galicia, Spain, by accessibility specialists. The project draws on
+the work of [Jesús Quintana Fernández](https://jquin.net/), who has been
+auditing websites since 2003. Spanish is our working language, and we want to
+extend the engine to more Romance languages. Run it yourself under the MIT
+license. [a11y.es](https://a11y.es) uses it for hosted monitoring.
 
 [English](README.md) · [Español](README.es.md)
 
@@ -41,6 +42,23 @@ Python 3.9+ · Zero dependencies at the core · Zero telemetry · No language mo
 
 ## ⚡ Quickstart
 
+### Preview the website locally
+
+Run the Astro site with Node 22.12 or later. Spanish opens at `/`, English at
+`/en`, and Galician at `/gl`. Read about the team, language focus and roadmap
+under **About**, see worked examples under **Standards**, and browse the
+MCP catalogue from **Documentation**.
+
+```sh
+cd website
+npm ci
+npm run dev
+```
+
+Use `npm run build` for a static build. With Playwright Chromium installed
+(`npx playwright install chromium`), `npm run audit` checks all three language
+editions with Astro a11y.
+
 ### Try the CLI
 
 Run a local contrast check with `uvx`. The expected ratio is **4.54:1**.
@@ -56,6 +74,15 @@ Then audit a public page or pass `--file page.html` to audit local HTML.
 
 ```sh
 achander audit --url https://example.com
+```
+
+For reports that need European or French references, add the matching profile.
+The standards guide also covers the EAA and the evidence and draft reporting
+available for Section 508. [Standards and mappings](docs/standards-coverage.md)
+
+```sh
+achander audit --url https://example.com --standard en301549
+achander audit --url https://example.com --standard rgaa
 ```
 
 Already using a11y-toolkit? Your installations, MCP configurations and
