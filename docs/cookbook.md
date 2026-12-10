@@ -5,7 +5,7 @@ Define the runner once and every recipe stays short (swap the uvx line for
 `npx -y @kinti/a11y-toolkit` if you live in Node):
 
 ```bash
-at() { uvx --from a11y-toolkit a11ytoolkit "$@"; }   # bash/zsh, this session
+at() { uvx --from a11y-toolkit achander "$@"; }   # bash/zsh, this session (a11ytoolkit still works)
 ```
 
 Single-page reference: [tools.md](tools.md) · compositions with other MCP
