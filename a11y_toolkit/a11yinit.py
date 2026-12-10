@@ -194,7 +194,8 @@ def main(argv):
     print('\nMCP config (any MCP client that accepts stdio servers):')
     print(json.dumps(MCP_CONFIG, indent=2))
     print('\nOptional — the agent skill (audit→fix→document→watch loop):')
-    print('  curl -fsSL https://raw.githubusercontent.com/kinti/a11y-toolkit/main/skills/install-skill.sh | bash')
+    print('  git clone --depth 1 https://github.com/kinti/achander.git')
+    print('  bash achander/skills/install-skill.sh')
     return 0
 
 

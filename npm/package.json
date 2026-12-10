@@ -1,16 +1,17 @@
 {
   "name": "@kinti/a11y-toolkit",
-  "version": "5.56.0",
+  "version": "5.57.0",
   "mcpName": "io.github.kinti/a11y-toolkit",
   "description": "Zero-dependency WCAG 2.2 accessibility engine (38 MCP tools + CLI): audits, contrast fixing, SHA-256-sealed evidence packs, SARIF, EARL/ACT, CI ratchet. Self-contained: the pure-stdlib Python engine ships inside and runs via python3 \u2014 no downloads, no installs.",
   "license": "MIT",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/kinti/a11y-toolkit.git"
+    "url": "git+https://github.com/kinti/achander.git"
   },
   "homepage": "https://a11y.es",
   "author": "Jes\u00fas Quintana",
   "bin": {
+    "achander": "bin/a11y-toolkit.cjs",
     "a11y-toolkit": "bin/a11y-toolkit.cjs",
     "a11y-toolkit-mcp": "bin/a11y-toolkit-mcp.cjs"
   },
@@ -38,7 +39,7 @@
     "node": ">=16"
   },
   "bugs": {
-    "url": "https://github.com/kinti/a11y-toolkit/issues"
+    "url": "https://github.com/kinti/achander/issues"
   },
   "scripts": {
     "prepack": "node -e \"const fs=require('fs'),p=require('path');const src=p.join(process.cwd(),'..','a11y_toolkit');const dst=p.join(process.cwd(),'a11y_toolkit');fs.rmSync(dst,{recursive:true,force:true});fs.cpSync(src,dst,{recursive:true,filter:s=>!s.includes('/__pycache__')&&!s.endsWith('.pyc')});\""

@@ -1,49 +1,49 @@
 #!/usr/bin/env python3
-"""a11ytoolkit — one command for the whole toolkit.
+"""Achander — web accessibility engine.
 
-  a11ytoolkit pair "#text" "#background" [--lang es|en]
-  a11ytoolkit image path.jpg --text "#ffffff" [--region x,y,w,h] [--sample 4]
-  a11ytoolkit audit --url https://client.web | --file page.html
-  a11ytoolkit declaration --entity "Name" --url https://… --status partial [options]
-  a11ytoolkit engines https://web                        # same page in 3 engines: behavioral divergences
-  a11ytoolkit trace https://web -o t.json && a11ytoolkit trace diff t1.json t2.json   # journey gate
-  a11ytoolkit patterns https://web                       # APG keyboard contracts: dialog, tablist, disclosure
-  a11ytoolkit snapshot https://mysite --out before.json      # needs Playwright
-  a11ytoolkit diff before.json after.json
-  a11ytoolkit audit --url https://web --pages 5            # light same-domain crawl
-  a11ytoolkit sarif --url https://web -o a11y.sarif        # GitHub code scanning
-  a11ytoolkit badge --score 92 --lang en --out badge.svg   # honest SVG badge
-  a11ytoolkit budget --budget budget.json --audit today.json # only NEW findings block
-  a11ytoolkit fix --file page.html --lang es --title "T" -o fixed.html  # safe autofix
-  a11ytoolkit reflow https://web                          # 320px reflow (1.4.10)
-  a11ytoolkit kbd https://web                             # keyboard traps? (2.1.2)
-  a11ytoolkit scroll https://medium/section               # infinite-scroll audit
-  a11ytoolkit evidence audit.json -o pack.json           # verifiable evidence pack
-  a11ytoolkit forms https://web/contact                 # form errors (3.3.1/3.3.3)
-  a11ytoolkit validate --url https://web                # W3C Nu parser view
-  a11ytoolkit disprove --url https://web                # re-verify findings
-  a11ytoolkit ledger record --url https://web --audit r.json  # track coverage
-  a11ytoolkit contrast-dom https://web --selector ".hero h1"   # auto-region pixel sampling
-  a11ytoolkit vpat pack.json --product "App" -o vpat.html    # VPAT 2.5 (WCAG) draft
-  a11ytoolkit openacr pack.json --product "App" -o openacr.yaml  # OpenACR YAML (GSA) draft
-  a11ytoolkit earl --from-audit audit.json -o earl.json       # ACT Rules / EARL export
-  a11ytoolkit init [path]                                  # agent hook: AGENTS.md + MCP config
-  a11ytoolkit wcag3 --from-audit audit.json                # WCAG 3 draft preview (no score)
-  a11ytoolkit route --goal "gate my PR"                     # which tools for the task
-  a11ytoolkit route --file page.html                        # diagnosis: read the page, order the exams
-  a11ytoolkit dom https://web                               # rendered audit (needs Playwright)
-  a11ytoolkit hover https://mysite                          # tooltip dismissibility (1.4.13)
-  a11ytoolkit criteria --list --level AA --new-in 2.2       # criterion's alias: the Quick Ref
-  a11ytoolkit wizard --url https://client.web --lang es     # guided: standard, audit, scope, annex
-  a11ytoolkit mutants --seed 7 --n 12                       # the engine's sealed self-exam
-  a11ytoolkit corpus build && a11ytoolkit corpus verify     # versioned audit corpus (dataset + baselines)
-  a11ytoolkit fingerprints page1.html page2.html --dir p/  # suggest a structural sample
-  a11ytoolkit audit --url https://web --standard en301549   # EN 301 549 clause on every finding
-  a11ytoolkit scope audit.json -o scope.json --standard en301549  # applicability: machine proposes, human confirms
-  a11ytoolkit annotate page.html --report r.json -o copy.html  # per-element marks on a copy
-  a11ytoolkit locate --file page.html --query "Submit"     # element by accessible name → route
-  a11ytoolkit patches --file page.html -o patches.json     # sealed fix record (verify with --verify)
-  a11ytoolkit guard --file page.html                       # write-time gate: NEW high/medium refuse the save
+  achander pair "#text" "#background" [--lang es|en]
+  achander image path.jpg --text "#ffffff" [--region x,y,w,h] [--sample 4]
+  achander audit --url https://client.web | --file page.html
+  achander declaration --entity "Name" --url https://… --status partial [options]
+  achander engines https://web                        # same page in 3 engines: behavioral divergences
+  achander trace https://web -o t.json && achander trace diff t1.json t2.json   # journey gate
+  achander patterns https://web                       # APG keyboard contracts: dialog, tablist, disclosure
+  achander snapshot https://mysite --out before.json      # needs Playwright
+  achander diff before.json after.json
+  achander audit --url https://web --pages 5            # light same-domain crawl
+  achander sarif --url https://web -o a11y.sarif        # GitHub code scanning
+  achander badge --score 92 --lang en --out badge.svg   # honest SVG badge
+  achander budget --budget budget.json --audit today.json # only NEW findings block
+  achander fix --file page.html --lang es --title "T" -o fixed.html  # safe autofix
+  achander reflow https://web                          # 320px reflow (1.4.10)
+  achander kbd https://web                             # keyboard traps? (2.1.2)
+  achander scroll https://medium/section               # infinite-scroll audit
+  achander evidence audit.json -o pack.json           # verifiable evidence pack
+  achander forms https://web/contact                 # form errors (3.3.1/3.3.3)
+  achander validate --url https://web                # W3C Nu parser view
+  achander disprove --url https://web                # re-verify findings
+  achander ledger record --url https://web --audit r.json  # track coverage
+  achander contrast-dom https://web --selector ".hero h1"   # auto-region pixel sampling
+  achander vpat pack.json --product "App" -o vpat.html    # VPAT 2.5 (WCAG) draft
+  achander openacr pack.json --product "App" -o openacr.yaml  # OpenACR YAML (GSA) draft
+  achander earl --from-audit audit.json -o earl.json       # ACT Rules / EARL export
+  achander init [path]                                  # agent hook: AGENTS.md + MCP config
+  achander wcag3 --from-audit audit.json                # WCAG 3 draft preview (no score)
+  achander route --goal "gate my PR"                     # which tools for the task
+  achander route --file page.html                        # diagnosis: read the page, order the exams
+  achander dom https://web                               # rendered audit (needs Playwright)
+  achander hover https://mysite                          # tooltip dismissibility (1.4.13)
+  achander criteria --list --level AA --new-in 2.2       # criterion's alias: the Quick Ref
+  achander wizard --url https://client.web --lang es     # guided: standard, audit, scope, annex
+  achander mutants --seed 7 --n 12                       # the engine's sealed self-exam
+  achander corpus build && achander corpus verify     # versioned audit corpus (dataset + baselines)
+  achander fingerprints page1.html page2.html --dir p/  # suggest a structural sample
+  achander audit --url https://web --standard en301549   # EN 301 549 clause on every finding
+  achander scope audit.json -o scope.json --standard en301549  # applicability: machine proposes, human confirms
+  achander annotate page.html --report r.json -o copy.html  # per-element marks on a copy
+  achander locate --file page.html --query "Submit"     # element by accessible name → route
+  achander patches --file page.html -o patches.json     # sealed fix record (verify with --verify)
+  achander guard --file page.html                       # write-time gate: NEW high/medium refuse the save
 """
 
 import os
@@ -87,17 +87,13 @@ from . import a11ytrace
 from . import a11ypatterns
 from . import a11ywiz
 
-_TERMINAL_SIGNATURE = 'a11y-toolkit by a11y.es'
-_TERMINAL_ART = r"""        _ _             _              _ _    _ _
-   __ _/ / |_   _      | |_ ___   ___ | | | _(_) |_
-  / _` | | | | | |_____| __/ _ \ / _ \| | |/ / | __|
- | (_| | | | |_| |_____| || (_) | (_) | |   <| | |_
-  \__,_|_|_|\__, |    _ \__\___/ \___/|_|_|\_\_|\___|
- | |__  _   |___/__ _/ / |_   _   ___  ___
- | '_ \| | | |  / _` | | | | | | / _ \/ __|
- | |_) | |_| | | (_| | | | |_| ||  __/\__ \
- |_.__/ \__, |  \__,_|_|_|\__, (_)___||___/
-        |___/             |___/"""
+_TERMINAL_SIGNATURE = 'Achander by a11y.es'
+_TERMINAL_ART = """ ###   #### #   #  ###  #   # ####  ##### ####
+#   # #     #   # #   # ##  # #   # #     #   #
+#   # #     #   # #   # # # # #   # #     #   #
+##### #     ##### ##### #  ## #   # ####  ####
+#   # #     #   # #   # #   # #   # #     # #
+#   #  #### #   # #   # #   # ####  ##### #  ##"""
 _TERMINAL_ART_WIDTH = max(map(len, _TERMINAL_ART.splitlines()))
 _TERMINAL_BANNER = (
     f'{_TERMINAL_ART}\n\n{_TERMINAL_SIGNATURE.center(_TERMINAL_ART_WIDTH).rstrip()}'

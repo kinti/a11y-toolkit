@@ -575,9 +575,9 @@ def main():
         # procedimiento y los criterios WCAG que suspende
         '@context': 'https://www.w3.org/WAI/content-assets/wcag-act-rules/earl-context.json',
         'name': 'a11y-toolkit',
-        'website': 'https://github.com/kinti/a11y-toolkit',
+        'website': 'https://github.com/kinti/achander',
         '@graph': [{
-            '@id': f'https://github.com/kinti/a11y-toolkit/releases/tag/v{_version()}',
+            '@id': f'https://github.com/kinti/achander/releases/tag/v{_version()}',
             '@type': 'Assertor',
             'name': 'a11y-toolkit',
             'release': {'@type': 'Version', 'revision': _version()},

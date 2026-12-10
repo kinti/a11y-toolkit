@@ -38,10 +38,10 @@ function run(entry) {
   const child = spawn(UVX, ['--from', `a11y-toolkit==${VERSION}`, SCRIPTS[entry] || entry, ...args], { stdio: 'inherit' });
   child.on('error', (e) => {
     if (e.code === 'ENOENT') {
-      console.error('a11y-toolkit: needs python3 (>=3.9) or uv.');
+      console.error('Achander: needs python3 (>=3.9) or uv.');
       console.error('  uv (one line): curl -LsSf https://astral.sh/uv/install.sh | sh');
       console.error('  or python3:    https://www.python.org/downloads/');
-      console.error('https://github.com/kinti/a11y-toolkit');
+      console.error('https://github.com/kinti/achander');
       process.exit(1);
     }
     throw e;

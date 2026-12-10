@@ -1,4 +1,4 @@
-# AGENTS.md — working on a11y-toolkit
+# AGENTS.md — working on Achander
 
 Rules for coding agents (and humans) contributing to this repository.
 

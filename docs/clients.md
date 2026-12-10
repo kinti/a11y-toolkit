@@ -1,4 +1,4 @@
-# Installing a11y-toolkit in your MCP client
+# Installing Achander in your MCP client
 
 The server speaks **standard MCP over stdio** (JSON-RPC, zero dependencies,
 Python 3.9+), so it runs anywhere MCP runs. The only thing that changes per
@@ -19,7 +19,7 @@ snapshots and scroll walks start a browser.
 ## Claude Code
 
 ```bash
-claude mcp add a11y-toolkit -- uvx --from a11y-toolkit a11y-toolkit-mcp
+claude mcp add achander -- uvx --from a11y-toolkit a11y-toolkit-mcp
 ```
 
 ## Claude Desktop / Cursor / Windsurf / Cline / Continue / ZCode / any JSON-config client

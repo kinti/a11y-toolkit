@@ -1,4 +1,4 @@
-# Contributing to a11y-toolkit
+# Contributing to Achander
 
 Start from [docs/ARCHITECTURE.md](../docs/ARCHITECTURE.md) — the one-file map
 (module table, decision log D1-D12, trap catalogue T1-T12, release ritual),
@@ -21,7 +21,7 @@ every contribution — they are what makes this toolkit different:
 ## Setup
 
 ```bash
-git clone https://github.com/kinti/a11y-toolkit && cd a11y-toolkit
+git clone https://github.com/kinti/achander && cd achander
 python3 tests/test_contrast.py && python3 tests/test_audit.py   # core suites, no deps
 pip install playwright && playwright install chromium
 python3 tests/test_dom.py && python3 tests/test_mcp.py          # full suites
@@ -38,7 +38,7 @@ python3 tests/test_dom.py && python3 tests/test_mcp.py          # full suites
 - **Translations**: the designed first contribution — one JSON file per
   language, validated mechanically by `tests/test_locales.py`, no code
   involved. Claim an
-  [open locale issue](https://github.com/kinti/a11y-toolkit/issues?q=is%3Aissue+is%3Aopen+label%3A%22good+first+issue%22)
+  [open locale issue](https://github.com/kinti/achander/issues?q=is%3Aissue+is%3Aopen+label%3A%22good+first+issue%22)
   or use the *Add a language* issue template; the step-by-step guide is
   [docs/i18n.md](../docs/i18n.md). The ladder from there: docs → bug fix →
   feature. Human translation only — machine translation is rejected.

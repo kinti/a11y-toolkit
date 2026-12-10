@@ -1,4 +1,4 @@
-# @kinti/a11y-toolkit (npm launcher)
+# Achander on npm (`@kinti/a11y-toolkit`)
 
 Zero-dependency WCAG 2.2 accessibility engine: **38 MCP tools + CLI**. This
 npm package is a thin Node launcher — the engine itself is Python
@@ -8,8 +8,8 @@ installed globally.
 ## Use
 
 ```bash
-npx -y @kinti/a11y-toolkit audit --url https://example.com     # CLI
-npx -y @kinti/a11y-toolkit pair "#1f2328" "#fbfaf7"            # contrast
+npx -y -p @kinti/a11y-toolkit achander audit --url https://example.com
+npx -y -p @kinti/a11y-toolkit achander pair "#1f2328" "#fbfaf7"
 ```
 
 As an MCP server (stdio):
@@ -26,4 +26,4 @@ Python at runtime, installed on demand by [uv](https://docs.astral.sh/uv/)
 launcher prints the exact one-liner for your OS.
 
 Prefer pure Python? `uvx --from a11y-toolkit a11y-toolkit-mcp` is the same
-thing without Node. Docs: [kinti/a11y-toolkit](https://github.com/kinti/a11y-toolkit).
+thing without Node. Docs: [kinti/a11y-toolkit](https://github.com/kinti/achander).

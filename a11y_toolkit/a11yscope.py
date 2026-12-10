@@ -239,7 +239,7 @@ def build_scope(reports, standard='wcag22', target='web', answers=None,
         'format': 'a11y-scope/1',
         'lang': lang,
         'generated': datetime.now(timezone.utc).isoformat(timespec='seconds'),
-        'tool': 'a11y-toolkit (github.com/kinti/a11y-toolkit)',
+        'tool': 'a11y-toolkit (github.com/kinti/achander)',
         'standard': (enstd.STANDARD_NAME if standard == 'en301549'
                  else a11yrgaa.STANDARD_NAME if standard == 'rgaa'
                  else 'WCAG 2.2 (A/AA)'),

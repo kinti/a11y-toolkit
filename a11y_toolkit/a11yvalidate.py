@@ -28,7 +28,7 @@ def _ua():
     # lazy: server importa este módulo arriba; la versión vive en un solo
     # sitio (antes: UA hardcodeado dos majors atrás)
     from .server import VERSION
-    return f'a11y-toolkit/{VERSION} (WCAG audit; github.com/kinti/a11y-toolkit)'
+    return f'a11y-toolkit/{VERSION} (WCAG audit; github.com/kinti/achander)'
 
 
 def _criterion_for(message):

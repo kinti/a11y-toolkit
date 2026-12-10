@@ -138,7 +138,7 @@ def from_report(report, driver_version=None, standard=None, target=None):
         'tool': {'driver': {
             'name': 'a11y-toolkit',
             'version': driver_version,
-            'informationUri': 'https://github.com/kinti/a11y-toolkit',
+            'informationUri': 'https://github.com/kinti/achander',
             'rules': sorted(rules.values(), key=lambda r: r['id']),
         }},
         'results': results,

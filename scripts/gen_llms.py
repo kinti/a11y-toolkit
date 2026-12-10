@@ -23,7 +23,7 @@ from a11y_toolkit import server  # noqa: E402
 from gen_readme import CATEGORIAS  # noqa: E402  (fuente única de categorías)
 
 DESTINO = os.path.join(AQUI, 'llms.txt')
-REPO = 'https://github.com/kinti/a11y-toolkit'
+REPO = 'https://github.com/kinti/achander'
 RESUMEN_ACT = os.path.join(AQUI, 'docs', 'act-report-summary.md')
 
 
@@ -84,11 +84,11 @@ def build():
     sin_cat = [t['name'] for t in server.TOOLS if t['name'] not in por_cat]
     assert not sin_cat, f'tools sin categoría (van en gen_readme.CATEGORIAS): {sin_cat}'
     L = []
-    L.append('# a11y-toolkit')
+    L.append('# Achander')
     L.append('')
     L.append('> The accessibility layer for AI coding agents: a zero-dependency '
              f'Python engine (MCP server, {len(server.TOOLS)} tools + '
-             f'{len(server._PROMPTS)} prompts, CLI `a11ytoolkit`, '
+             f'{len(server._PROMPTS)} prompts, CLI `achander`, '
              'MIT) that audits, fixes, documents and watches WCAG 2.2 — and never '
              'signs conformance: the machine finds, the human signs. Bilingual '
              'es/en output. Runs anywhere MCP runs.')
@@ -108,9 +108,9 @@ def build():
     L.append('')
     L.append('## Quickstart')
     L.append('```bash')
-    L.append('claude mcp add a11y-toolkit -- uvx --from a11y-toolkit a11y-toolkit-mcp')
+    L.append('claude mcp add achander -- uvx --from a11y-toolkit a11y-toolkit-mcp')
     L.append('# or any MCP client: command "uvx", args ["--from","a11y-toolkit","a11y-toolkit-mcp"]')
-    L.append('# CLI only: pip install a11y-toolkit && a11ytoolkit audit --url https://example.com')
+    L.append('# CLI only: pip install a11y-toolkit && achander audit --url https://example.com')
     L.append('```')
     L.append('')
     L.append(f'## Tools ({len(server.TOOLS)})')
@@ -131,6 +131,7 @@ def build():
         L.append(f'- `{p["name"]}` — {primera}')
     L.append('')
     L.append('## Documentation')
+    L.append(f'- [Migration and compatibility]({REPO}/blob/main/docs/migration-achander.md): repository, install names and commands')
     L.append(f'- [Full tools reference]({REPO}/blob/main/docs/tools.md): every tool, arguments and annotations')
     L.append(f'- [Install per client]({REPO}/blob/main/docs/clients.md): Claude Code, Cursor, Windsurf and more')
     L.append(f'- [Agent benchmark]({REPO}/blob/main/docs/benchmark-agents.md): blindfold journeys on live sites + the Spanish sample')

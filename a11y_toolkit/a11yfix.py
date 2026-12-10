@@ -440,7 +440,7 @@ def _star_nudge_once():
     except OSError:
         return
     print('If a11y-toolkit saved you time, a star helps other auditors find '
-          'it: github.com/kinti/a11y-toolkit  (shown once; '
+          'it: github.com/kinti/achander  (shown once; '
           'A11Y_NO_STAR_NUDGE=1 silences)', file=sys.stderr)
 
 

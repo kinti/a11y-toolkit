@@ -33,7 +33,7 @@ class Terminal(StringIO):
 
 
 sys.path.insert(0, ROOT)
-from a11y_toolkit.a11y import main  # noqa: E402
+from a11y_toolkit.a11y import _TERMINAL_ART, main  # noqa: E402
 
 # The terminal banner goes to stderr, while stdout still carries valid JSON.
 for columns, no_color in (('80', ''), ('80', '1'), ('40', '')):
@@ -43,8 +43,8 @@ for columns, no_color in (('80', ''), ('80', '1'), ('40', '')):
         assert main(['pair', '#767676', '#ffffff']) == 0
     assert abs(json.loads(stdout.getvalue())['ratio'] - 4.54) < 0.02
     banner = stderr.getvalue()
-    assert banner.count('a11y-toolkit by a11y.es') == 1
-    assert ('|_.__/' in banner) == (columns == '80')
+    assert banner.count('Achander by a11y.es') == 1
+    assert (_TERMINAL_ART in banner) == (columns == '80')
     assert banner.startswith('\x1b[1;32m') == (not no_color)
     if not no_color:
         assert banner.endswith('\x1b[0m\n\n')

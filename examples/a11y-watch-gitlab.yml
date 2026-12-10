@@ -2,7 +2,7 @@
 #
 # Uso (desde TU .gitlab-ci.yml):
 #   include:
-#     - remote: 'https://raw.githubusercontent.com/kinti/a11y-toolkit/main/examples/a11y-watch-gitlab.yml'
+#     - remote: 'https://raw.githubusercontent.com/kinti/achander/main/examples/a11y-watch-gitlab.yml'
 #   variables:
 #     SITE_URL: "https://mysite.example"
 #

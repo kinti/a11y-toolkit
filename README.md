@@ -1,12 +1,10 @@
-# a11y-toolkit by a11y.es
+# Achander
 
-**WCAG 2.2 accessibility checks for coding agents, developers and CI.**
+**Web accessibility engine for coding agents, developers and CI.**
 
-An automated check finds some of the accessibility problems and stops there.
-a11y-toolkit keeps going: audit an HTML file or a live page, find out how to
-fix each issue, and check what changed before you ship. When a human needs to
-review the result, export a verifiable evidence pack with the findings and
-the checks that still need attention.
+Audit an HTML file or a live page against WCAG 2.2, see how to fix each finding,
+and check what changed before you ship. Export a verifiable evidence pack for
+human review and watch for regressions in CI.
 
 Free to run yourself under the MIT license. Built by [Jesús Quintana
 Fernández](https://jquin.net/), who has been auditing websites for
@@ -19,7 +17,7 @@ Prefer auditing in the browser? The free Lince extension works in Chrome and Fir
 
 [![Install Lince from the Chrome Web Store](https://img.shields.io/badge/Lince-Chrome_Web_Store-4285F4?logo=googlechrome&logoColor=white)](https://chromewebstore.google.com/detail/lince-%C2%B7-accessibility-aud/jeondfjhnmbjhpknofdioibhbhpophno) · [![Install Lince from Firefox Add-ons](https://img.shields.io/badge/Lince-Firefox_Add--ons-FF7139?logo=firefoxbrowser&logoColor=white)](https://addons.mozilla.org/firefox/addon/lince-accessibility-audit/)
 
-[![CI](https://github.com/kinti/a11y-toolkit/actions/workflows/ci.yml/badge.svg)](https://github.com/kinti/a11y-toolkit/actions/workflows/ci.yml)
+[![CI](https://github.com/kinti/achander/actions/workflows/ci.yml/badge.svg)](https://github.com/kinti/achander/actions/workflows/ci.yml)
 [![PyPI](https://img.shields.io/pypi/v/a11y-toolkit)](https://pypi.org/project/a11y-toolkit/)
 [![npm](https://img.shields.io/npm/v/%40kinti%2Fa11y-toolkit)](https://www.npmjs.com/package/@kinti/a11y-toolkit)
 [![Downloads](https://img.shields.io/pypi/dm/a11y-toolkit)](https://pypistats.org/packages/a11y-toolkit)
@@ -27,13 +25,13 @@ Prefer auditing in the browser? The free Lince extension works in Chrome and Fir
 [![MCP](https://img.shields.io/badge/Model%20Context%20Protocol-server-purple)](https://modelcontextprotocol.io)
 [![Sponsor](https://img.shields.io/badge/Sponsor-%E2%9D%A4-pink)](https://github.com/sponsors/kinti)
 [![Socket score](https://socket.dev/api/badge/pypi/package/a11y-toolkit)](https://socket.dev/pypi/package/a11y-toolkit/overview)
-[![OpenSSF Scorecard](https://api.securityscorecards.dev/projects/github.com/kinti/a11y-toolkit/badge)](https://scorecard.dev/viewer/?uri=github.com/kinti/a11y-toolkit)
+[![OpenSSF Scorecard](https://api.securityscorecards.dev/projects/github.com/kinti/achander/badge)](https://scorecard.dev/viewer/?uri=github.com/kinti/achander)
 [![OpenSSF Best Practices](https://www.bestpractices.dev/projects/16107/badge)](https://www.bestpractices.dev/en/projects/16107)
-[![ACT assisted: 37 of 37 approved rules complete](https://img.shields.io/badge/ACT%20assisted-37%2F37%20approved%20rules%20complete-brightgreen)](https://github.com/kinti/a11y-toolkit/blob/main/docs/act-oracle-review.md)
+[![ACT assisted: 37 of 37 approved rules complete](https://img.shields.io/badge/ACT%20assisted-37%2F37%20approved%20rules%20complete-brightgreen)](https://github.com/kinti/achander/blob/main/docs/act-oracle-review.md)
 [![Releases](https://img.shields.io/badge/releases-OIDC%20provenance%20signed-blue)](.github/workflows/publish.yml)
 [![Dependencies](https://img.shields.io/badge/core%20dependencies-zero-blue)](pyproject.toml)
 [![Python Versions](https://img.shields.io/pypi/pyversions/a11y-toolkit)](https://pypi.org/project/a11y-toolkit/)
-[![GitHub Release](https://img.shields.io/github/v/release/kinti/a11y-toolkit)](https://github.com/kinti/a11y-toolkit/releases)
+[![GitHub Release](https://img.shields.io/github/v/release/kinti/achander)](https://github.com/kinti/achander/releases)
 
 <p align="center">
   <a href="https://madebyhuman.iamjarl.com"><img src="https://madebyhuman.iamjarl.com/badges/loop-white.svg" alt="Human in the Loop" height="34"></a>
@@ -49,7 +47,7 @@ Run a local contrast check with `uvx`. The expected ratio is **4.54:1**.
 [uv tool guide](https://docs.astral.sh/uv/guides/tools/)
 
 ```sh
-uvx --from a11y-toolkit a11ytoolkit pair "#767676" "#ffffff"
+uvx --from a11y-toolkit achander pair "#767676" "#ffffff"
 ```
 
 Install the CLI with `uv tool install a11y-toolkit` or run
@@ -57,12 +55,16 @@ Install the CLI with `uv tool install a11y-toolkit` or run
 Then audit a public page or pass `--file page.html` to audit local HTML.
 
 ```sh
-a11ytoolkit audit --url https://example.com
+achander audit --url https://example.com
 ```
+
+Already using a11y-toolkit? Your installations, MCP configurations and
+`a11ytoolkit` scripts keep working. `achander` is included when you upgrade.
+[Migration and compatibility](docs/migration-achander.md)
 
 Each finding includes a WCAG criterion, severity and remediation. Check
 `not_measured` for the criteria that this audit did not measure. Run
-`a11ytoolkit route --url https://example.com` to see what to check next.
+`achander route --url https://example.com` to see what to check next.
 The CLI writes UTF-8 on every platform, so a report sent to a file or a pipe
 (`> report.json`) is a valid file on Windows too.
 
@@ -102,8 +104,8 @@ pixel-based contrast checks.
 python -m pip install a11y-toolkit playwright pillow
 python -m playwright install chromium
 # Checks keyboard scrolling and captures focus evidence with background animations paused.
-a11ytoolkit dom https://example.com > rendered.json  # visible labels vs accessible names, frame coverage, and focus evidence
-a11ytoolkit audit --url https://example.com/schedule  # includes multilevel header review
+achander dom https://example.com > rendered.json  # visible labels vs accessible names, frame coverage, and focus evidence
+achander audit --url https://example.com/schedule  # includes multilevel header review
 ```
 
 The CLI has no browser option and uses the first engine it finds. Choose the
@@ -144,8 +146,8 @@ the elements the report can locate in the original source, and
 `marks.json` lists the path of each marked element.
 
 ```sh
-a11ytoolkit audit --file page.html > audit.json
-a11ytoolkit annotate page.html --report audit.json -o annotated.html --marks marks.json
+achander audit --file page.html > audit.json
+achander annotate page.html --report audit.json -o annotated.html --marks marks.json
 ```
 
 ![The demo email field is outlined and tagged m1. The marks.json panel shows two findings with the same tag.](docs/annotated-page.png)
@@ -154,7 +156,7 @@ In the demo, mark `m1` locates both findings on the email field. The field
 uses only a placeholder as its label and has no `autocomplete` attribute.
 
 Apply the remediation in `page.html`, then repeat the audit. For text contrast,
-`a11ytoolkit pair "#767676" "#ffffff"` measures the color pair and reports the
+`achander pair "#767676" "#ffffff"` measures the color pair and reports the
 thresholds. Use a rendered check for text over images and gradients.
 
 ### Check text contrast over a photo
@@ -164,7 +166,7 @@ identifies the cell with the lowest share of pixels reaching the 4.5:1
 threshold for normal text.
 
 ```sh
-a11ytoolkit image docs/contrast-demo-photo.jpg --text "#ffffff" --region 40,108,720,126
+achander image docs/contrast-demo-photo.jpg --text "#ffffff" --region 40,108,720,126
 ```
 
 ![White text crosses a dark cliff and bright sky. The top-right cell of the headline box is highlighted.](docs/photo-contrast.png)
@@ -179,14 +181,14 @@ findings you have already accepted. Commit the budget so CI can use it as a
 baseline.
 
 ```sh
-a11ytoolkit budget --init --audit audit.json > budget.json
+achander budget --init --audit audit.json > budget.json
 ```
 
 After the next change, audit the **same** file again and compare it with the saved budget.
 
 ```sh
-a11ytoolkit audit --file page.html > next.json
-a11ytoolkit budget --budget budget.json --audit next.json
+achander audit --file page.html > next.json
+achander budget --budget budget.json --audit next.json
 ```
 
 | Exit | Result |
@@ -197,7 +199,7 @@ a11ytoolkit budget --budget budget.json --audit next.json
 
 Keep browser, color scheme and session type consistent when comparing live
 captures. To check changed HTML in a Git branch, use
-`a11ytoolkit audit --changed --base origin/main`. To compare focus order in a
+`achander audit --changed --base origin/main`. To compare focus order in a
 scripted journey, use `trace`. A script action may declare `expect_announcement`, the live
 region that must announce after it (4.1.3): `trace` exits 2 when the announcement
 does not reach that region and 1 when the step cannot be concluded. [CI and
@@ -205,9 +207,9 @@ keyboard recipes](docs/cookbook.md)
 
 ```sh
 # Includes live-region diagnostics in after.json.
-a11ytoolkit trace https://mysite --script journey.json --capture-dialog-state -o after.json
-a11ytoolkit trace diff before.json after.json --gate-dialog-state
-a11ytoolkit trace https://mysite --script publish.json   # with expect_announcement: exit 2 = missed, 1 = review
+achander trace https://mysite --script journey.json --capture-dialog-state -o after.json
+achander trace diff before.json after.json --gate-dialog-state
+achander trace https://mysite --script publish.json   # with expect_announcement: exit 2 = missed, 1 = review
 ```
 
 `--capture-dialog-state` records, after each step, whether a dialog is open
@@ -226,7 +228,7 @@ before positional paths. In a crawl, failed URLs do not spend the page
 quota; the crawl stops after failures reach twice the quota and the report
 says so with `failed_pages_capped`.
 
-`a11ytoolkit init` also installs a write-time gate in `.claude/settings.json`.
+`achander init` also installs a write-time gate in `.claude/settings.json`.
 `guard` fails closed: a save the engine cannot audit (over 3 MB,
 unparseable) returns `decision: "error"` and exit 1 instead of `allow`;
 `A11Y_GATE=off` bypasses the hook and `--lang es` answers in Spanish.
@@ -246,7 +248,7 @@ same page, and it rejects only with complete proof.
 ### Hand off the evidence
 
 ```sh
-a11ytoolkit evidence next.json -o evidence-pack.json
+achander evidence next.json -o evidence-pack.json
 ```
 
 An evidence pack includes the source reports, a 55-criterion matrix and the
@@ -343,7 +345,7 @@ comes out as a question; `a11y_oracle` records the answer with its evidence.
 ### Review ACT questions
 
 ```sh
-a11ytoolkit audit --url https://example.com > audit.json
+achander audit --url https://example.com > audit.json
 python3 scripts/act_report.py --repo /path/to/wcag-act-rules --scroll-browser webkit \
   --answers docs/act-oracle-review-records.json --out-dir /tmp/act-assisted
 ```
@@ -361,7 +363,7 @@ are `untested` and the generator exits 1. [MCP reference](docs/tools.md#a11y_ora
 ### Check role mappings against Web Platform Tests
 
 ```sh
-a11ytoolkit dom https://example.com > rendered.json
+achander dom https://example.com > rendered.json
 python3 scripts/wpt_aam.py --repo /path/to/wpt --toolkit-browser webkit --output /tmp/wpt-aam.json
 ```
 
@@ -457,8 +459,8 @@ from the MCP definitions, and CI checks that they stay in sync.
 
 Fix a bug, improve a recipe or add a locale. Locale packs can be validated
 with `python3 tests/test_locales.py`. [Translation guide](docs/i18n.md) ·
-[Good first issues](https://github.com/kinti/a11y-toolkit/issues?q=is%3Aissue+is%3Aopen+label%3A%22good%20first%20issue%22) ·
-[Discussions](https://github.com/kinti/a11y-toolkit/discussions)
+[Good first issues](https://github.com/kinti/achander/issues?q=is%3Aissue+is%3Aopen+label%3A%22good%20first%20issue%22) ·
+[Discussions](https://github.com/kinti/achander/discussions)
 
 ## About
 
@@ -466,7 +468,7 @@ I have been auditing websites for accessibility since 2003. I built this
 toolkit so the person fixing an issue can find it and the person reviewing
 the fix can check the evidence. If a result surprises you, share the smallest
 page that reproduces it. [Jesús Quintana Fernández](https://jquin.net/) ·
-[Report an issue](https://github.com/kinti/a11y-toolkit/issues/new/choose)
+[Report an issue](https://github.com/kinti/achander/issues/new/choose)
 
 The toolkit is used by a11y.es for hosted accessibility monitoring. [a11y.es](https://a11y.es)
 

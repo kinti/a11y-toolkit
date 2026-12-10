@@ -13,14 +13,14 @@
 ## 2. Questions → GitHub Discussions
 
 Open a thread in
-[Discussions → Q&A](https://github.com/kinti/a11y-toolkit/discussions/categories/q-a)
+[Discussions → Q&A](https://github.com/kinti/achander/discussions/categories/q-a)
 with: what you ran, what you expected, what came out. The maintainer
 answers; good threads become docs.
 
 ## 3. Bugs and feature requests → Issues
 
-- [Bug report](https://github.com/kinti/a11y-toolkit/issues/new?template=bug_report.yml)
-- [Feature request](https://github.com/kinti/a11y-toolkit/issues/new?template=feature_request.yml)
+- [Bug report](https://github.com/kinti/achander/issues/new?template=bug_report.yml)
+- [Feature request](https://github.com/kinti/achander/issues/new?template=feature_request.yml)
 - Security-sensitive? Do NOT open an issue — see [SECURITY.md](SECURITY.md)
   for the private channel.
 

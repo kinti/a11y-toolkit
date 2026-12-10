@@ -1,5 +1,15 @@
 # Changelog
 
+## 5.57.0 — 2026-12-10
+
+- Introduce Achander as the name of the web accessibility engine and move
+  its source to `kinti/achander`. The new `achander` command uses the same
+  CLI as `a11ytoolkit` and the existing npm launcher. Package names, the
+  MCP server identifier, tool names, scoring and report formats retain
+  their existing contracts. Refresh the terminal banner, demos and install
+  examples together. The migration guide documents the public names and
+  the checks that verify a release.
+
 ## 5.56.0 — 2026-12-09
 
 - Refresh the pinned ACT report with the original fixture assets. The

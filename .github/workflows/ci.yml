@@ -21,6 +21,7 @@ jobs:
       - name: Package smoke test (pip install .)
         run: |
           pip install .
+          achander pair "#767676" "#ffffff"
           a11ytoolkit pair "#767676" "#ffffff"
           python3 -c "from a11y_toolkit import server, a11ydom; print('server imports OK,', len(server.TOOLS), 'tools,', len(server._PROMPTS), 'prompts')"
           # in-package data must survive the install: rgaa.json once crashed

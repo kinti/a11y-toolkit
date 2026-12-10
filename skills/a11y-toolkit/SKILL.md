@@ -134,5 +134,5 @@ page. If a run hangs, look for orphan chromium processes and retry.
 
 - Images: Pillow if present, else macOS `sips`; PPM always — zero deps otherwise.
 - The math is identical to the public web version: https://jquin.net/lab/
-- Canonical source + MCP install: https://github.com/kinti/a11y-toolkit
+- Canonical source + MCP install: https://github.com/kinti/achander
 - Test suites: `tests/test_audit.py`, `tests/test_contrast.py`, `tests/test_dom.py`, `tests/test_mcp.py` (plus v32/cli/solido).

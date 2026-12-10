@@ -48,6 +48,6 @@ travels with the baseline, not with the workflow.
 
 `v1` tracks the latest major (append-only fixes); pin a tag for exact
 reproducibility. The action has no dependencies of its own — it installs
-[a11y-toolkit](https://github.com/kinti/a11y-toolkit) (MIT, stdlib-only) from
+[a11y-toolkit](https://github.com/kinti/achander) (MIT, stdlib-only) from
 PyPI at run time. Source of truth for the action lives HERE; the toolkit repo
 carries a mirrored copy under `examples/action-a11y-watch/` for reference.

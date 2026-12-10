@@ -1,9 +1,9 @@
-# a11y-toolkit
+# Achander
 
-> The accessibility layer for AI coding agents: a zero-dependency Python engine (MCP server, 38 tools + 5 prompts, CLI `a11ytoolkit`, MIT) that audits, fixes, documents and watches WCAG 2.2 — and never signs conformance: the machine finds, the human signs. Bilingual es/en output. Runs anywhere MCP runs.
+> The accessibility layer for AI coding agents: a zero-dependency Python engine (MCP server, 38 tools + 5 prompts, CLI `achander`, MIT) that audits, fixes, documents and watches WCAG 2.2 — and never signs conformance: the machine finds, the human signs. Bilingual es/en output. Runs anywhere MCP runs.
 
 ## What is verifiably true (no marketing)
-- Implements 34 of the 37 approved W3C ACT rules completely and 3 partially, none inconsistently (W3C algorithm): the partial rules need to judge the content, so the engine asks and `a11y_oracle` records the answer; 213 of 224 expected failures detected automatically. 694 official test cases, 6 of 42 proposed rules complete, report regenerated on 2026-12-09 against w3c/wcag-act-rules 1255390 (https://github.com/kinti/a11y-toolkit/blob/main/docs/act-report-summary.md).
+- Implements 34 of the 37 approved W3C ACT rules completely and 3 partially, none inconsistently (W3C algorithm): the partial rules need to judge the content, so the engine asks and `a11y_oracle` records the answer; 213 of 224 expected failures detected automatically. 694 official test cases, 6 of 42 proposed rules complete, report regenerated on 2026-12-09 against w3c/wcag-act-rules 1255390 (https://github.com/kinti/achander/blob/main/docs/act-report-summary.md).
 - The WCAG 2.2 catalog (86 criteria, A/AA/AAA) and the WCAG 3 outcome registry are ingested from the canonical w3.org sources and pinned by tests.
 - Automation covers about one third of WCAG 2.2. Every report says so: filter, not verdict. The evidence pack prices the human remainder per criterion.
 - Zero telemetry, zero core dependencies (Playwright/Pillow optional behind import guards). Python 3.9+.
@@ -11,9 +11,9 @@
 
 ## Quickstart
 ```bash
-claude mcp add a11y-toolkit -- uvx --from a11y-toolkit a11y-toolkit-mcp
+claude mcp add achander -- uvx --from a11y-toolkit a11y-toolkit-mcp
 # or any MCP client: command "uvx", args ["--from","a11y-toolkit","a11y-toolkit-mcp"]
-# CLI only: pip install a11y-toolkit && a11ytoolkit audit --url https://example.com
+# CLI only: pip install a11y-toolkit && achander audit --url https://example.com
 ```
 
 ## Tools (38)
@@ -88,17 +88,18 @@ Start with `a11y_route` (the router): state a goal in plain language and get the
 - `blindfold-task` — Blindfold usability test — the agent attempts a real task perceiving ONLY the accessibility tree and acting only by accessible name and keyboard, logging friction per step; closes with a11y_journey_verdict
 
 ## Documentation
-- [Full tools reference](https://github.com/kinti/a11y-toolkit/blob/main/docs/tools.md): every tool, arguments and annotations
-- [Install per client](https://github.com/kinti/a11y-toolkit/blob/main/docs/clients.md): Claude Code, Cursor, Windsurf and more
-- [Agent benchmark](https://github.com/kinti/a11y-toolkit/blob/main/docs/benchmark-agents.md): blindfold journeys on live sites + the Spanish sample
-- [Journey example](https://github.com/kinti/a11y-toolkit/blob/main/docs/journey-example.md): GOV.UK 100 / IKEA Spain 0, full journals
-- [axe-core comparison](https://github.com/kinti/a11y-toolkit/blob/main/bench/README.md): monthly, real pages, methodology open
-- [Architecture](https://github.com/kinti/a11y-toolkit/blob/main/docs/ARCHITECTURE.md): module map, decisions D1+, traps
-- [i18n guide](https://github.com/kinti/a11y-toolkit/blob/main/docs/i18n.md): add a language in one PR
+- [Migration and compatibility](https://github.com/kinti/achander/blob/main/docs/migration-achander.md): repository, install names and commands
+- [Full tools reference](https://github.com/kinti/achander/blob/main/docs/tools.md): every tool, arguments and annotations
+- [Install per client](https://github.com/kinti/achander/blob/main/docs/clients.md): Claude Code, Cursor, Windsurf and more
+- [Agent benchmark](https://github.com/kinti/achander/blob/main/docs/benchmark-agents.md): blindfold journeys on live sites + the Spanish sample
+- [Journey example](https://github.com/kinti/achander/blob/main/docs/journey-example.md): GOV.UK 100 / IKEA Spain 0, full journals
+- [axe-core comparison](https://github.com/kinti/achander/blob/main/bench/README.md): monthly, real pages, methodology open
+- [Architecture](https://github.com/kinti/achander/blob/main/docs/ARCHITECTURE.md): module map, decisions D1+, traps
+- [i18n guide](https://github.com/kinti/achander/blob/main/docs/i18n.md): add a language in one PR
 
 ## Where it stops (the honest boundary)
 - Static audits cannot measure class/var() CSS contrast: the report says not_measured, a 100 is never "contrast is fine".
 - No tool asserts pass from the absence of findings.
 - Conformance is signed by a qualified human over verifiable evidence; nothing here signs it for you.
 
-Version: 5.56.0. Generated by `scripts/gen_llms.py` from `server.TOOLS` — never edit by hand.
+Version: 5.57.0. Generated by `scripts/gen_llms.py` from `server.TOOLS` — never edit by hand.

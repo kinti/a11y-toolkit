@@ -72,7 +72,8 @@ DEMO_FIX = DEMO_PARTIAL_FIX \
     .replace('class="mini"', 'class="mini" aria-label="OK"')
 informe2 = audit_html(DEMO_FIX, 'https://demo.site', lang='en')
 score_despues = informe2['score']
-svg_insignia = badge(score_despues, date=datetime.date.today().isoformat(), lang='en')
+svg_insignia = badge(score_despues, date=datetime.date.today().isoformat(), lang='en',
+                    brand='Achander')
 print(f'real: score {score_antes} → {score_despues}, sugerido {sugerido}')
 
 # ------------------------------------------------ pruebas a ciegas (ciegas) --
@@ -210,8 +211,8 @@ def demo_frames():
     contraste y nueva auditoría. Todo es salida real calculada arriba."""
     frames, hist, snap, escribe = terminal()
 
-    escribe('claude mcp add a11y-toolkit -- uvx --from a11y-toolkit a11y-toolkit-mcp',
-            f'<span class="ok">✓ a11y-toolkit registered</span>  '
+    escribe('claude mcp add achander -- uvx --from a11y-toolkit a11y-toolkit-mcp',
+            f'<span class="ok">✓ achander registered</span>  '
             f'<span class="c">({len(_server.TOOLS)} tools · {len(_server._PROMPTS)} prompts)</span>',
             hold=1100)
     salida_audit = (f'<span class="warn">score: {score_antes}/100</span>   '
@@ -220,19 +221,19 @@ def demo_frames():
                     + ''.join(f'\n<span class="bad">✗</span> <span class="c">{esc(c)}</span>  {esc(recorta(t))}'
                               for c, t in fallos)
                     + '\n<span class="c">automation ≈ 1/3 of WCAG — filter, not verdict</span>')
-    escribe('a11ytoolkit audit --url demo.site --lang en', salida_audit, hold=2400,
+    escribe('achander audit --file demo.html --lang en', salida_audit, hold=2400,
             blanco_previo=True)
-    escribe('a11ytoolkit pair "#999999" "#ffffff"',
+    escribe('achander pair "#999999" "#ffffff"',
             f'ratio: <span class="bad">{p["ratio"]:.2f}:1 ✗ AA</span>  →  aa_suggestion: '
             f'<span class="ok">{sugerido} ✓</span>', hold=1800, blanco_previo=True)
-    escribe('a11ytoolkit audit --url demo.site   # after the fix',
+    escribe('achander audit --file demo.html   # after the fix',
             f'<span class="ok">score: {score_despues}/100 ✓</span>   '
-            f'<span class="c">regression watch: a11ytoolkit budget · a11ytoolkit diff</span>',
+            f'<span class="c">regression watch: achander budget · achander diff</span>',
             hold=1600, blanco_previo=True)
     hist.append('')
     hist.append(svg_insignia.replace('\n', ' '))
-    hist.append(f'\n<span class="ok">a11y-toolkit</span>  MIT · github.com/kinti/a11y-toolkit'
-                f'\n<span class="c">uvx --from a11y-toolkit a11y-toolkit-mcp</span>')
+    hist.append('\n<span class="ok">Achander</span>  MIT · github.com/kinti/achander'
+                '\n<span class="c">uvx --from a11y-toolkit achander --help</span>')
     snap(list(hist), 3200)
     return frames
 
@@ -294,8 +295,8 @@ def blindfold_frames():
                 f'{journey["verdict"]} · {journey["score"]}/100</span>  '
                 f'<span class="c">{len(lista)} findings on {len(criterios)} criteria · '
                 f'usability evidence, never conformance</span>')
-    hist.append('<span class="ok">a11y-toolkit</span>  blindfold testing · MIT · '
-                'github.com/kinti/a11y-toolkit')
+    hist.append('<span class="ok">Achander</span>  blindfold testing · MIT · '
+                'github.com/kinti/achander')
     hist.append('<span class="c">the agent tries the task without seeing the page; '
                 'the toolkit prices the walk</span>')
     snap(list(hist), 3600)
@@ -320,7 +321,7 @@ def gate_frames(tmp):
     assert allowed['decision'] == 'allow', allowed
 
     frames, _hist, snap, _escribe = terminal()
-    snap(['<span class="p">$</span> a11ytoolkit init .', '',
+    snap(['<span class="p">$</span> achander init .', '',
           f'<span class="ok">✓ agent hook created: {esc(agent_file.as_posix())}</span>',
           f'<span class="ok">✓ write-time gate installed: {esc(settings.as_posix())}</span>', '',
           '<span class="c">New high or medium findings block the save.</span>'], 1800)
@@ -444,7 +445,7 @@ def readme_badges():
     for lang in ('en', 'es'):
         for stage, score in scores.items():
             path = badge_dir / f'demo-{stage}.{lang}.svg'
-            path.write_text(badge(score, lang=lang) + '\n', encoding='utf-8')
+            path.write_text(badge(score, lang=lang, brand='Achander') + '\n', encoding='utf-8')
 
 
 def newsletter_announcements(tmp):
@@ -528,7 +529,6 @@ body{{width:1280px;height:640px;overflow:hidden;position:relative;
 .wrap{{position:relative;padding:64px 72px;height:100%;display:flex;flex-direction:column;justify-content:space-between}}
 .kicker{{color:#58a6ff;font-weight:600;letter-spacing:.18em;font-size:15px;text-transform:uppercase}}
 h1{{font-size:76px;letter-spacing:-.02em;margin:10px 0 6px}}
-h1 .dot{{color:#3fb950}}
 .sub{{font-size:28px;color:#8b949e;font-weight:400}}
 .chips{{display:flex;gap:12px;margin-top:26px;flex-wrap:wrap}}
 .chip{{border:1px solid #30363d;border-radius:999px;padding:8px 18px;font-size:19px;color:#c9d1d9;background:#161b22}}
@@ -542,8 +542,8 @@ h1 .dot{{color:#3fb950}}
 <div class="wrap">
   <div>
     <div class="kicker">Model Context Protocol · WCAG 2.2 · es/en</div>
-    <h1>a11y<span class="dot">-</span>toolkit</h1>
-    <div class="sub">The accessibility layer for AI coding agents</div>
+    <h1>Achander</h1>
+    <div class="sub">Web accessibility engine for coding agents, developers and CI</div>
     <div class="chips">
       <div class="chip"><b>{len(_server.TOOLS)}</b> MCP tools</div>
       <div class="chip"><b>{len(_server._PROMPTS)}</b> prompts</div>
@@ -555,7 +555,7 @@ h1 .dot{{color:#3fb950}}
     </div>
   </div>
   <div class="foot">
-    <div class="code"><span class="p">$</span> uvx --from a11y-toolkit a11y-toolkit-mcp</div>
+    <div class="code"><span class="p">$</span> uvx --from a11y-toolkit achander --help</div>
     <div class="loop"><b>audit</b> → <b>fix</b> → <b>document</b> → <b>watch</b></div>
   </div>
 </div>
@@ -572,7 +572,7 @@ h1 .dot{{color:#3fb950}}
                                    device_scale_factor=2)
             social.set_content(social_html)
             social.wait_for_timeout(120)
-            social.screenshot(path=os.path.join(AQUI, 'social-preview.png'))
+            social.screenshot(path=os.path.join(AQUI, 'social-preview.png'), scale='css')
             social.close()
             page = nav.new_page(viewport={'width': ANCHO, 'height': ALTO},
                                 device_scale_factor=2)

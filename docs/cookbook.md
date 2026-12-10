@@ -59,7 +59,7 @@ the glyphs.
 
 ```bash
 at evidence audit.json kbd.json --snapshot snap.json -o pack.json
-curl -sLO https://raw.githubusercontent.com/kinti/a11y-toolkit/main/scripts/verify_pack.py
+curl -sLO https://raw.githubusercontent.com/kinti/achander/main/scripts/verify_pack.py
 python3 verify_pack.py pack.json     # 0 = the seal holds; needs no toolkit
 ```
 

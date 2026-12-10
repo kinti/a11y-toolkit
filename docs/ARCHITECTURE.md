@@ -7,7 +7,8 @@ read this. Every claim here that can be pinned by a test IS pinned by
 ## What this is
 
 a11y-toolkit is the machine half of WCAG 2.2 conformance work: an MCP server
-(38 tools + 5 prompts) and a CLI (`a11ytoolkit`) that audit, fix, document,
+(38 tools + 5 prompts) and a CLI (`achander`, also available as `a11ytoolkit`)
+that audit, fix, document,
 watch and hand off accessibility findings. The remaining human review is grouped by effort class. Zero dependencies at the core; Playwright/Pillow optional behind
 import guards. Output es/en; wire keys English (`a11y-evidence-pack/3`).
 
@@ -65,7 +66,7 @@ import guards. Output es/en; wire keys English (`a11y-evidence-pack/3`).
 
 PyPI `a11y-toolkit` · GitHub releases · official MCP registry
 (`io.github.kinti/a11y-toolkit`) · `server.json` · console scripts
-(`a11ytoolkit`, `a11y-toolkit-mcp`) · README counts · docs/gen-visuals.py.
+(`achander`, `a11ytoolkit`, `a11y-toolkit-mcp`) · README counts · docs/gen-visuals.py.
 
 ## Release workflow
 
@@ -81,14 +82,18 @@ PyPI `a11y-toolkit` · GitHub releases · official MCP registry
    and test the installed CLI.
 3. `make release V=X.Y.Z` runs the release gate, creates a single
    `vX.Y.Z` commit and tag, and pushes them to `origin`. The tag triggers
-   the PyPI and npm workflows. The npm trusted publisher authorizes
-   `kinti/a11y-toolkit` and `npm.yml` on GitHub-hosted runners. The MCP job
+   the PyPI and npm workflows. PyPI authorizes `kinti/achander` with
+   `publish.yml` and the `pypi` environment. npm authorizes `kinti/achander`
+   and `npm.yml` on GitHub-hosted runners. The MCP job
    waits for both exact package versions and a downloadable npm tarball
    before submitting `server.json` with GitHub OIDC.
 4. Verify that PyPI, npm and the MCP registry all serve the tagged version.
    Record the tagged commit when handing the release to a consumer. Hosts
    that run synchronous Playwright on worker threads can use
    `A11Y_BROWSER_POOL=0` to give each call its own browser lifecycle.
+
+See [Migration and compatibility](migration-achander.md) for the public
+names, GitHub redirect and release verification commands.
 
 For the ACT report, run `python3 scripts/act_report.py --repo /path/to/wcag-act-rules`
 with Playwright, Chromium and the pinned fixture assets. The documented

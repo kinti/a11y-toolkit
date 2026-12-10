@@ -23,7 +23,9 @@ def main():
     server = json.load(open(os.path.join(ROOT, 'server.json')))
     check('versión = server.json (anti-deriva)', pkg['version'] == server['version'],
           f"{pkg['version']} vs {server['version']}")
-    check('bins declarados', set(pkg['bin']) == {'a11y-toolkit', 'a11y-toolkit-mcp'})
+    check('bins declarados', set(pkg['bin']) == {'achander', 'a11y-toolkit', 'a11y-toolkit-mcp'})
+    check('Achander and the legacy CLI share the same launcher',
+          pkg['bin']['achander'] == pkg['bin']['a11y-toolkit'])
     files = set(pkg['files'])
     check('files cubre los bins y los dos ficheros del lanzador',
           {'bin/', 'lib/_bootstrap.py', 'lib/runner.cjs'} <= files)
