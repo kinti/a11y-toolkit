@@ -23,9 +23,11 @@ const nav = [
   { page: 'docs', text: ui.docs },
   { page: 'standards', text: ui.standards },
   { page: 'line', text: ui.line },
+  { href: (language === 'es' ? '' : `/${language}`) + '/precios', text: ui.precios },
   { page: 'project', text: ui.project },
 ] as const;
 const inCapabilities = page === 'web' || page === 'documents' || page === 'apps';
+const saas = language === 'es' ? '' : `/${language}`;
 ---
 <!doctype html>
 <html lang={language}>
@@ -53,8 +55,8 @@ const inCapabilities = page === 'web' || page === 'documents' || page === 'apps'
         <nav class="site-nav" aria-label={ui.nav}>
           {nav.map((item) => (
             <a
-              href={paths[item.page][language]}
-              aria-current={page === item.page ? 'page' : item.page === 'capabilities' && inCapabilities ? 'true' : undefined}
+              href={'href' in item ? item.href : paths[item.page][language]}
+              aria-current={'page' in item && page === item.page ? 'page' : item.page === 'capabilities' && inCapabilities ? 'true' : undefined}
             >{item.text}</a>
           ))}
         </nav>
@@ -86,6 +88,9 @@ const inCapabilities = page === 'web' || page === 'documents' || page === 'apps'
           <li><a href={paths.accessibility[language]} aria-current={page === 'accessibility' ? 'page' : undefined}>{ui.accessibility}</a></li>
           <li><a href={paths.sitemap[language]} aria-current={page === 'sitemap' ? 'page' : undefined}>{ui.sitemap}</a></li>
           <li><a href={`${repository}/issues/new/choose`}>{ui.report}</a></li>
+          <li><a href={`${saas}/blog`}>Blog</a></li>
+          <li><a href={`${saas}/guias`}>Guías</a></li>
+          <li><a href={`${saas}/ayuda`}>{language === "en" ? "Help" : "Axuda"}</a></li>
           <li><a href="https://app.achander.com">Entrar al panel</a></li>
         </ul>
       </div>
