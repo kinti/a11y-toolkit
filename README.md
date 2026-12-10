@@ -1,4 +1,4 @@
-# Achander
+# Achander (formerly a11y-toolkit)
 
 **Web accessibility engine for coding agents, developers and CI.**
 
