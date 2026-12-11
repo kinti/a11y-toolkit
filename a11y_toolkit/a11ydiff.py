@@ -66,16 +66,30 @@ _LAUNCHERS = {
 # lo que la persona hubiera tecleado, contraseñas incluidas. Solo inputs-botón
 # (submit/button/reset), cuyo value es el rótulo estático de la página — la
 # misma regla que ya seguía el COLLECTOR.
+# FOCO PROFUNDO: document.activeElement es el HOST cuando el foco vive en un
+# shadow root abierto — la firma baja por la cadena de shadowRoot.activeElement
+# para nombrar la parada REAL (revisión externa 12-dic: dos botones internos
+# quedaban como «#host» y el recorrido daba por cerrado el ciclo). Un id
+# interno solo es único DENTRO de su raíz: la firma compuesta anfitrión→hijo
+# no colisiona entre raíces.
 FOCUS_KEY_JS = r'''() => {
-  const el = document.activeElement;
+  const sig = el => {
+    const link = el.closest ? el.closest('a[href]') : null;
+    let name = el.getAttribute('aria-label') || (el.innerText || '')
+      .replace(/\s+/g,' ').trim() || el.getAttribute('title') ||
+      (el.tagName==='INPUT' && ['submit','button','reset'].includes(el.type)
+        ? el.value : '') || '';
+    return el.id ? '#'+el.id : el.tagName.toLowerCase()+':'+name.slice(0,60).toLowerCase()+
+      (link ? ':'+link.getAttribute('href') : '');
+  };
+  let el = document.activeElement;
   if (!el || el === document.body) return null;
-  const link = el.closest('a[href]');
-  let name = el.getAttribute('aria-label') || (el.innerText || '')
-    .replace(/\s+/g,' ').trim() || el.getAttribute('title') ||
-    (el.tagName==='INPUT' && ['submit','button','reset'].includes(el.type)
-      ? el.value : '') || '';
-  return el.id ? '#'+el.id : el.tagName.toLowerCase()+':'+name.slice(0,60).toLowerCase()+
-    (link ? ':'+link.getAttribute('href') : '');
+  const parts = [sig(el)];
+  while (el.shadowRoot && el.shadowRoot.activeElement) {
+    el = el.shadowRoot.activeElement;
+    parts.push(sig(el));
+  }
+  return parts.length > 1 ? parts.join('→') : parts[0];
 }'''
 
 # Pase de foco por IDENTIDAD de elemento, no por firma: dos enfocables
@@ -83,53 +97,90 @@ FOCUS_KEY_JS = r'''() => {
 # fila) y la firma repetida truncaba el pase a la segunda aparición. El primer
 # enfocable se marca con un data-attribute (token estático) y la vuelta se
 # detecta cuando el ACTIVO es ese mismo elemento; el cap de iteraciones es la
-# red de seguridad si el JS del sitio borra el sello.
+# red de seguridad si el JS del sitio borra el sello. La estampa y la lectura
+# usan el foco PROFUNDO (dentro de shadow roots abiertos).
+_WALK_DEEP_ACTIVE_JS = r'''() => {
+  let el = document.activeElement;
+  while (el && el.shadowRoot && el.shadowRoot.activeElement)
+    el = el.shadowRoot.activeElement;
+  return el;
+}'''
+
 _WALK_STAMP_JS = r'''() => {
-  const el = document.activeElement;
+  let el = document.activeElement;
+  while (el && el.shadowRoot && el.shadowRoot.activeElement)
+    el = el.shadowRoot.activeElement;
   if (!el || el === document.body) return false;
   try { el.dataset.__a11yWalk = '0'; } catch (e) {}
   return true;
 }'''
 
 _WALK_IS_STAMPED_JS = r'''() => {
-  const el = document.activeElement;
+  let el = document.activeElement;
+  while (el && el.shadowRoot && el.shadowRoot.activeElement)
+    el = el.shadowRoot.activeElement;
   return !!(el && el.dataset && el.dataset.__a11yWalk === '0');
 }'''
 
 _WALK_CLEAN_JS = r'''() => {
-  const el = document.querySelector('[data-__a11y-walk]');
+  const find = root => {
+    let el = root.querySelector('[data-__a11y-walk]');
+    if (el) return el;
+    for (const r of root.querySelectorAll('*'))
+      if (r.shadowRoot && (el = find(r.shadowRoot))) return el;
+    return null;
+  };
+  const el = find(document);
   if (el) el.removeAttribute('data-__a11y-walk');
 }'''
 
 
 def _walk_focus(page, cap):
-    """Tab walk → focus order (list of signatures). Stops on wrap by element
-    identity (the stamped first focusable) and on the iteration cap. The old
-    secondary «signature repeats» stop TRUNCATED the walk at the second of
-    two same-named controls (Edit, Edit, Continue → one stop): a repeated
+    """Tab walk → (focus order, coverage). Stops on wrap by element identity
+    (the stamped first focusable) and on the iteration cap. The old secondary
+    «signature repeats» stop TRUNCATED the walk at the second of two
+    same-named controls (Edit, Edit, Continue → one stop): a repeated
     signature is a duplicate control, not a wrap — only the stamped node (or
-    the cap, if the site's JS eats the stamp) closes the circle."""
+    the cap, if the site's JS eats the stamp) closes the circle.
+
+    A repeated CONTAINER identity is not wrap proof either (CSS-generated
+    controls — a carousel's ::scroll-button stops — all report the ORIGIN
+    element as activeElement): the walk only closes on the stamp when some
+    DISTINCT identity was seen in between, walks to the cap otherwise and
+    declares coverage 'identity-incomplete' (several stops may share one
+    signature in the recorded order)."""
     order = []
     page.keyboard.press('Tab')
     if not page.evaluate(_WALK_STAMP_JS):
-        return order   # nothing focusable (body stayed active)
+        return order, 'complete'   # nothing focusable (body stayed active)
     first = page.evaluate(FOCUS_KEY_JS)
     if first is None:
-        return order
+        return order, 'complete'
     order.append(first)
+    distinct_seen = False
+    collapsed = 0
     for _ in range(cap):
         page.keyboard.press('Tab')
         info = page.evaluate(FOCUS_KEY_JS)
         if info is None:
             break
         if page.evaluate(_WALK_IS_STAMPED_JS):
-            break   # focus returned to the FIRST element itself: full circle
+            if distinct_seen:
+                break   # focus returned to the FIRST element: full circle
+            # the stamped identity AGAIN without anything distinct in
+            # between: controles generados por CSS comparten el elemento
+            # origen — el "círculo" no está probado, se sigue andando
+            collapsed += 1
+            continue
         order.append(info)
+        if len(set(order)) > 1:
+            distinct_seen = True
     try:
         page.evaluate(_WALK_CLEAN_JS)   # leave the page as we found it
     except Exception:  # noqa: BLE001 — best-effort cleanup
         pass
-    return order
+    coverage = 'identity-incomplete' if (collapsed or not distinct_seen) else 'complete'
+    return order, coverage
 
 
 def snapshot(url, output=None, auth_state=None, engine='chromium'):
@@ -165,11 +216,12 @@ def snapshot(url, output=None, auth_state=None, engine='chromium'):
         except Exception:  # noqa: BLE001
             tree = None
 
-        order = _walk_focus(page, len(elements) * 2 + 10)
+        order, coverage = _walk_focus(page, len(elements) * 2 + 10)
         nav.close()
 
     data = {'url': url, 'ts': datetime.now(timezone.utc).isoformat(),
-             'elements': elements, 'focus_order': order}
+             'elements': elements, 'focus_order': order,
+             'focus_coverage': coverage}
     if tree is not None:
         data['accessibility_tree'] = tree
     if output:
@@ -237,8 +289,14 @@ def diff(a, b, lang='en'):
     # el elemento sigue existiendo, pero ya no es alcanzable por teclado.
     ok = not (aniadidos or removed or renamed or focus_changed
               or focus_removed or tree_changed)
+    # captura con identidad de foco incompleta (controles generados por CSS
+    # que comparten el elemento origen): las diferencias que SE ven siguen
+    # siendo hallazgos, pero secuencias IGUALES no prueban igualdad real
+    focus_inconclusive = any(c.get('focus_coverage') == 'identity-incomplete'
+                             for c in (a, b))
     return {
         'ok': ok,
+        **({'focus_inconclusive': True} if focus_inconclusive else {}),
         'summary': {
             'elements': {'before': len(a['elements']), 'after': len(b['elements'])},
             'added': len(aniadidos), 'removed': len(removed),

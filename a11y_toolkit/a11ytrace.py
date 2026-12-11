@@ -61,17 +61,26 @@ _COLLECTOR = r'''() => {
     const level = politeness(el);
     const text = ((el.innerText || el.textContent || '').trim().replace(/\s+/g, ' ')).slice(0, 220);
     const style = getComputedStyle(el);
-    const eligible = text && el.isConnected
-      && (level === 'polite' || level === 'assertive' || el.contains(document.activeElement))
-      && !el.closest('[hidden], [inert], [aria-hidden="true" i], [aria-busy="true" i]')
-      && style.visibility === 'visible'
-      && (style.display === 'contents' || !el.checkVisibility || el.checkVisibility());
-    log.push({ politeness: level,
-               role: el.getAttribute('role') || 'aria-live',
-               target: target(el),
-               text,
-               ...(eligible ? { _region: documentId + ':' + seen.get(el) } : {}),
-               reason: reason || 'update' });
+    // POR QUÉ no es elegible: el veredicto (4.1.3) distingue una región
+    // oculta o apagada (no puede anunciar: fallo) de una ocupada (el
+    // navegador/AT puede entregarla luego: sin concluir)
+    let why = null;
+    if (!text) why = 'empty';
+    else if (!el.isConnected) why = 'disconnected';
+    else if (level === 'off') why = 'off';
+    else if (el.closest('[hidden], [inert], [aria-hidden="true" i]')) why = 'hidden';
+    else if (el.closest('[aria-busy="true" i]')) why = 'busy';
+    else if (style.visibility !== 'visible'
+             || (style.display !== 'contents' && el.checkVisibility && !el.checkVisibility())) why = 'invisible';
+    const uid = documentId + ':' + seen.get(el);
+    const entry = { politeness: level,
+                    role: el.getAttribute('role') || 'aria-live',
+                    target: target(el),
+                    text,
+                    _uid: uid,
+                    ...(why ? { _why: why } : { _region: uid }),
+                    reason: reason || 'update' };
+    log.push(entry);
   };
   const watch = el => {
     if (!el || el.nodeType !== 1 || seen.has(el)) return;
@@ -89,21 +98,40 @@ _COLLECTOR = r'''() => {
   }))).observe(document.body, { childList: true, subtree: true });
   // ariaNotify (Chromium 134+): los anuncios hechos con la API NO pasan por
   // el DOM — sin este gancho, el viaje sería ciego a toda una vía de
-  // anuncios. Se registra la llamada y se deja pasar a la original
-  if (typeof Element !== 'undefined' && Element.prototype.ariaNotify
-      && !Element.prototype.__a11yNotifyHooked) {
-    const __orig = Element.prototype.ariaNotify;
-    Element.prototype.ariaNotify = function(text, opts) {
+  // anuncios. Se registra la llamada y se deja pasar a la original. La API
+  // vive en Element Y en Document (MDN): el gancho cubre las dos, y el
+  // evento de documento se distingue por target 'document'
+  const hookNotify = (proto, isDoc) => {
+    if (!proto || !proto.ariaNotify || proto.__a11yNotifyHooked) return;
+    const __orig = proto.ariaNotify;
+    proto.ariaNotify = function(text, opts) {
+      // un ariaNotify sobre CUALQUIER elemento es un anuncio de ese nodo:
+      // entra al registro para que el selector del guion lo resuelva
+      if (!seen.has(this)) seen.set(this, ++nextRegion);
+      const uid = isDoc ? 'document-notify' : documentId + ':' + seen.get(this);
       if (log.length < 500) log.push({
         politeness: (opts && opts.politeness) || 'polite',
         role: 'ariaNotify',
-        target: target(this),
+        target: isDoc ? 'document' : target(this),
         text: String(text == null ? '' : text).trim().slice(0, 220),
+        _uid: uid,
+        _region: uid,
         reason: 'ariaNotify' });
       return __orig.call(this, text, opts);
     };
-    Element.prototype.__a11yNotifyHooked = true;
-  }
+    proto.__a11yNotifyHooked = true;
+  };
+  if (typeof Element !== 'undefined') hookNotify(Element.prototype, false);
+  if (typeof Document !== 'undefined') hookNotify(Document.prototype, true);
+  // identidad de región para el veredicto: el guion apunta con un selector,
+  // el evento lleva el uid del nodo — dos selectores equivalentes resuelven
+  // al mismo uid y una región oculta no puede satisfacer la expectativa
+  window.__a11yRegionUid = sel => {
+    try {
+      const el = document.querySelector(sel);
+      return el && seen.has(el) ? documentId + ':' + seen.get(el) : null;
+    } catch (e) { return null; }
+  };
   window.__a11yTraceDrain = () => log.splice(0);
   return [];
 }'''
@@ -168,6 +196,19 @@ _EXPECT_STATE_JS = '''sel => {
   return (el.offsetWidth || el.offsetHeight || el.getClientRects().length) ? 'rendered' : 'hidden';
 }'''
 
+# identidad del nodo esperado según el registro del recolector: dos
+# selectores equivalentes resuelven al mismo uid, y una región que el
+# recolector no vigila (no es región viva ni recibió ariaNotify) no puede
+# anunciar nada — el veredicto deja de comparar CADENAS de selector
+_REGION_UID_JS = 'sel => window.__a11yRegionUid ? window.__a11yRegionUid(sel) : null'
+
+
+def _expect_uid(page, selector):
+    try:
+        return page.evaluate(_REGION_UID_JS, selector)
+    except Exception:  # noqa: BLE001 — contexto destruido: sin identidad
+        return None
+
 
 def _expected_selector(act):
     """Región que el paso DEBE hacer anunciar (`expect_announcement` en una
@@ -188,7 +229,7 @@ def _expect_state(page, selector):
         return 'unknown'
 
 
-def _judge_expectation(selector, before, after, anns, action_ok):
+def _judge_expectation(selector, before, after, anns, action_ok, uid=None):
     """(4.1.3) Resultado de la expectativa de un paso.
 
     Devuelve {'selector', 'status', 'reason', 'before', 'announced'} con status
@@ -197,12 +238,22 @@ def _judge_expectation(selector, before, after, anns, action_ok):
       región) → inconclusive
     - la región no existía o no era visible ANTES del paso → inconclusive
     - la región sigue sin existir DESPUÉS → failed (la página no la tiene)
-    - la región anunció → passed; era visible antes y no anunció → failed
-    `announced` son los destinos que el paso anunció de verdad: lo que un
-    lector de pantalla tenía DISPONIBLE, no lo que dijo."""
+    - el selector no resuelve a un nodo anunciador (región viva o receptor
+      de ariaNotify) → failed: no puede anunciar
+    - el nodo anunció (evento ELEGIBLE con su identidad) → passed
+    - sus eventos no son elegibles: oculta o apagada → failed; ocupada
+      (aria-busy) → inconclusive, el navegador/AT puede entregarla luego
+    - era visible antes y no tiene eventos → failed
+
+    La comparación es por IDENTIDAD del nodo (uid del recolector), no por
+    la cadena del selector: `#status` y `[role="status"]` son la misma
+    región, y una mutación dentro de un nodo oculto jamás satisface la
+    expectativa de otro. `announced` son los destinos elegibles del paso:
+    lo que un lector de pantalla tenía DISPONIBLE, no lo que dijo."""
     out = {'selector': selector, 'status': 'inconclusive', 'reason': 'no_data',
            'before': before,
-           'announced': [a.get('target') for a in anns if isinstance(a, dict)][:8]
+           'announced': [a.get('target') for a in anns
+                         if isinstance(a, dict) and a.get('_region')][:8]
            if isinstance(anns, list) else []}
     if not action_ok:
         out['reason'] = 'action_failed'
@@ -212,10 +263,22 @@ def _judge_expectation(selector, before, after, anns, action_ok):
         out.update(status='failed', reason='region_missing')
     elif before != 'rendered':
         out['reason'] = 'not_rendered'
-    elif out['announced'] and selector in out['announced']:
-        out.update(status='passed', reason='announced')
+    elif uid is None:
+        # existe y se ve, pero el recolector no lo vigila: ni región viva
+        # ni receptor de ariaNotify — no hay vía de anuncio
+        out.update(status='failed', reason='not_announcing_node')
     else:
-        out.update(status='failed', reason='not_announced')
+        mine = [a for a in anns if isinstance(a, dict) and a.get('_uid') == uid]
+        if any(a.get('_region') == uid for a in mine):
+            out.update(status='passed', reason='announced')
+        elif any(a.get('_why') == 'busy' for a in mine):
+            out['reason'] = 'busy_pending'
+        elif any(a.get('_why') == 'off' for a in mine):
+            out.update(status='failed', reason='live_off')
+        elif any(a.get('_why') in ('hidden', 'invisible') for a in mine):
+            out.update(status='failed', reason='region_hidden')
+        else:
+            out.update(status='failed', reason='not_announced')
     return out
 
 
@@ -300,9 +363,11 @@ def _run_script(page, script, dialog_state=False, check_navigation=None):
         step = {'step': i + 1, 'action': label, 'action_succeeded': succeeded, 'focus': info,
                 'announcements': anns, 'url': page.url, 'full_nav': full_nav}
         if expect_sel:
-            # juzgada AQUÍ, sobre lo que este paso anunció de verdad
+            # juzgada AQUÍ, sobre lo que este paso anunció de verdad; la
+            # identidad del nodo sale del registro del recolector
             step['expectation'] = _judge_expectation(
-                expect_sel, before, _expect_state(page, expect_sel), anns, succeeded)
+                expect_sel, before, _expect_state(page, expect_sel), anns, succeeded,
+                _expect_uid(page, expect_sel))
         if dialog_state:
             try:
                 step['dialog'] = page.evaluate(_DIALOG_STATE_JS)

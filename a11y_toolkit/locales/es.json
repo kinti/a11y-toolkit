@@ -937,6 +937,10 @@
   "expect_reason_region_missing": "la región no existe tras el paso",
   "expect_reason_not_rendered": "la región no era visible antes del paso; una región que se muestra y se rellena a la vez no es un aviso fiable",
   "expect_reason_action_failed": "la acción falló",
+  "expect_reason_not_announcing_node": "el nodo existe y se ve, pero no es región viva ni receptor de ariaNotify: no tiene canal de anuncio",
+  "expect_reason_live_off": "la región está en aria-live off: esa configuración nunca anuncia",
+  "expect_reason_region_hidden": "la región está oculta o invisible (aria-hidden, hidden, inert, visibility): fuera del árbol de accesibilidad",
+  "expect_reason_busy_pending": "la región queda aria-busy al cerrar el paso: navegador y tecnología de asistencia difieren en cuándo se entrega la actualización",
   "expect_reason_no_data": "este paso no tiene datos de anuncios"
  },
  "oraclerec": {

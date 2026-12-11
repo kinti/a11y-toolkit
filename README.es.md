@@ -235,7 +235,11 @@ y tipo de sesión. Para revisar el HTML que cambió en una rama de Git,
 usa `achander audit --changed --base origin/main`. Para comparar el
 orden del foco en un recorrido con guion, usa `trace`. Una acción del guion puede declarar
 `expect_announcement`, la región viva que debe anunciar tras ella (4.1.3): `trace` sale con 2
-si el aviso no llega a esa región y con 1 si el paso no se puede concluir. [Ejemplos de CI y
+si el aviso no llega a esa región y con 1 si el paso no se puede concluir. El
+veredicto casa por identidad de nodo (dos selectores equivalentes son la misma
+región), una región oculta, inerte o en `aria-live="off"` nunca lo satisface,
+una región aún `aria-busy` queda sin concluir y `document.ariaNotify()` queda
+grabado como anuncio de documento. [Ejemplos de CI y
 teclado](docs/cookbook.md)
 
 En VS Code, **a11y: Audit what changed** muestra los hallazgos por archivo en

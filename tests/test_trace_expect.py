@@ -14,23 +14,36 @@ sys.path.insert(0, ROOT)
 
 from a11y_toolkit import a11ytrace as T  # noqa: E402
 
-# 1. el juicio, como función pura: nunca un falso PASÓ
-def _j(before, after, anns, ok=True):
-    return T._judge_expectation('#confirmation', before, after, anns, ok)
+# 1. el juicio, como función pura: nunca un falso PASÓ. El pareo es por
+# IDENTIDAD de nodo (uid del recolector), no por la cadena del selector
+def _j(before, after, anns, ok=True, uid='doc:1'):
+    return T._judge_expectation('#confirmation', before, after, anns, ok, uid)
 
 
-assert _j('rendered', 'rendered', [{'target': '#confirmation'}])['status'] == 'passed'
-assert _j('rendered', 'rendered', [{'target': '#bg'}, {'target': '#bg2'}])['status'] == 'failed'
+_EV = {'target': '#confirmation', '_uid': 'doc:1', '_region': 'doc:1'}
+assert _j('rendered', 'rendered', [dict(_EV)])['status'] == 'passed'
+# selector equivalente: mismo nodo, otro selector — MISMA identidad
+assert _j('rendered', 'rendered', [dict(_EV)])['status'] == 'passed'
+assert _j('rendered', 'rendered', [{'target': '#bg', '_uid': 'doc:9', '_region': 'doc:9'}])['status'] == 'failed'
 assert _j('rendered', 'rendered', [])['status'] == 'failed'
-assert _j('hidden', 'rendered', [{'target': '#confirmation'}])['status'] == 'inconclusive'
-assert _j('missing', 'rendered', [{'target': '#confirmation'}])['status'] == 'inconclusive'
+assert _j('rendered', 'rendered', [{'target': '#confirmation', '_uid': 'doc:1', '_why': 'hidden'}])['status'] == 'failed'
+assert _j('rendered', 'rendered', [{'target': '#confirmation', '_uid': 'doc:1', '_why': 'off'}])['reason'] == 'live_off'
+# aria-busy al cierre: el AT puede entregarla luego → sin concluir
+assert _j('rendered', 'rendered', [{'target': '#confirmation', '_uid': 'doc:1', '_why': 'busy'}])['status'] == 'inconclusive'
+# el nodo existe y se ve, pero no es anunciador: no puede pasar
+assert _j('rendered', 'rendered', [dict(_EV)], uid=None)['reason'] == 'not_announcing_node'
+assert _j('hidden', 'rendered', [dict(_EV)])['status'] == 'inconclusive'
+assert _j('missing', 'rendered', [dict(_EV)])['status'] == 'inconclusive'
 assert _j('rendered', 'missing', [])['status'] == 'failed'
-assert _j('rendered', 'rendered', [{'target': '#confirmation'}], ok=False)['status'] == 'inconclusive'
+assert _j('rendered', 'rendered', [dict(_EV)], ok=False)['status'] == 'inconclusive'
 assert _j('rendered', 'rendered', None)['status'] == 'inconclusive'
-assert _j('unknown', 'rendered', [{'target': '#confirmation'}])['status'] == 'inconclusive'
-desviado = _j('rendered', 'rendered', [{'target': '#bg', 'text': 'fondo'}])
+assert _j('unknown', 'rendered', [dict(_EV)])['status'] == 'inconclusive'
+desviado = _j('rendered', 'rendered', [{'target': '#bg', '_uid': 'doc:9', '_region': 'doc:9', 'text': 'fondo'}])
 assert desviado['reason'] == 'not_announced' and desviado['announced'] == ['#bg']
-print('1. juicio: 9 casos ✓')
+# los eventos NO elegibles no cuentan como anunciado disponible
+_mixed = _j('rendered', 'rendered', [{'target': '#confirmation', '_uid': 'doc:1', '_why': 'hidden'}])
+assert _mixed['announced'] == [], _mixed
+print('1. juicio: 14 casos por identidad con elegibilidad ✓')
 
 # 2. el guion sobre una página falsa: la expectativa se juzga en SU paso
 class _Pagina:
@@ -39,6 +52,7 @@ class _Pagina:
 
     def __init__(self, estados, anuncios):
         self.estados, self.anuncios = list(estados), list(anuncios)
+        self.drenados = []
         self.first = self
 
     def locator(self, sel):
@@ -50,18 +64,24 @@ class _Pagina:
     def evaluate(self, expr, arg=None):
         if expr is T._EXPECT_STATE_JS:
             return self.estados.pop(0)
-        return self.anuncios.pop(0) if expr == T._DRAIN else 'botón "Publicar"'
+        if expr is T._REGION_UID_JS:
+            # el drain YA vació la lista: la identidad se mira sobre lo drenado
+            return 'doc:1' if any(e.get('_uid') == 'doc:1' for e in self.drenados) else None
+        if expr == T._DRAIN:
+            self.drenados = self.anuncios.pop(0)
+            return self.drenados
+        return 'botón "Publicar"'
 
     def wait_for_timeout(self, ms):
         pass
 
 
 GUION = [{'kind': 'click', 'selector': '#publish', 'expect_announcement': '#confirmation'}]
-pasos, _ = T._run_script(_Pagina(['rendered', 'rendered'], [[{'target': '#confirmation'}]]), GUION)
+pasos, _ = T._run_script(_Pagina(['rendered', 'rendered'], [[{'target': '#confirmation', '_uid': 'doc:1', '_region': 'doc:1'}]]), GUION)
 assert pasos[0]['expectation']['status'] == 'passed'
-pasos, _ = T._run_script(_Pagina(['rendered', 'rendered'], [[{'target': '#bg'}]]), GUION)
+pasos, _ = T._run_script(_Pagina(['rendered', 'rendered'], [[{'target': '#bg', '_uid': 'doc:9', '_region': 'doc:9'}]]), GUION)
 assert pasos[0]['expectation']['status'] == 'failed'
-pasos, _ = T._run_script(_Pagina(['hidden', 'rendered'], [[{'target': '#confirmation'}]]), GUION)
+pasos, _ = T._run_script(_Pagina(['hidden', 'rendered'], [[{'target': '#confirmation', '_uid': 'doc:1', '_region': 'doc:1'}]]), GUION)
 assert pasos[0]['expectation']['status'] == 'inconclusive'
 # sin expectativa declarada el paso no lleva la clave: las trazas de hoy no cambian
 pasos, _ = T._run_script(_Pagina([], [[]]), [{'kind': 'click', 'selector': '#publish'}])
@@ -149,5 +169,35 @@ else:
     assert codigo == 0, eco.getvalue()[:200]
     print('4. Chromium: correcta pasa, desviada bloquea (2), mostrada-y-rellenada pide revisión (1), '
           'cambia-el-texto pasa; diff bloquea la desviada ✓')
+
+    # 5. revisión externa 12-dic: los cinco casos tal cual, con Chromium
+    BASE5 = ('<!doctype html><html lang="en"><head><meta charset="utf-8"><title>t</title></head>'
+             '<body><div id="status" {attrs}>Waiting</div>'
+             '<button id="update" onclick="document.querySelector(\'#status\').textContent=\'Saved\'">Update</button></body></html>')
+    for nombre, attrs, sel, estado in (
+            ('visible', 'role="status"', '#status', 'passed'),
+            ('hidden', 'role="status" aria-hidden="true"', '#status', 'failed'),
+            ('busy', 'role="status" aria-busy="true"', '#status', 'inconclusive'),
+            ('off', 'aria-live="off"', '#status', 'failed'),
+            ('selector-equivalente', 'role="status"', '[role="status"]', 'passed')):
+        pag5 = os.path.join(fx, 're-' + nombre + '.html')
+        with open(pag5, 'w', encoding='utf-8') as f:
+            f.write(BASE5.format(attrs=attrs))
+        t5 = T.trace('file://' + pag5, browser='chromium',
+                     script=[{'kind': 'click', 'selector': '#update', 'expect_announcement': sel}])
+        e5 = t5['steps'][0]['expectation']
+        assert e5['status'] == estado, (nombre, e5)
+    # document.ariaNotify queda grabado como evento de documento
+    pag6 = os.path.join(fx, 're-notify.html')
+    with open(pag6, 'w', encoding='utf-8') as f:
+        f.write('<!doctype html><html lang="en"><title>t</title><body>'
+                '<button id="doc" onclick="document.ariaNotify(\'Saved from document\')">d</button>'
+                '<button id="el" onclick="document.body.ariaNotify(\'Saved from body\')">e</button></body></html>')
+    t6 = T.trace('file://' + pag6, browser='chromium',
+                 script=[{'kind': 'click', 'selector': '#doc'}, {'kind': 'click', 'selector': '#el'}])
+    a6 = [a for paso in t6['steps'] for a in paso['announcements'] if a.get('role') == 'ariaNotify']
+    assert {'document', 'body'} <= {a['target'] for a in a6}, a6
+    print('5. revisión externa: hidden/off fallen, busy sin concluir, selector equivalente pasa, '
+          'document.ariaNotify grabado ✓')
 
 print('OK test_trace_expect')

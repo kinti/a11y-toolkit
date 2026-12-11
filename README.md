@@ -226,7 +226,11 @@ captures. To check changed HTML in a Git branch, use
 `achander audit --changed --base origin/main`. To compare focus order in a
 scripted journey, use `trace`. A script action may declare `expect_announcement`, the live
 region that must announce after it (4.1.3): `trace` exits 2 when the announcement
-does not reach that region and 1 when the step cannot be concluded. [CI and
+does not reach that region and 1 when the step cannot be concluded. The verdict
+matches by node identity (two equivalent selectors are the same region), a
+hidden, inert or `aria-live="off"` region can never satisfy it, a region still
+`aria-busy` stays inconclusive, and `document.ariaNotify()` is recorded as a
+document announcement. [CI and
 keyboard recipes](docs/cookbook.md)
 
 In VS Code, **a11y: Audit what changed** shows findings by file in the Problems

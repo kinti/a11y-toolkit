@@ -64,8 +64,9 @@ class _FakeFocusRing:
 
 # 0b. el walk atraviesa la firma duplicada y para en la vuelta (identidad)
 _ring = _FakeFocusRing(['button:pay', 'button:edit', 'button:edit', 'button:del'])
-_order = _walk_focus(_ring, 20)
+_order, _cov = _walk_focus(_ring, 20)
 assert _order == ['button:pay', 'button:edit', 'button:edit', 'button:del'], _order
+assert _cov == 'complete', _cov
 assert _ring.stamped is None, 'la marca se limpia al terminar'
 print('0b. walk por identidad: firma duplicada no trunca; vuelta detectada ✓')
 
@@ -73,8 +74,9 @@ print('0b. walk por identidad: firma duplicada no trunca; vuelta detectada ✓')
 # la que truncaba — Edit, Edit, Continue dejaba UNA sola parada porque el
 # chequeo secundario «firma == primera» confundía duplicado con vuelta
 _ring2 = _FakeFocusRing(['button:edit', 'button:edit', 'button:continue'])
-_order2 = _walk_focus(_ring2, 20)
+_order2, _cov2 = _walk_focus(_ring2, 20)
 assert _order2 == ['button:edit', 'button:edit', 'button:continue'], _order2
+assert _cov2 == 'complete', _cov2
 print('0b-bis. duplicado en cabeza: tres paradas, no una ✓')
 
 # 0a-priv (revisión externa 2026-11-22): la firma JAMÁS lleva el value de
@@ -88,8 +90,11 @@ assert not _bad, 'FOCUS_KEY_JS exporta el value editable'
 print('0a-priv. firma de foco sin values editables (solo inputs-botón) ✓')
 
 # 0c. nada enfocable → orden vacío sin crash
-assert _walk_focus(_FakeFocusRing(['a:x']), 5) == ['a:x']
-assert _walk_focus(_FakeFocusRing([]), 5) == []
+# una identidad ÚNICA que se repite no prueba la vuelta (un carrusel CSS
+# expone sus scroll-buttons sobre el MISMO elemento origen): el walk
+# anda hasta el tope y declara la cobertura incompleta
+assert _walk_focus(_FakeFocusRing(['a:x']), 5) == (['a:x'], 'identity-incomplete')
+assert _walk_focus(_FakeFocusRing([]), 5) == ([], 'complete')
 print('0c. walk sin enfocables → [] ✓')
 
 # 0d. diff multiset: duplicar un control con el mismo nombre ES un cambio
@@ -115,6 +120,46 @@ except ImportError:
     sys.exit(0)
 
 from a11y_toolkit.a11ydom import contrast_walk, contrast_dom_main  # noqa: E402
+
+# 0e. revisión externa 12-dic: foco PROFUNDO en shadow roots abiertos y
+# controles generados por CSS declarados como cobertura incompleta
+import tempfile as _tf
+from pathlib import Path as _Path
+from a11y_toolkit.a11ydiff import snapshot as _snapshot
+
+_fx = _tf.mkdtemp(prefix='a11y-walk-re-')
+def _pag(nombre, body, css=''):
+    p = _Path(_fx) / (nombre + '.html')
+    p.write_text('<!doctype html><html lang="en"><head><meta charset="utf-8">'
+                 '<title>t</title><style>%s</style></head><body>%s</body></html>' % (css, body),
+                 encoding='utf-8')
+    return p.as_uri()
+
+_sh = _snapshot(_pag('shadow',
+    '<div id="host"></div><button id="after">After</button>'
+    '<script>document.getElementById("host").attachShadow({mode:"open"}).innerHTML = '
+    '"<button id=\\"first\\">First</button><button id=\\"second\\">Second</button>"</script>'))
+assert _sh['focus_order'] == ['#host→#first', '#host→#second', '#after'], _sh['focus_order']
+assert _sh['focus_coverage'] == 'complete', _sh
+print('0e. shadow root: las paradas internos se firman y el ciclo cierra ✓')
+
+_css = ('#slider { width:240px; height:95px; display:flex; overflow:auto; scroll-snap-type:x mandatory; }'
+        '#slider div { flex:0 0 240px; scroll-snap-align:start; }'
+        '#slider::scroll-button(left) { content:"Previous"; }'
+        '#slider::scroll-button(right) { content:"Next"; }')
+_uri_c = _pag('carousel',
+    '<div id="slider" aria-label="Gallery"><div>One</div><div>Two</div><div>Three</div></div>'
+    '<button id="after">After the gallery</button>'
+    '<script>document.getElementById("slider").scrollLeft=240;</script>', _css)
+_c1, _c2 = _snapshot(_uri_c), _snapshot(_uri_c)
+assert _c1['focus_coverage'] == 'identity-incomplete', _c1
+_d_car = diff(_c1, _c2)
+assert _d_car.get('focus_inconclusive') is True, _d_car
+print('0f. carrusel CSS: identidad repetida declarada; el diff no afirma igualdad ✓')
+
+_ct = _snapshot(_pag('control', '<button id="one">One</button><button id="two">Two</button><button id="three">Three</button>'))
+assert _ct['focus_order'] == ['#one', '#two', '#three'] and _ct['focus_coverage'] == 'complete', _ct
+print('0g. botones normales: sin cambios ✓')
 
 FIXTURE = '''<!doctype html><html lang="es"><head><meta charset="utf-8"><title>Fixture walk</title>
 <style>

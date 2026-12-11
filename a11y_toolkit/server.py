@@ -102,7 +102,7 @@ try:
 except ImportError:
     ARIALIVE_JS = None  # repo checkout: read the file
 
-VERSION = '5.59.0'
+VERSION = '5.60.0'
 
 # Params renombrados a inglés en 5.11.0; se aceptan los nombres previos.
 PARAM_ALIASES = {
@@ -269,10 +269,13 @@ TOOLS = [
     {
         'name': 'a11y_snapshot',
         'description': ('Accessibility snapshot of a URL: interactive elements (tag, role, '
-                        'accessible name, href) in DOM order, the REAL tab focus order, and '
-                        'when Playwright ≥1.49 is available the computed ACCESSIBILITY TREE '
-                        '(aria snapshot — what a screen reader announces). Save it before a '
-                        'deploy and compare after with a11y_diff. Requires local Playwright.'),
+                        'accessible name, href) in DOM order, the REAL tab focus order — deep: '
+                        'stops inside open shadow roots are signed host→inner — and when '
+                        'Playwright ≥1.49 is available the computed ACCESSIBILITY TREE '
+                        '(aria snapshot — what a screen reader announces). CSS-generated '
+                        'controls that share the origin element are declared '
+                        'focus_coverage: identity-incomplete. Save it before a deploy and '
+                        'compare after with a11y_diff. Requires local Playwright.'),
         'inputSchema': {'type': 'object', 'properties': {
             'url': {'type': 'string', 'description': 'Page URL to snapshot (http/https or file://)'},
             'auth_state': {'type': 'string', 'description': 'Path to a Playwright storage_state JSON (exported session) to snapshot behind login'},

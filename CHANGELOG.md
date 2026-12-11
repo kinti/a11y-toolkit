@@ -2,6 +2,30 @@
 
 ## main — pendiente
 
+- `a11y_trace` expectation verdicts match by node identity, not selector
+  text (external review 2026-12-11): two equivalent CSS selectors pointing
+  at the same live region both pass, and a mutation inside a region that is
+  hidden, inert or `aria-live="off"` can never satisfy an announcement
+  expectation (it failed as `announced` before). A region still
+  `aria-busy` at the end of the step is inconclusive: browsers and
+  assistive tech differ on when the update is delivered. Each step event
+  now carries its eligibility (`_region` when a screen reader had it
+  available, `_why` with the reason it did not), and new failure reasons
+  are translated in both languages.
+- `document.ariaNotify()` is recorded as a document-level announcement
+  (the hook covers `Element.prototype` and `Document.prototype`; an
+  ariaNotify on any element registers that node, so the script selector
+  resolves to it).
+- `a11y_snapshot` walks focus DEEP: stops inside open shadow roots are
+  signed `host→inner` instead of collapsing to the host, and the wrap
+  detection stamps the deep element. A repeated container identity is no
+  longer accepted as wrap proof: CSS-generated controls (a carousel's
+  `::scroll-button` stops all report the origin element) make the walk
+  continue to the cap and the snapshot declares
+  `focus_coverage: identity-incomplete`; `a11y_diff` then marks the
+  comparison `focus_inconclusive` instead of asserting that two equal
+  sequences are the same page.
+
 - The precision gate now names the signals behind every failed outcome
   (the assertion carries its `info`), pins its runner to ubuntu-24.04 with
   playwright 1.59.0 (the build behind the published ACT report and the case
