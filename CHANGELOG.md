@@ -2,6 +2,8 @@
 
 ## main — pendiente
 
+## 5.58.0 — 2026-12-11
+
 - Static and rendered audits detect the conditions exposed by the published
   axe-core 4.14.1 rule fixtures: 334 of 748 expected failures now reported
   on the same element (227 before), 231 by the rule's criterion (124
