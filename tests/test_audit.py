@@ -588,6 +588,8 @@ con_overlay = ('<!doctype html><html lang="es"><head><title>t</title></head><bod
 r_ov = audit_html(con_overlay)
 assert 'overlay_widgets' in r_ov, 'UserWay no detectado'
 assert r_ov['overlay_widgets'][0]['vendor'] == 'UserWay'
+# codeql[py/incomplete-url-substring-sanitization]: a test assertion about
+# evidence text, not URL validation
 assert 'userway.org' in r_ov['overlay_widgets'][0]['evidence']
 assert 'overlayfact' in r_ov['overlay_widgets_note']
 # ronda 17-nov: los históricos del sector público entran en la misma lista

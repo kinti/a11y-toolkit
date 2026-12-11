@@ -408,6 +408,9 @@ class _ServidorClon:
             with open(fichero, 'rb') as f:
                 cuerpo = f.read()
         h.send_response(200)
+        # el tipo sale de la RUTA pedida: un nombre de fichero hostil no puede
+        # colar saltos de línea en la cabecera (CodeQL py/http-response-splitting)
+        tipo = re.sub(r'[\r\n]+', ' ', tipo).strip() or 'application/octet-stream'
         h.send_header('Content-Type', tipo)
         h.send_header('Content-Length', str(len(cuerpo)))
         h.end_headers()

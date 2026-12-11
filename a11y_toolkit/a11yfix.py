@@ -179,6 +179,10 @@ def autofix(html_text, lang=None, title=None, url='(html)', form_errors=True):
             tok = '\x00A11YFXMASK%d\x00' % len(_masks)
             _masks.append((tok, m.group(0)))
             return tok
+        # codeql[py/bad-html-filtering-regexp]: this does not FILTER html for
+        # output safety — it MASKS script/style/comment segments to keep them
+        # verbatim and restore them later; the document is data, not a
+        # sanitizer boundary
         text = re.sub(r'<script\b[^>]*>.*?</script\s*>', _cap_script, text, flags=re.I | re.S)
         text = re.sub(r'<style\b[^>]*>.*?</style\s*>', _pon, text, flags=re.I | re.S)
         # textarea NO se enmascara: la capa de error se inserta tras su cierre

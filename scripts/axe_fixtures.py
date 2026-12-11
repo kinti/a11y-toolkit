@@ -80,7 +80,15 @@ class _Handler(SimpleHTTPRequestHandler):
         suite = unquote(parsed.path).lstrip('/')
         if not suite.endswith('.html'):
             suite += '.html'
-        snippet = (Path(self.directory) / suite).read_text(encoding='utf-8')
+        # containment: the requested path may only read INSIDE the served
+        # clone (CodeQL py/uncontrolled-data-used-in-path-expression); a
+        # ../… used to read files outside the local corpus
+        base = Path(self.directory).resolve()
+        target = (base / suite).resolve()
+        if base != target and base not in target.parents:
+            self.send_error(404)
+            return
+        snippet = target.read_text(encoding='utf-8')
         # the snippet travels as JSON so its markup is parsed exactly as axe's
         # runner parses it, and no </script> inside it can close the holder
         body = PAGE % json.dumps(snippet).replace('<', '\\u003c').replace('&', '\\u0026')

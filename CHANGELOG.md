@@ -2,6 +2,24 @@
 
 ## main — pendiente
 
+- The precision gate now names the signals behind every failed outcome
+  (the assertion carries its `info`), pins its runner to ubuntu-24.04 with
+  playwright 1.59.0 (the build behind the published ACT report and the case
+  lock; ubuntu-latest moved to 26.04 where 1.59 installs no browsers), and
+  documents two layout-fragile fixtures whose applicability depends on OS
+  font metrics and sub-pixel rasterization: on ubuntu x86 the scroll case's
+  text overflows (the rule applies and fails there) while macOS measures it
+  inapplicable, and a sub-pixel image edge trips the pixel-sampled contrast.
+  Only those two documented pairs skip the CI false-positive check, printed
+  every run; 692 of 694 pairs stay enforced and the case lock is unchanged.
+- CodeQL hardening: the axe-fixture harness server can only read files
+  inside the served clone (path containment); the ACT clone server strips
+  CR/LF from its Content-Type header; the scorecard action is pinned by
+  commit SHA; two findings that do not apply to this codebase (the autofix
+  mask keeps segments verbatim, an overlay test asserts on evidence text)
+  carry inline suppressions with the reason; vendored benchmark fixtures
+  under bench/ are excluded from CodeQL with the reason in the config.
+
 ## 5.59.0 — 2026-12-11
 
 - An audit that could not measure everything no longer reads as a pass

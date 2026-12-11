@@ -1,0 +1,6 @@
+# CodeQL paths config. bench/ holds VENDORED benchmark fixtures (the axe
+# UI demos and their assets) served to a browser by the bench scripts: they
+# are the data the engine is measured against, not shipped code. Analyzing
+# them flags demo innerHTML usage that never runs in the product.
+paths-ignore:
+  - bench
