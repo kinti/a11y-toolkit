@@ -2,6 +2,8 @@
 
 ## main — pendiente
 
+## 5.58.1 — 2026-12-11
+
 - Label in name applies to links and form controls with a visible text label
   (ACT `2ee8b8`). Roles that only require a name, such as tooltip, tab or
   progressbar, no longer enter that comparison when they carry an aria-label
