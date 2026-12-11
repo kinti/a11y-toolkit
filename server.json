@@ -3,7 +3,7 @@
   "name": "io.github.kinti/a11y-toolkit",
   "title": "Achander",
   "description": "The accessibility layer for AI coding agents: audit, fix, document and watch - WCAG 2.2.",
-  "websiteUrl": "https://a11y.es",
+  "websiteUrl": "https://achander.com",
   "repository": {
     "url": "https://github.com/kinti/achander",
     "source": "github"
