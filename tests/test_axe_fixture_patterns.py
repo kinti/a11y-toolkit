@@ -314,6 +314,12 @@ report = _report('<div role="progressbar" title="Loading"></div><div role="meter
 assert not _finding(report, 'ctrl_name'), [f['issue'] for f in report['findings'] if f['signal'] == 'ctrl_name']
 # the roles tracked as fields keep their own signal
 assert _finding(_report('<div role="checkbox" aria-checked="true"></div>'), 'field_label')
+# label-in-name stays with links and form controls (ACT 2ee8b8 applicability):
+# a tooltip or tab with an aria-label beside visible text is not its concern
+report = _report('<div role="tooltip" aria-label="OK">Next</div>'
+                 '<div role="tab" tabindex="0" aria-label="OK">Next</div>')
+assert not _finding(report, 'label_in_name'), report['findings']
+assert _finding(_report('<button aria-label="OK">Next</button>'), 'label_in_name')
 print('13. progressbar, meter, tab, tooltip, slider, menuitemcheckbox, menuitemradio and option '
       'without a name are unnamed controls; progressbar and meter are not named by content ✓')
 

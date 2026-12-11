@@ -2533,7 +2533,14 @@ class _Auditor(HTMLParser):
         _vis = ''.join(c.get('text_visible', [])).strip()
         _al = (a.get('aria-label') or '').strip()
         _lb_ids = (a.get('aria-labelledby') or '').split()
-        if not c.get('hidden') and _vis and (_al or _lb_ids):
+        # 2.5.3 aplica a enlaces y controles de FORMULARIO con etiqueta
+        # visible (regla ACT 2ee8b8; el pase renderizado mira lo mismo): los
+        # roles que solo EXIGEN nombre (tooltip, tab, progressbar…) quedan
+        # fuera de label-in-name aunque compartan la pila de controles
+        _lin_kind = (c.get('kind') or tag).split(':', 1)[-1]
+        _lin_ok = not (c.get('kind') or '').startswith('role:') \
+            or _lin_kind not in _NAME_REQUIRED_CONTROLS
+        if not c.get('hidden') and _vis and (_al or _lb_ids) and _lin_ok:
             self.label_in_name_seen += 1
             if len(self.label_in_name_raw) < 200:
                 self.label_in_name_raw.append((_vis, _al, _lb_ids, a))
