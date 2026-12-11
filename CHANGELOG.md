@@ -2,6 +2,8 @@
 
 ## main — pendiente
 
+## 5.60.0 — 2026-12-12
+
 - `a11y_trace` expectation verdicts match by node identity, not selector
   text (external review 2026-12-11): two equivalent CSS selectors pointing
   at the same live region both pass, and a mutation inside a region that is
