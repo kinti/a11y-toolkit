@@ -110,7 +110,8 @@ _POR_DEFECTO = rb'<html'
 
 def _outcome(señales, disparadas, html_bytes):
     if any(s in disparadas for s in señales):
-        return 'earl:failed', 'signal fired'
+        fired = sorted(s for s in señales if s in disparadas)
+        return 'earl:failed', 'signal fired: ' + ', '.join(fired)
     aplica = any(re.search(_APLICA.get(s, _POR_DEFECTO), html_bytes, re.I)
                  for s in señales)
     return ('earl:passed', 'applicable, no violation') if aplica else \
@@ -248,7 +249,10 @@ def evaluar_pares(informe, casos):
             resultado = a['result']['outcome'].rsplit(':', 1)[-1]
             evaluados += 1
             if esperado != 'failed' and resultado == 'failed':
-                fp.append('%s %s' % (rid, url.rsplit('/', 1)[-1]))
+                # qué señales lo dispararon: sin esto, un FP en CI es un
+                # misterio que en la máquina del autor no se reproduce
+                fp.append('%s %s [%s]' % (rid, url.rsplit('/', 1)[-1],
+                                          a['result'].get('info', '')))
             elif esperado == 'failed':
                 if resultado == 'failed':
                     detectados.add((rid, url))
