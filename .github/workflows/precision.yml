@@ -33,7 +33,11 @@ jobs:
       - name: Install the engine and a browser for the rendered rules
         run: |
           pip install -e .
-          pip install playwright
+          # Playwright pinned to the build that generated the published ACT
+          # report and the case lock (the gate protects THAT measurement).
+          # Unpinned drifts the browser builds: webkit 1.66 flags a conforming
+          # scroll case that 1.59 measures clean.
+          pip install playwright==1.59.0
           playwright install --with-deps chromium
       - name: Sparse clone of the W3C rules mirror (GitHub, not w3.org)
         run: |
@@ -51,7 +55,7 @@ jobs:
             content-assets/wcag-act-rules/test-assets
       - name: Browser for the rendered rules (the case lock guards them too)
         run: |
-          pip install playwright
+          pip install playwright==1.59.0
           playwright install --with-deps chromium webkit
       - name: Precision gate (zero false positives)
         env:
