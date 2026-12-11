@@ -2,6 +2,8 @@
 
 ## main — pendiente
 
+## 5.59.0 — 2026-12-11
+
 - An audit that could not measure everything no longer reads as a pass
   (external review 2026-12-11): a rendered audit that skips same-origin
   iframes beyond the frame budget (or whose frames do not answer) keeps its
