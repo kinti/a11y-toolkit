@@ -2,6 +2,8 @@
 
 ## main — pendiente
 
+## 5.57.1 — 2026-12-11
+
 - In VS Code, Audit what changed now handles the CLI's exit code 2 as a blocked
   audit and shows the per-file findings in Problems. A failed launch or capture
   shows the error from the CLI. This stays within the changed HTML audit.
@@ -10,7 +12,6 @@
   English and Spanish. Certificate validation stays enabled.
 - Publish the Achander website (`https://achander.com`) as the website of the
   current MCP Registry entry, with the existing server identifier.
-
 - The public website leaves the engine repository. The Astro site and its
   content now live outside this repo and the engine is Python-only again,
   with no Node dependencies and no website build. Nothing changes in the
