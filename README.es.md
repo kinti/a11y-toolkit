@@ -145,7 +145,10 @@ foco. `a11y_snapshot` puede ejecutarse justo después de una auditoría de
 navegador en la misma sesión, y `a11y_contrast_dom` devuelve un timeout de
 carga como objeto de error. Si `load` agota el timeout pero el DOM está
 completo, `a11y_audit_dom` audita la página renderizada y la anota en
-`page_errors`; sube `timeout` en sitios lentos. Los hallazgos renderizados
+`page_errors`; sube `timeout` en sitios lentos. Los iframes del mismo origen
+que superan el presupuesto de marcos (o los que no responden) también van
+ahí: los hallazgos se conservan, y presupuestos, packs de evidencia y
+`a11y_disprove` tratan la medición como no completa. Los hallazgos renderizados
 traen `count`, el total de instancias (los ejemplos siguen limitados a 6).
 
 `scroll_region_native_focus` señala zonas desplazables que dependen del
@@ -280,7 +283,9 @@ responde en español.
 un informe, `a11y_disprove` revisa cada hallazgo anterior en la página real;
 con menos rutas guardadas que
 instancias, solo confirma una señal que sigue en la misma página y solo
-descarta con prueba completa.
+descarta con prueba completa. Una reauditoría con cobertura incompleta
+(iframes saltados, una página que no terminó de cargar) no verifica nada:
+los hallazgos quedan sin revisar.
 
 ### Entrega la evidencia para revisión
 
@@ -374,7 +379,7 @@ por criterio. [Lista de comprobación manual](skills/a11y-toolkit/references/wca
 | [Precisión frente a axe-core](docs/PRECISION.md) | Comparaciones conductuales con axe-core 4.14.1: en tres páginas públicas (cobertura de candidatos, totales reales, listas de descripción, geometría de tamaño de objetivo, oclusión del foco) y contra sus 93 suites de reglas publicadas, donde las auditorías ahora acusan 334 de 748 fallos esperados en el mismo elemento (antes 227) y 231 por el criterio de la regla (antes 124). |
 | [Revisión ACT asistida](docs/act-oracle-review.md) | 37 de 37 reglas aprobadas completas con 23 registros verificados del oráculo. La ejecución asistida detectó los 224 fallos esperados y coincidió exactamente en 520 de los 694 resultados. El título de la página revelaba el resultado esperado en los 11 casos de texto en imagen. |
 | [Mapeo de roles con WPT](docs/PRECISION.md#11-computed-roles-from-html-aam-and-core-aam) | El motor coincidió en 219 de 219 pruebas de rol HTML-AAM en WebKit, 212 en Chromium y las 8 pruebas Core-AAM en ambos. El informe renderizado incluye una muestra en `computed_roles`. |
-| [Puerta de precisión](.github/workflows/precision.yml) | Los casos oficiales ACT del W3C se ejecutan en cada cambio a main y cada semana. La puerta rechaza falsos positivos y protege 176 detecciones confirmadas de `tests/act_failures_locked.json`. Las pruebas de regresión en navegador cubren la regla de foco. El trabajo también detecta cambios en el corpus fijado del W3C. |
+| [Puerta de precisión](.github/workflows/precision.yml) | Los casos oficiales ACT del W3C se ejecutan en cada cambio a main y cada semana. La puerta rechaza falsos positivos en los 694 pares regla-caso (casa por id de regla ACT) y protege 212 detecciones confirmadas de `tests/act_failures_locked.json`, incluidas las 2 de la zona desplazable en WebKit. Las pruebas de regresión en navegador cubren la regla de foco. El trabajo también detecta cambios en el corpus fijado del W3C. |
 | [Corpus congelado](corpus/README.md) | El motor detectó los 18 fallos introducidos y evaluó los tres controles sin alertas. Los casos proceden de su propio banco de mutaciones. Otros motores pueden enviar sus resultados al mismo evaluador. |
 | [Comparación con axe-core en páginas reales](bench/README.md) | Se comparan cuatro páginas públicas mediante una auditoría estática, una renderizada y una pasada de axe. Las diferencias señalan casos para revisión manual. Los resultados originales y el método de validación son públicos. |
 

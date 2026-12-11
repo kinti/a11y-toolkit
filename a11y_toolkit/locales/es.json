@@ -850,6 +850,7 @@
   "evidence_media_embedded": "Contenido embebido (iframe/embed/object) puede portar medios que la auditoría estática no ve — la aplicabilidad de medios requiere decisión humana.",
   "evidence_live_human": "Hay medios; en directo vs pregrabado no se distingue en estático — una persona decide si aplican los subtítulos en directo.",
   "evidence_forms_absent": "Sin controles de formulario (input, select, textarea, form) en la muestra auditada — confirma que aplica a todo el producto antes de excluir.",
+  "evidence_sample_incomplete": "La muestra auditada incluye {missing} informe(s) sin el bloque features: la ausencia no puede proponerse desde una muestra incompleta; reaudita esas páginas antes de excluir.",
   "evidence_forms_present": "Hay controles de formulario en la muestra auditada.",
   "no_features_note": "Estos informes son previos al bloque de rasgos, así que no se emitió ninguna propuesta: sin evidencia positiva de lo que la auditoría vio, no se propone nada.",
   "not_applicable_note": "Fuera del alcance de aplicabilidad: exclusión confirmada por una persona (ver el artefacto de alcance).",

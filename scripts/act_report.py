@@ -216,6 +216,47 @@ def _declarados(principales):
     return list(principales)
 
 
+def _test_case(rid, señales, isPartOf):
+    """El TestCase EARL de un caso: el título une las señales (lectura) y el
+    identifier lleva el id de regla ACT (máquina). La puerta de precisión y
+    el cierre por caso casan por identifier: casar por título dejaba sin
+    proteger las reglas de varias señales (revisión externa 11-dic)."""
+    return {'@type': 'TestCase', 'title': ', '.join(señales),
+            'identifier': rid, 'isPartOf': isPartOf}
+
+
+def evaluar_pares(informe, casos):
+    """Evalúa un grafo EARL contra los pares (ruleId, url) previstos.
+
+    Devuelve (fp, perdidos, evaluados, detectados, sin_identifier): la
+    puerta de precisión y el cierre por caso comparten ESTA lectura del
+    informe. fp es la lista de pares acusados en un caso conforme; detectados
+    el conjunto de pares (regla, url) confirmados hoy; sin_identifier cuenta
+    aserciones que no dicen su regla (un informe viejo: regenerarlo)."""
+    previsto = {(c['ruleId'], c['url']): c['expected'] for c in casos}
+    fp, perdidos, evaluados, detectados, sin_id = [], 0, 0, set(), 0
+    for sujeto in informe[1:] if len(informe) > 1 else []:
+        url = sujeto.get('source', '')
+        for a in sujeto.get('assertions', []):
+            rid = (a.get('test') or {}).get('identifier')
+            if not rid:
+                sin_id += 1
+                continue
+            esperado = previsto.get((rid, url))
+            if esperado is None:
+                continue
+            resultado = a['result']['outcome'].rsplit(':', 1)[-1]
+            evaluados += 1
+            if esperado != 'failed' and resultado == 'failed':
+                fp.append('%s %s' % (rid, url.rsplit('/', 1)[-1]))
+            elif esperado == 'failed':
+                if resultado == 'failed':
+                    detectados.add((rid, url))
+                else:
+                    perdidos += 1
+    return fp, perdidos, evaluados, detectados, sin_id
+
+
 def _version():
     """Versión publicada del motor: el informe lleva la etiqueta de la release."""
     try:
@@ -493,8 +534,8 @@ def main():
         nombres[c['ruleId']] = c['ruleName']
         requisitos[c['ruleId']] = _criterios_de_regla(
             c.get('ruleAccessibilityRequirements'), scid)
-        prueba = {'@type': 'TestCase', 'title': ', '.join(señales),
-                  'isPartOf': _declarados(requisitos[c['ruleId']][0])}
+        prueba = _test_case(c['ruleId'], señales,
+                            _declarados(requisitos[c['ruleId']][0]))
         try:
             html = _html_de(c)
             ruta_local = os.path.abspath(os.path.join(a.repo, 'content-assets',

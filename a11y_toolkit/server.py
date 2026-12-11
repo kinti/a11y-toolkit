@@ -102,7 +102,7 @@ try:
 except ImportError:
     ARIALIVE_JS = None  # repo checkout: read the file
 
-VERSION = '5.58.1'
+VERSION = '5.59.0'
 
 # Params renombrados a inglés en 5.11.0; se aceptan los nombres previos.
 PARAM_ALIASES = {
@@ -193,7 +193,7 @@ TOOLS = [
     },
     {
         'name': 'a11y_audit_dom',
-        'description': 'Deep rendered WCAG 2.2 audit in local Playwright/Chromium: computed text contrast against effective backgrounds with alpha compositing (1.4.3), pixel-sampled text over images and gradients, minimum target size (2.5.8), visible focus indicator (2.4.7), plus rendered versions of the static checks. Findings carry count (real instances, not the examples cap); the report carries coverage and coverage_truncated for every rule input. Prefer over a11y_audit_url when JS renders the content or contrast matters. Requires playwright install chromium. — static-only quick pass: a11y_audit_url; re-verify an old report with a11y_disprove.',
+        'description': 'Deep rendered WCAG 2.2 audit in local Playwright/Chromium: computed text contrast against effective backgrounds with alpha compositing (1.4.3), pixel-sampled text over images and gradients, minimum target size (2.5.8), visible focus indicator (2.4.7), plus rendered versions of the static checks. Findings carry count (real instances, not the examples cap); the report carries coverage and coverage_truncated for every rule input, and same-origin iframes beyond the frame budget (or unreachable ones) land in page_errors: findings stand, coverage incomplete. Prefer over a11y_audit_url when JS renders the content or contrast matters. Requires playwright install chromium. — static-only quick pass: a11y_audit_url; re-verify an old report with a11y_disprove.',
         'inputSchema': {'type': 'object', 'properties': {
             'url': {'type': 'string'},
             'lang': {'type': 'string', 'enum': ['es', 'en']},
@@ -388,7 +388,7 @@ TOOLS = [
         'description': 'Semi-automatic applicability scoping between audit and conformance claim (Government of Canada CIO wizard pattern). Reads the features the reports saw, proposes structural exclusions (no video: 1.2.x; no form controls: 3.3.x) and you confirm or reject each via answers {criterion: {status, reason}}. Only human-confirmed exclusions become not-applicable downstream (evidence, VPAT, OpenACR); a proposal never excludes. standard=en301549 adds clause numbers and the EN-only families. — feed it the reports from a11y_audit_url / a11y_audit_dom; confirmed exclusions flow into a11y_evidence.',
         'inputSchema': {'type': 'object', 'properties': {
             'reports': {'type': 'array', 'items': {'type': 'object'},
-                         'description': 'audit report objects (any mode; reports carrying the features block power the machine proposals)'},
+                         'description': 'audit report objects (any mode; reports carrying the features block power the machine proposals, and absence needs the whole sample to carry it)'},
             'standard': {'type': 'string', 'enum': ['wcag22', 'en301549', 'rgaa'], 'description': 'wcag22 (default), en301549 (clause refs + EN families) or rgaa (French 106-criterion checklist)'},
             'target': {'type': 'string', 'enum': ['web', 'documents', 'software'], 'description': 'ICT target: web=9.x clauses (default), documents=10.x, software=11.x'},
             'targets': {'type': 'array', 'items': {'type': 'string', 'enum': ['web', 'documents', 'software']}, 'description': 'combined scope across ICT targets (like GSA ART multi-item); rows carry a clauses dict per target'},
@@ -456,7 +456,9 @@ TOOLS = [
                         'score and coverage. Rendered reports are rechecked under their '
                         'recorded browser, color scheme and session type. Matching findings are confirmed, disappeared '
                         'findings are rejected, and ambiguous historical matches are kept '
-                        'for review. — Use a11y_evidence to seal the fresh measurement.'),
+                        'for review. A re-audit with incomplete coverage (iframes beyond the '
+                        'budget, a page that never finished loading) verifies nothing: findings '
+                        'stay unreviewed. — Use a11y_evidence to seal the fresh measurement.'),
         'inputSchema': {'type': 'object', 'properties': {
             'url': {'type': 'string', 'description': 'URL to re-verify against'},
             'report': {'type': 'object', 'description': 'existing audit report (optional; if absent, audits first)'},

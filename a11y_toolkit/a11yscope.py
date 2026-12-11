@@ -55,23 +55,28 @@ def _sha256(obj):
 def collect_features(reports):
     """Suma el bloque features de todos los informes que lo lleven.
 
-    Devuelve (features, disponible): sin features (informes previos a la
-    versión que los introduce) NO hay propuestas — se dice, no se inventa.
+    Devuelve (features, disponible, callados): sin features (informes
+    previos a la versión que los introduce) NO hay propuestas — se dice, no
+    se inventa. `callados` cuenta los informes SIN bloque: una ausencia
+    solo es evidencia si la muestra ENTERA habló (revisión externa 11-dic:
+    un informe viejo callado no confirma que no haya formularios).
     """
     feats = {'video': 0, 'audio': 0, 'track': 0, 'embed': 0, 'iframe': 0,
              'object': 0, 'form': 0, 'input': 0, 'select': 0, 'textarea': 0,
              'table': 0}
     seen = False
+    missing = 0
     for rep in reports:
         block = rep.get('features')
         if not isinstance(block, dict):
+            missing += 1
             continue
         seen = True
         for k in feats:
             v = block.get(k)
             if isinstance(v, int) and v > 0:
                 feats[k] += v
-    return feats, seen
+    return feats, seen, missing
 
 
 def _media_state(feats, findings_codes):
@@ -145,9 +150,18 @@ def build_scope(reports, standard='wcag22', target='web', answers=None,
             if isinstance(crit, str) and crit:
                 findings_codes.add(crit.split(' ')[0])
 
-    feats, features_seen = collect_features(reports)
+    feats, features_seen, features_missing = collect_features(reports)
     media = _media_state(feats, findings_codes) if features_seen else 'unknown'
     forms = _forms_present(feats, findings_codes) if features_seen else None
+    # la AUSENCIA estructural exige la muestra entera: con informes callados
+    # la ausencia no está probada (sí lo está la presencia, por features o
+    # por hallazgo). Las filas quedan en alcance con la nota honesta.
+    whole_sample = features_seen and features_missing == 0
+    if not whole_sample:
+        if media == 'absent':
+            media = 'unknown'
+        if forms is False:
+            forms = None
 
     answers = answers or {}
     if not isinstance(answers, dict):
@@ -191,9 +205,18 @@ def build_scope(reports, standard='wcag22', target='web', answers=None,
         else:
             row['status'] = 'in-scope'
             if code in _MEDIA_CRITERIA:
-                row['evidence'] = tx.get('evidence_media_present')
+                if media == 'present':
+                    row['evidence'] = tx.get('evidence_media_present')
+                else:
+                    # muestra con informes callados: la ausencia no está probada
+                    row['evidence'] = tx.get('evidence_sample_incomplete', '').format(
+                        missing=features_missing)
             elif code in _FORM_CRITERIA:
-                row['evidence'] = tx.get('evidence_forms_present')
+                if forms:
+                    row['evidence'] = tx.get('evidence_forms_present')
+                else:
+                    row['evidence'] = tx.get('evidence_sample_incomplete', '').format(
+                        missing=features_missing)
         criteria.append(row)
 
     if standard == 'rgaa':
@@ -246,6 +269,10 @@ def build_scope(reports, standard='wcag22', target='web', answers=None,
         'target': target,
         'features_observed': feats if features_seen else None,
         'features_evidence': bool(features_seen),
+        'features_coverage': {
+            'with_block': len(reports) - features_missing,
+            'without_block': features_missing,
+        },
         'criteria': criteria,
         'counters': counters,
         'notice': tx.get('notice'),

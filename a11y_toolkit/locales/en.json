@@ -850,6 +850,7 @@
   "evidence_media_embedded": "Embedded content (iframe/embed/object) may carry media the static audit cannot see — media applicability needs a human call.",
   "evidence_live_human": "Media is present; live vs prerecorded cannot be told statically — a human decides whether live captions apply.",
   "evidence_forms_absent": "No form controls (input, select, textarea, form) in the audited sample — confirm this holds for the whole product before excluding.",
+  "evidence_sample_incomplete": "The audited sample includes {missing} report(s) without the features block: absence cannot be proposed from an incomplete sample: re-audit those pages before excluding.",
   "evidence_forms_present": "Form controls present in the audited sample.",
   "no_features_note": "These reports predate the features block, so no machine proposals were emitted: without positive evidence of what the audit saw, nothing is proposed.",
   "not_applicable_note": "Out of applicability scope: human-confirmed exclusion (see the scope artifact).",

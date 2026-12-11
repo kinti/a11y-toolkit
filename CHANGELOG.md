@@ -2,6 +2,35 @@
 
 ## main — pendiente
 
+- An audit that could not measure everything no longer reads as a pass
+  (external review 2026-12-11): a rendered audit that skips same-origin
+  iframes beyond the frame budget (or whose frames do not answer) keeps its
+  findings but records the gap in `page_errors`, so before/after budgets,
+  the ledger, SARIF, evidence packs and `a11y_disprove` treat it as «not a
+  complete measurement» instead of a clean capture. The note states how
+  many iframes of how many were not measured, in both languages.
+- `a11y_disprove` never rejects findings from a re-audit with incomplete
+  coverage: what the re-audit did not look at stays unverified, which is
+  the honest result (before, a finding inside a skipped iframe came back
+  «rejected»).
+- The site crawler resolves relative links against the final URL with its
+  directory slash intact: from `/docs/`, `href="intro"` now audits
+  `/docs/intro`, not `/intro`. Page deduplication goes through page
+  identity, which now ignores the trailing slash, so a redirect to the
+  canonical form does not audit the same page twice.
+- `a11y_scope` only proposes structural exclusions when every report in the
+  sample carries the features block: a mixed sample (an older report
+  without it) keeps the criteria in scope with an explicit note, and the
+  scope declares `features_coverage` (how many reports spoke and how many
+  stayed silent). Presence evidence (a finding, a features count) still
+  applies to the whole sample.
+- The precision gate matches report assertions by ACT rule id (the case
+  title joins several signals, which left 98 pairs of 4 rules unprotected)
+  and runs the scroll-region rule (`0ssw9k`) in WebKit, the configuration
+  its published measurement uses; CI installs WebKit and the case lock
+  covers those 2 detections. Running the gate locally now needs
+  `playwright install chromium webkit`.
+
 ## 5.58.1 — 2026-12-11
 
 - Label in name applies to links and form controls with a visible text label

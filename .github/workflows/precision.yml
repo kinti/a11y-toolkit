@@ -52,7 +52,7 @@ jobs:
       - name: Browser for the rendered rules (the case lock guards them too)
         run: |
           pip install playwright
-          playwright install --with-deps chromium
+          playwright install --with-deps chromium webkit
       - name: Precision gate (zero false positives)
         env:
           A11Y_ACT_REPO: ${{ github.workspace }}/act-pin

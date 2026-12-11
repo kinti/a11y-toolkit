@@ -592,3 +592,43 @@ work ships with:
 
 The engine remains stdlib only Python 3.9+ with Playwright optional. No
 telemetry and no new runtime dependency were added.
+
+## 14. Completeness: no green without coverage, 11 December 2026
+
+An external review of 5.58.1 found four ways a measurement could read as
+cleaner than it was. Each case was reproduced before any code changed.
+
+1. **Skipped iframes read as a complete capture.** A rendered audit that
+   skips same-origin iframes beyond the frame budget (4) kept every
+   observed finding but said nothing machine-readable about the gap, so
+   budgets, the ledger, SARIF, evidence packs and `a11y_disprove` accepted
+   it as complete. A button without a name in a fifth iframe was invisible:
+   before/after called it resolved and disprove called it rejected. The gap
+   is now a `page_errors` entry (how many iframes of how many were not
+   measured, both languages); findings stand, and every layer that already
+   treated `page_errors` as «not a complete measurement» now does so here.
+   `a11y_disprove` also refuses to verify anything from a re-audit with
+   incomplete coverage: what it did not look at stays unreviewed.
+2. **The crawler dropped the directory slash.** From `/docs/`,
+   `href="intro"` was resolved against `/docs` and audited `/intro`. The
+   final URL keeps its slash, and deduplication goes through page identity,
+   which now ignores the trailing slash.
+3. **The precision gate under-protected what it published.** Assertions
+   were matched by case title, and the generator joins several signals per
+   title: 98 pairs of 4 rules (b4f0c3, afw4f7, 09o5cg, bisz58) were never
+   evaluated, and `0ssw9k` ran in Chromium in CI (0/2) while the published
+   measurement uses WebKit (2/2). The gate and the case lock match by ACT
+   rule id, evaluate all 694 pairs, run `0ssw9k` in WebKit and lock its 2
+   detections. The case lock grew from 177 to 213 confirmed detections (212 enforced;
+   the pixel-measured rule stays pinned by its own test) with zero false
+   positives; §8's 596 pairs were the title-matched subset.
+4. **Scope proposed exclusions from a silent sample.** With one report
+   carrying an all-zero features block and an older report without one,
+   `a11y_scope` proposed excluding 3.3.2 as «no form controls in the
+   audited sample». Absence now requires the whole sample to carry the
+   features block; otherwise the criteria stay in scope with an explicit
+   note and the scope declares `features_coverage`.
+
+Reproduce with `tests/test_false_greens.py` (crawler, rule-id matching,
+scope) and `tests/test_rendered_fixes.py H` (iframes, both languages,
+budget, evidence, disprove).

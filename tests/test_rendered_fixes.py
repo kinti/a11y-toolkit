@@ -17,6 +17,9 @@ E. a11y_scroll reported its load error in Spanish when lang=en; two catalog
 F. Rendered findings carry the total in `count` (examples are capped at 6).
 G. Two real rendered reports (8 and 11 images without alt) through the
    budget: the total in `count` is what detects the growth.
+H. Iframes beyond the frame budget: the skipped frames become a page_errors
+   note (findings stand), so budget/evidence/disprove treat the measurement
+   as not complete — no false green over unmeasured content.
 
 Sections take an optional argument each (`python3 tests/test_rendered_fixes.py B D`).
 The browser parts skip when Playwright is not installed (same rule as test_dom).
@@ -101,6 +104,19 @@ PAGE = ('<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Slow<
         '<p style="color:#999;background:#fff">low contrast text</p>'
         '<img src="/hang.gif" alt="decoration"></main></body></html>')
 
+# 5 iframes del mismo origen: el 5º (fuera de _FRAME_LIMIT) lleva un botón
+# sin nombre que la auditoría NO puede ver — el informe tiene que decir que
+# su cobertura está recortada, o las capas de arriba dan la página por medida
+FRAMES_PAGE = ('<!doctype html><html lang="en"><head><meta charset="utf-8">'
+               '<title>Frames</title></head><body>'
+               + ''.join('<iframe src="/f%d.html" title="frame %d" width="200" height="60"></iframe>'
+                         % (i, i) for i in range(1, 6))
+               + '</body></html>')
+FRAMES_SUB = {i: ('<!doctype html><html lang="en"><head><meta charset="utf-8">'
+                  '<title>f%d</title></head><body>%s</body></html>'
+                  % (i, '<button>ok</button>' if i < 5 else '<button></button>'))
+              for i in range(1, 6)}
+
 
 class _Handler(BaseHTTPRequestHandler):
     """page.html: complete DOM, one subresource that never answers in time."""
@@ -114,6 +130,10 @@ class _Handler(BaseHTTPRequestHandler):
             body, kind = PAGE.encode('utf-8'), 'text/html; charset=utf-8'
         elif self.path == '/page.html':
             body, kind = PAGE.encode('utf-8'), 'text/html; charset=utf-8'
+        elif self.path == '/frames.html':
+            body, kind = FRAMES_PAGE.encode('utf-8'), 'text/html; charset=utf-8'
+        elif self.path.startswith('/f') and self.path.endswith('.html'):
+            body, kind = FRAMES_SUB[int(self.path[2:-5])].encode('utf-8'), 'text/html; charset=utf-8'
         else:
             self.send_response(404)
             self.send_header('Content-Length', '0')
@@ -315,6 +335,39 @@ def _count_through_budget():
     assert same.get('ok') is True, same
 
 
+# ── H: iframes fuera de presupuesto = medición no completa ────────────────────
+def _frames_gap():
+    from a11y_toolkit import a11ydisprove
+    from a11y_toolkit.a11yaudit import completed_report_pages
+    from a11y_toolkit.a11yevidence import _complete_page
+    url = _base() + '/frames.html'
+    r = a11ydom.audit_dom_url(url, timeout=30, lang='en')
+    assert 'error' not in r, r.get('error')
+    cov = r.get('frame_coverage')
+    assert cov and cov['found'] == 5 and cov['scanned'] == 4 and cov['skipped'] == 1, cov
+    # el botón sin nombre del 5º marco es INVISIBLE para esta auditoría: no
+    # puede acusarse (ni el informe puede callar que no miró todo)
+    assert not [f for f in r['findings'] if f['signal'] == 'ctrl_name'], r['findings']
+    note = r.get('page_errors')
+    assert isinstance(note, list) and len(note) == 1, note
+    assert note[0]['url'] == url and 'were not measured' in note[0]['error'], note
+    assert 'coverage is incomplete' in note[0]['error'], note
+    # las capas superiores: la comparación se niega, la evidencia no da la
+    # captura por completa y la reauditoría no descarta nada
+    pages, reason = completed_report_pages(r)
+    assert pages == [] and reason['error'].startswith('the audit did not complete'), reason
+    assert _complete_page(r) is False
+    r_es = a11ydom.audit_dom_url(url, timeout=30, lang='es')
+    assert 'no se midieron' in r_es['page_errors'][0]['error'], r_es['page_errors']
+    # y una página DENTRO del presupuesto no lleva la marca
+    r2 = a11ydom.audit_dom_url(_base() + '/f1.html', timeout=10, lang='en')
+    assert 'error' not in r2 and not r2.get('page_errors'), r2.get('page_errors')
+    res = a11ydisprove.disprove(url, r, timeout=30, lang='en')
+    assert res.get('disprover', {}).get('executed') is False, res.get('disprover')
+    assert 'did not complete' in res['disprover']['reason'], res['disprover']
+    assert res.get('findings') == r.get('findings'), 'la reauditoría truncada conservó los hallazgos'
+
+
 _SECTIONS = {'A': ('closed <details>: named from the tree, not accused of missing focus; empty link still reported', _closed_details),
              'B': ('pooled tool then a11y_snapshot in the same thread, pool off and worker thread', _pool_then_snapshot),
              'C': ('contrast_walk timeout: same clean error as HTTP 400', _contrast_walk_timeout),
@@ -322,7 +375,9 @@ _SECTIONS = {'A': ('closed <details>: named from the tree, not accused of missin
              'E': ('a11y_scroll load error in the report language', _scroll_language),
              'F': ('rendered findings carry count = total instances; no n, no field', _count_field),
              'G': ('two real rendered reports, 8 then 11 images without alt: the budget sees the growth',
-                   _count_through_budget)}
+                   _count_through_budget),
+             'H': ('5 same-origin iframes: the skipped frame becomes page_errors; budget/evidence/disprove treat it as not complete',
+                   _frames_gap)}
 try:
     for _tag in sorted(_SECTIONS):
         if _want(_tag):

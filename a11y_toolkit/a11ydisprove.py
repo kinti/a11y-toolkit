@@ -26,7 +26,8 @@ import json
 
 import sys
 
-from .a11yaudit import (audit_conditions, audit_conditions_match, audit_url, normalize_signal,
+from .a11yaudit import (audit_conditions, audit_conditions_match, audit_url,
+                        completed_report_pages, normalize_signal,
                         page_identity, rendered_conditions_recorded)
 
 
@@ -44,6 +45,12 @@ def _recheck(url, expected_url, timeout, lang, color_scheme=None, auth_state=Non
         return None, ('La reauditoría terminó en una URL distinta de la del informe original.'
                       if lang == 'es' else
                       'The re-audit ended at a different URL from the original report.')
+    # una reauditoría con cobertura recortada (iframes fuera de presupuesto,
+    # carga lenta) no puede descartar NADA: lo que no miró seguiría pareciendo
+    # corregido — el falso verde de la revisión externa 11-dic
+    _, failure = completed_report_pages(fresh)
+    if failure:
+        return None, failure['error']
     return fresh, None
 
 

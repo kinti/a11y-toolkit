@@ -96,6 +96,18 @@ _SLOW_LOAD = {'es': ('el evento load no llegó en {t} s: se auditó el DOM ya '
                      'DOM was audited (readyState {rs}); whatever loads '
                      'later is not evaluated')}
 
+# iframes fuera del presupuesto o no accesibles: parte del documento no se
+# midió. Los hallazgos observados siguen; las capas de arriba (budget, ledger,
+# evidencia, disprove) ya tratan un page_errors no vacío como «medición no
+# completa» — el falso verde era el informe limpio con cobertura recortada
+# (revisión externa 11-dic: un botón sin nombre en el 5º iframe).
+_FRAMES_NOTE = {'es': ('{n} de {total} iframes del documento no se midieron '
+                       '(presupuesto {budget}): los hallazgos valen, pero la '
+                       'cobertura está incompleta'),
+                'en': ('{n} of {total} document iframes were not measured '
+                       '(budget {budget}): the findings stand, but coverage '
+                       'is incomplete')}
+
 
 def _load_page(page, url, timeout, wait_until='load'):
     response = page.goto(url, wait_until=wait_until, timeout=timeout)
@@ -4565,13 +4577,20 @@ def _audit_dom_url(url, timeout=45, lang='en', auth_state=None, browser='auto',
     report_out = audit_dom(data, final_url, lang=lang, color_scheme=color_scheme)
     report_out['authenticated'] = bool(auth_state)
     report_out['browser'] = browser_kind
+    _gap = report_out.get('frame_coverage') or {}
+    _gap_n = int(_gap.get('skipped') or 0) + int(_gap.get('unavailable') or 0)
+    if _gap_n:
+        report_out.setdefault('page_errors', []).append({
+            'url': final_url,
+            'error': _FRAMES_NOTE.get(lang, _FRAMES_NOTE['en']).format(
+                n=_gap_n, total=_gap.get('found'), budget=_gap.get('budget'))})
     if slow_load:
         # the record for the layers above: evidence and before/after
         # comparisons already treat a non-empty page_errors as «not a
         # complete measurement» — this page was audited, but not wholly loaded
-        report_out['page_errors'] = [{
+        report_out.setdefault('page_errors', []).append({
             'url': final_url,
-            'error': _SLOW_LOAD.get(lang, _SLOW_LOAD['en']).format(t=timeout, rs=slow_load)}]
+            'error': _SLOW_LOAD.get(lang, _SLOW_LOAD['en']).format(t=timeout, rs=slow_load)})
     try:
         _st = _resp.status if _resp is not None else None
     except Exception:  # noqa: BLE001 — respuesta ya consumida

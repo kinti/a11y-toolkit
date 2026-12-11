@@ -141,6 +141,9 @@ Closed `<details>` content is not reported as unnamed or unfocusable.
 `a11y_contrast_dom` returns a load timeout as an error object. When `load`
 exceeds the timeout but the DOM is complete, `a11y_audit_dom` audits the
 rendered page and lists it in `page_errors`; raise `timeout` for slow sites.
+Same-origin iframes beyond the frame budget (or unreachable ones) are listed
+there too: findings stand, and budgets, evidence packs and `a11y_disprove`
+treat the measurement as not complete.
 Rendered findings carry `count`, the total number of instances (examples are
 capped at 6).
 
@@ -267,7 +270,9 @@ unparseable) returns `decision: "error"` and exit 1 instead of `allow`;
 `fix` returns `error` when its final audit fails. To re-verify a report,
 `a11y_disprove` checks each earlier finding on the live page. With fewer
 saved paths than instances, it confirms only that a signal is still on the
-same page, and it rejects only with complete proof.
+same page, and it rejects only with complete proof. A re-audit with incomplete
+coverage (skipped iframes, a page that never finished loading) verifies
+nothing: findings stay unreviewed.
 
 ### Hand off the evidence
 
@@ -355,7 +360,7 @@ shows those distinctions criterion by criterion. [Manual review checklist](skill
 | [Precision against axe-core](docs/PRECISION.md) | Behavioral comparisons with axe-core 4.14.1: on three public pages (candidate coverage, real totals, description lists, target size geometry, focus occlusion), and against its 93 published rule suites, where audits now report 334 of 748 expected failures on the same element (227 before) and 231 by the rule's criterion (124 before). |
 | [Assisted ACT review](docs/act-oracle-review.md) | 37 of 37 approved rules complete with 23 verified oracle records. The assisted run detected 224 of 224 expected failures and matched 520 of 694 outcomes exactly. The page title exposed the expected outcome in the 11 images-of-text cases. |
 | [WPT role mapping](docs/PRECISION.md#11-computed-roles-from-html-aam-and-core-aam) | The engine matched 219 of 219 HTML-AAM role subtests in WebKit, 212 in Chromium, and all 8 Core-AAM role subtests in both. The rendered audit includes a `computed_roles` sample. |
-| [Precision gate](.github/workflows/precision.yml) | The official W3C ACT cases run on every change to main and weekly. The gate rejects false positives and enforces 176 confirmed detections from `tests/act_failures_locked.json`. Browser regressions exercise the focus rule separately. The job also detects changes to the pinned W3C corpus. |
+| [Precision gate](.github/workflows/precision.yml) | The official W3C ACT cases run on every change to main and weekly. The gate rejects false positives across all 694 rule-case pairs (matched by ACT rule id) and enforces 212 confirmed detections from `tests/act_failures_locked.json`, including the 2 WebKit scroll-region ones. Browser regressions exercise the focus rule separately. The job also detects changes to the pinned W3C corpus. |
 | [Frozen corpus](corpus/README.md) | The engine detected all 18 injected faults and flagged none of the three controls. These cases come from the engine's own mutation bank. Other engines can submit results to the same scorer. |
 | [Live axe-core benchmark](bench/README.md) | Four public pages compared across static, rendered and axe passes. Differences identify cases for manual review. Raw results and the validation procedure are public. |
 

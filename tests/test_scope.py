@@ -73,8 +73,8 @@ check('aviso del scope presente', 'notice' in s and s['notice'])
 
 print('== 3. evidencia positiva únicamente')
 r_old = {k: v for k, v in r.items() if k != 'features'}
-feats, seen = collect_features([r_old])
-check('informe viejo: features no vistas', seen is False)
+feats, seen, missing = collect_features([r_old])
+check('informe viejo: features no vistas', seen is False and missing == 1)
 s_old = build_scope([r_old], lang='en')
 check('informe viejo: 0 propuestas + limitación declarada',
       s_old['counters']['proposed_excluded'] == 0 and s_old.get('limitations'))

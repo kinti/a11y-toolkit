@@ -4344,7 +4344,8 @@ def normalize_report(report):
 
 
 def page_identity(url):
-    """Ignore fragments and normalize the origin and empty root path."""
+    """Ignore fragments and normalize the origin, empty root path and the
+    trailing slash (/docs and /docs/ are the same page for the server)."""
     if not isinstance(url, str) or not url:
         return None
     try:
@@ -4356,7 +4357,8 @@ def page_identity(url):
         return url
     if port is None:
         port = 443 if parts.scheme == 'https' else 80
-    return (parts.scheme, parts.hostname, port, parts.path or '/', parts.query)
+    path = (parts.path or '/').rstrip('/') or '/'
+    return (parts.scheme, parts.hostname, port, path, parts.query)
 
 
 def audit_conditions(report):
@@ -6059,7 +6061,11 @@ def audit_site(url, max_pages=5, timeout=30, lang='en', from_sitemap=True,
         return {'error': str(e)}
     except Exception as e:  # noqa: BLE001
         return {'error': _t(lang, 'fetch_error').format(e=e)}
-    entry_final = ((_m0.get('final_url') or url).split('#')[0]).rstrip('/')
+    # la barra final se CONSERVA: es la que dice que /docs/ es un directorio
+    # y hace que href="intro" resuelva a /docs/intro (quitarla antes de
+    # resolver visitaba rutas equivocadas — revisión externa 11-dic). El
+    # dedupe va por identidad de página, que trata /docs y /docs/ igual.
+    entry_final = (_m0.get('final_url') or url).split('#')[0]
     # el parser jamás tira el crawl entero: una página hostil → informe de
     # error de ESA página y se sigue con la cola
     def _parse_page(html_txt, page_url):
@@ -6080,7 +6086,7 @@ def audit_site(url, max_pages=5, timeout=30, lang='en', from_sitemap=True,
     parsers = [p0]
     page_errors = []
     budget_exhausted = False
-    seen = {url.split('#')[0].rstrip('/'), entry_final}
+    seen = {page_identity(u) for u in (url, entry_final)}
     # discovery: sitemap first (WCAG-EM's enumeration), links as fallback
     urls_sm = _urls_sitemap(url, timeout=timeout) if from_sitemap else []
     queue = urls_sm or _internal_links(html_text, entry_final, url)
@@ -6098,9 +6104,9 @@ def audit_site(url, max_pages=5, timeout=30, lang='en', from_sitemap=True,
             failed_pages_capped = True
             break
         next = queue.pop(0)
-        if next in seen:
+        if page_identity(next) in seen:
             continue
-        seen.add(next)
+        seen.add(page_identity(next))
         _m = {}
         try:
             html_pg = _fetch(next, timeout=timeout, _meta=_m)
@@ -6112,10 +6118,10 @@ def audit_site(url, max_pages=5, timeout=30, lang='en', from_sitemap=True,
             continue
         # enlaces y reporte contra la URL FINAL (4ª pasada: tras una
         # redirección, resolver contra la PEDIDA visitaba rutas equivocadas)
-        next_final = ((_m.get('final_url') or next).split('#')[0]).rstrip('/')
-        if next_final != next and next_final in seen:
+        next_final = (_m.get('final_url') or next).split('#')[0]
+        if next_final != next and page_identity(next_final) in seen:
             continue        # la redirección aterrizó en una ya auditada
-        seen.add(next_final)
+        seen.add(page_identity(next_final))
         pg, pg_err = _parse_page(html_pg, next_final)
         if pg_err is not None:
             page_errors.append(pg_err)

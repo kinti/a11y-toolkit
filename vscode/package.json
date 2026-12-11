@@ -2,7 +2,7 @@
   "name": "a11y-toolkit",
   "displayName": "Achander — WCAG 2.2 audits in the editor",
   "description": "Audit the open HTML file (or just what your branch changed) against WCAG 2.2 with the a11y-toolkit engine. Zero config, honest findings.",
-  "version": "5.58.1",
+  "version": "5.59.0",
   "publisher": "kinti",
   "license": "MIT",
   "repository": {
