@@ -592,14 +592,13 @@ def main():
             else:
                 semi_stats['asked' if outcome == 'earl:cantTell' else 'no_question'] += 1
         else:
-            outcome, _pk = _outcome(señales, disparadas, html)
+            outcome, info = _outcome(señales, disparadas, html)
         consist[c['ruleId']][f'{esperado}→{outcome}'] += 1
         resultados[c['ruleId']].append(
             {'expected': c['expected'], 'outcomes': [outcome.replace('earl:', '')],
              'approved': bool(c.get('approved'))})
-        resultado = {'@type': 'TestResult', 'outcome': outcome}
-        if info:
-            resultado['info'] = info
+        resultado = {'@type': 'TestResult', 'outcome': outcome,
+                     'info': info}
         aserciones = [{
             '@type': 'Assertion',
             'mode': modo,
