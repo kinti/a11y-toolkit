@@ -857,17 +857,21 @@ def _lang_bad_subtag(value):
     # sobrantes (en-US-GB) o repetidos (de-DE-1901-1901)
     return None
 
-# Roles ARIA concretos (WAI-ARIA 1.2); doc- se admite como prefijo de DPUB
+# Roles ARIA concretos (WAI-ARIA 1.2); doc- se admite como prefijo de DPUB.
+# Fuera los ABSTRACTOS (command, composite, input, landmark, range, roletype,
+# section, sectionhead, select, structure, widget, window): la especificación
+# prohíbe usarlos y el navegador los ignora. sectionheader y sectionfooter sí
+# están: son roles concretos del borrador 1.3, no el abstracto sectionhead.
 _ROLES_ARIA = set('''alert alertdialog application article banner button caption cell
 checkbox code columnheader combobox complementary contentinfo definition deletion dialog
 directory document emphasis feed figure form generic grid gridcell group heading img image
-input insertion link list listbox listitem log main mark marquee math menu menubar menuitem
+insertion link list listbox listitem log main mark marquee math menu menubar menuitem
 menuitemcheckbox menuitemradio meter navigation none note option paragraph presentation
 progressbar radio radiogroup region row rowgroup rowheader scrollbar search searchbox
 section sectionhead sectionheader sectionfooter select separator slider spinbutton status strong subscript superscript
 switch tab table tablist tabpanel term textbox time timer toolbar tooltip tree treegrid
-searchfield comment suggestion blockquote
-treeitem'''.split())
+searchfield comment suggestion blockquote text
+treeitem'''.split()) - {'input', 'section', 'sectionhead', 'select'}
 
 # Texto de enlace sin propósito (2.4.4), es + en
 _GENERIC_TEXT = {'more', 'read more', 'learn more', 'click here', 'here', 'this',
@@ -950,10 +954,17 @@ _FIELDS_AFTER_ADDRMOD = {'street-address', 'address-line1', 'address-line2', 'ad
                          'country', 'country-name', 'postal-code'}
 _AUTOFILL_FIELDS = _AUTOFILL_TOKENS - _MOD_CONTACT - _MOD_ADDRESS
 
+# Cuántos elementos localiza y ejemplos lista cada hallazgo del pase estático:
+# el total real va en count. Los scripts de medición los suben en memoria para
+# comprobar nodo a nodo qué detecta el motor y qué solo localiza.
+MAX_PATHS = 5
+MAX_EXAMPLES = 5
+
 # Validación de VALORES aria-* (estilo axe aria-valid-attr-value)
 _ARIA_BOOL = {'aria-hidden', 'aria-expanded', 'aria-selected', 'aria-pressed',
               'aria-checked', 'aria-disabled', 'aria-required', 'aria-readonly',
-              'aria-multiline', 'aria-multiselectable', 'aria-modal', 'aria-grabbed'}
+              'aria-multiline', 'aria-multiselectable', 'aria-modal', 'aria-grabbed',
+              'aria-atomic', 'aria-busy'}
 _ARIA_INT = {'aria-level', 'aria-posinset', 'aria-setsize', 'aria-colcount',
              'aria-rowcount', 'aria-colindex', 'aria-rowindex', 'aria-colspan',
              'aria-rowspan'}
@@ -964,10 +975,23 @@ _ARIA_TOKENS = {
     'aria-autocomplete': {'inline', 'list', 'both', 'none', ''},
     'aria-live': {'off', 'polite', 'assertive'},
     'aria-orientation': {'horizontal', 'vertical', 'undefined'},
-    'aria-relevant': {'additions', 'removals', 'text', 'all'},   # lista: se valida token a token
+    'aria-haspopup': {'false', 'true', 'menu', 'listbox', 'tree', 'grid', 'dialog', ''},
+    'aria-invalid': {'false', 'true', 'grammar', 'spelling', ''},
+    # listas: se validan token a token
+    'aria-relevant': {'additions', 'removals', 'text', 'all'},
+    'aria-dropeffect': {'copy', 'move', 'link', 'execute', 'popup', 'none'},
 }
-_ARIA_IDREFS = {'aria-labelledby', 'aria-describedby', 'aria-controls',
-                'aria-errormessage', 'aria-details'}
+_ARIA_TOKEN_LISTS = frozenset(('aria-relevant', 'aria-dropeffect'))
+_INT_VALUE = re.compile(r'-?[0-9]+')
+# los enteros empiezan en 1 (posición, nivel, índice y extensión de celda); el
+# -1 de los tres totales significa «desconocido» (WAI-ARIA 1.2 §6.5)
+_ARIA_INT_MIN = {'aria-level': 1, 'aria-posinset': 1, 'aria-colindex': 1, 'aria-rowindex': 1,
+                 'aria-colspan': 1, 'aria-rowspan': 1, 'aria-setsize': -1,
+                 'aria-colcount': -1, 'aria-rowcount': -1}
+_ARIA_IDREFS = {'aria-labelledby', 'aria-describedby', 'aria-errormessage', 'aria-details'}
+# referencias cuya validez depende de las demás y del estado del control
+_ARIA_LINK_REFS = frozenset(('aria-controls', 'aria-activedescendant', 'aria-owns',
+                             'aria-flowto'))
 # atributos cuyo tipo tristate aún incluye 'undefined' en ARIA (casos 6a7281)
 _ARIA_BOOL_UNDEFINED = {'aria-expanded', 'aria-selected', 'aria-grabbed'}
 
@@ -1105,6 +1129,66 @@ _IMPLICIT_ROLE_FIXED = {'article': 'article', 'nav': 'navigation', 'main': 'main
                         'dialog': 'dialog', 'fieldset': 'group', 'details': 'group',
                         'textarea': 'textbox', 'optgroup': 'group', 'output': 'status',
                         'search': 'search', 'figure': 'figure'}
+
+# ── 4.1.2: elementos a los que su rol PROHÍBE dar nombre ─────────────────────
+# WAI-ARIA 1.2, «Name from author: prohibited»: el agente de usuario descarta el
+# aria-label o aria-labelledby, y el nombre que quiso dar quien desarrolló no
+# llega a ningún lector de pantalla.
+_NAME_PROHIBITED_ROLES = frozenset('''caption code deletion emphasis generic insertion mark
+    paragraph strong subscript superscript suggestion'''.split())
+# Etiquetas sin rol implícito, o con uno que prohíbe nombre (HTML-AAM 3.5:
+# caption; dd es definition; del y s, deletion; em, emphasis; ins y u, insertion;
+# code, mark, strong, sub, sup). a y area solo sin href: con él son un enlace.
+# No están, y nunca se acusan, las que tienen un rol que admite nombre ni los
+# custom elements (pueden definir el suyo con ElementInternals).
+_NAME_PROHIBITED_TAGS = frozenset('''a area abbr b bdi bdo caption cite code data dd del div em
+    figcaption i ins kbd label legend mark p pre q rt s samp small span strong sub sup
+    time u var'''.split())
+
+
+# Roles con nombre accesible OBLIGATORIO (WAI-ARIA 1.2, «Accessible Name
+# Required») que no son campos ni controles de la pila: entran en la pila de
+# controles para exigirles nombre. En los dos primeros el nombre solo puede
+# venir del autor: el contenido de un progressbar o de un meter no lo nombra.
+_NAME_REQUIRED_CONTROLS = frozenset(('progressbar', 'meter', 'tab', 'tooltip', 'slider',
+                                     'menuitemcheckbox', 'menuitemradio', 'option'))
+_AUTHOR_ONLY_NAME = frozenset(('progressbar', 'meter'))
+
+
+def _name_prohibited(tag, attrs, stack):
+    """True si el rol del elemento prohíbe nombrarlo con aria-label o
+    aria-labelledby (4.1.2). Con rol explícito manda su primer token válido:
+    role="foo dialog" es un diálogo y role="foo bar" no tiene rol. Sin rol, un
+    ancestro con rol de control (botón, enlace…) absorbe el nombre del hijo y
+    no se acusa; cualquier otro ancestro con rol, o ninguno, deja el elemento
+    como generic."""
+    explicit = _explicit_role(attrs)
+    if explicit:
+        return explicit in _NAME_PROHIBITED_ROLES
+    if tag not in _NAME_PROHIBITED_TAGS or '-' in tag:
+        return False
+    if tag in ('a', 'area') and attrs.get('href') is not None:
+        return False
+    for _atag, _a, _, _ in reversed(stack):
+        if (_a.get('role') or '').strip():
+            _first = _explicit_role(_a)
+            if _first in (None, 'none', 'presentation'):
+                continue
+            return _first not in _PRESENTATIONAL_CHILDREN
+        if _atag in ('button', 'summary') or (_atag == 'a' and _a.get('href')) \
+                or (_atag == 'input' and (_a.get('type') or '').strip().lower() in (
+                    'button', 'submit', 'reset', 'image')):
+            return False
+    return True
+
+
+def _naming_example(tag, attrs):
+    """div[role=paragraph][aria-label], p[aria-labelledby]: el elemento y los
+    dos atributos que lo nombran."""
+    _role = _explicit_role(attrs)
+    _names = ''.join('[%s]' % _k for _k in ('aria-label', 'aria-labelledby')
+                     if (attrs.get(_k) or '').strip())
+    return '%s[role=%s]%s' % (tag, _role, _names) if _role else tag + _names
 
 
 def _attr_not_permitted(tag, attrs):
@@ -2143,6 +2227,8 @@ class _Auditor(HTMLParser):
         self._ctrl = []
         self._label_depth = 0
         self._labels_stack = []   # un booleano por <label> abierto: ¿contiene campo?
+        self._label_visible_stack = []   # ¿es visible el <label> abierto?
+        self._label_for_pend = []        # (label, id del for): ¿existe? post-parse
         self._labels_for = {}     # id → nº de <label for> que lo apuntan
         self.orphan_labels = 0
         # Nuevas señales
@@ -2235,9 +2321,21 @@ class _Auditor(HTMLParser):
         self.object_hidden = {}   # id(attrs) → hidden, del starttag al endtag
         self._object_depth = 0    # <object> abiertos (solo entonces se hereda el texto)
         # v3.1: validez ARIA, autocomplete, enlaces, landmarks, accesskey, autoplay
-        self.aria_refs = []       # (attr, id) referenciados por aria-labelledby/describedby
+        self.aria_lists = []      # (attr, (ids…), attrs) referenciados por el elemento
+        self.aria_links = []      # (attr, id, attrs) de controls/activedescendant/owns/flowto
         self.aria_values = []    # valores aria-* inválidos
         self.unknown_roles = []
+        # elemento de cada hallazgo de arriba: para localizarlo (paths)
+        self.aria_value_elems = []
+        self.aria_ref_elems = []
+        self.unknown_role_elems = []
+        self._hidden_ids = set()  # ids de elementos ocultos: sus referencias no nombran
+        # 4.1.2: elementos cuyo rol prohíbe nombrarlos y llevan un nombre
+        # (decisión POST-parse) y el texto de cada uno, por id(attrs)
+        self._name_proh_pend = []
+        self._name_proh_open = set()
+        self._name_proh_text = {}
+        self._hidden_frames = set()   # id(attrs) de los elementos ocultos abiertos
         self.roles_without_state = []   # elementos con role que exige atributos ARIA (ACT 4e8ab6)
         self.roles_without_state_elems = []
         self.unknown_aria_attrs = []    # aria-* que WAI-ARIA 1.2 no define (ACT 5f99a7)
@@ -2319,6 +2417,7 @@ class _Auditor(HTMLParser):
         self.label_in_name_seen = 0     # instancias TOTALES (el almacenamiento lleva tope, el conteo no)
         self.orphan_label_elems = []    # marcas 3.3.2
         self.lang_parts_invalid = []      # lang inválidos en elementos no-html
+        self.lang_parts_elems = []        # el elemento de cada uno (para paths)
         self.down_events = []       # onmousedown/ontouchstart/onpointerdown
         self.captchas = []          # detección 3.3.8 — SOLO en contexto de autenticación
         self._form_captchas = []    # candidatos del <form> abierto (3.3.8 aplica a auth)
@@ -2411,7 +2510,9 @@ class _Auditor(HTMLParser):
         # decisión de nombre POST-parse: los ids de un aria-labelledby pueden
         # declararse después del control; se registra todo en crudo
         if not c.get('unnamed_ok'):
-            self.controls_raw.append((c.get('kind') or tag, a, text, c.get('img_attrs', []),
+            self.controls_raw.append((c.get('kind') or tag, a,
+                                      '' if c.get('author_only') else text,
+                                      [] if c.get('author_only') else c.get('img_attrs', []),
                                       c.get('hidden', False)))
         # 4.1.2: icon fonts — el nombre son glifos de uso privado Unicode:
         # no vacío pero sin significado en ningún lector. aria-label manda
@@ -2725,6 +2826,8 @@ class _Auditor(HTMLParser):
         # que no consultan _hidden llevan guardia explícita
         if self._in_template:
             _hidden = True
+        if a.get('id') and _hidden:
+            self._hidden_ids.add(a['id'])
         parent_context = self._el_stack[-1][3] if self._el_stack else None
         role = (a.get('role') or '').strip().lower()
         context = parent_context
@@ -2763,6 +2866,11 @@ class _Auditor(HTMLParser):
             if a.get('id'):
                 self._open_ids.append((a['id'], self._depth))
             self._el_stack.append((tag, a, [], context))
+            if _hidden:
+                # marcos ocultos: su texto no sube a ningún candidato de
+                # nombre prohibido (un lector no lo ve; un .sr-only sí,
+                # porque el recorte NO entra en _hidden)
+                self._hidden_frames.add(id(a))
             if tag == 'nav' and a.get('id'):
                 self._nav_ids.add(a['id'])
             if a.get('onclick'):
@@ -2783,6 +2891,10 @@ class _Auditor(HTMLParser):
                  any((_fr[1].get('aria-label') or '').strip()
                      or (_fr[1].get('aria-labelledby') or '').strip()
                      for _fr in (self._el_stack if tag in _VOID else self._el_stack[:-1]))))
+        if tag in ('meter', 'output', 'progress'):
+            # elementos etiquetables (HTML, igual que input, select, textarea y
+            # button): un <label> que los envuelve sí lo está etiquetando
+            self._field_note()
         if tag == 'template':
             self._in_template += 1
         elif tag == 'svg':
@@ -2897,6 +3009,10 @@ class _Auditor(HTMLParser):
         elif tag == 'nav':
             self._in_nav += 1
         elif tag in _CONTROLS:
+            # un <label> que ENVUELVE un botón lo está etiquetando: los botones
+            # son elementos etiquetables (HTML, categoría «labelable»)
+            if tag == 'button':
+                self._field_note()
             # Enlace no interactivo (ancla pura sin href): no se audita.
             if tag == 'a' and not (a.get('href') or '').strip():
                 if (a.get('role') or '').strip().lower() == 'menuitem':
@@ -2954,8 +3070,9 @@ class _Auditor(HTMLParser):
             if kind == 'image':
                 self.inputs_image.append((a, _hidden))
             elif kind in ('submit', 'button', 'reset'):
-                # decisión de nombre post-parse: los input botones tienen valor
-                # por defecto del navegador ("Submit"/"Reset") — nunca sin nombre
+                # decisión de nombre post-parse: el value es el nombre de un
+                # input de botón (submit y reset tienen etiqueta por defecto
+                # salvo que el value venga vacío)
                 self.controls_raw.append((f'input:{kind}', a, '', [], _hidden))
             if kind == 'search' or re.search(r'search|busqueda|b[uú]squeda', (a.get('name') or '') + (a.get('id') or ''), re.I):
                 self.has_search = True
@@ -3028,11 +3145,13 @@ class _Auditor(HTMLParser):
             self._labels_stack.append(False)
             self._label_elem_stack.append(a)
             self._label_for_stack.append(a.get('for') or None)
+            self._label_visible_stack.append(not _hidden)
             if a.get('for'):
                 self._labels_for[a['for']] = self._labels_for.get(a['for'], 0) + 1
                 if self._labels_for[a['for']] > 1:
                     self.labels_for_dups[a['for']] = self._labels_for[a['for']]
                 self._labels_stack[-1] = True
+                self._label_for_pend.append((a, a['for']))
         elif tag == 'marquee':
             self.mobiles.append('<marquee>')
         elif tag == 'blink':
@@ -3129,18 +3248,19 @@ class _Auditor(HTMLParser):
                 # textarea…), un div con role no lo es (e086e5)
                 self._field_note()
                 self.fields_raw.append((tag, 'role:' + _role_v, a, False, _hidden))
-            elif _role_v in ('button', 'link', 'menuitem'):
+            elif _role_v in ('button', 'link', 'menuitem') or _role_v in _NAME_REQUIRED_CONTROLS:
                 # controles por rol: también necesitan nombre (97a4e1, m6b1q3) —
                 # entran en la pila de controles para recoger su texto interno
                 self._ctrl.append({'tag': tag, 'attrs': a, 'text': [], 'text_visible': [],
                                    'inner_img': False,
                                    'img_attrs': [], 'hidden': _hidden, 'depth': self._depth,
-                                   'kind': 'role:' + _role_v})
+                                   'kind': 'role:' + _role_v,
+                                   'author_only': _role_v in _AUTHOR_ONLY_NAME})
                 # 2.1.1: un rol interactivo en tag NO enfocable de nacimiento
                 # exige tabindex — sin él el control es inalcanzable por
                 # teclado (el JS podría añadirlo en runtime: señal de revisión,
                 # el pase rendered confirma). Los <template> son inertes.
-                if _role_v != 'menuitem' and 'tabindex' not in a and not _hidden:
+                if _role_v in ('button', 'link') and 'tabindex' not in a and not _hidden:
                     self.role_no_tabindex.append(f'{tag}[role={_role_v}]')
                     self.role_no_tabindex_elems.append(a)
             elif _role_v == 'img' and tag != 'img':
@@ -3322,9 +3442,25 @@ class _Auditor(HTMLParser):
         # v3.1/v3.3: validez ARIA (atributos, referencias y VALORES) — el
         # contenido de <template> es inerte: sus aria-* no existen en el DOM
         for _ar in _ARIA_IDREFS if not self._in_template else ():
+            # aria-errormessage solo se consulta cuando el campo es inválido:
+            # con aria-invalid="false" (o sin él) una referencia muerta no
+            # estorba a nadie
+            if _ar == 'aria-errormessage' and (a.get('aria-invalid') or '').strip().lower() != 'true':
+                continue
             if a.get(_ar):
-                for _ref in a[_ar].split():
-                    self.aria_refs.append((_ar, _ref))
+                self.aria_lists.append((_ar, tuple(a[_ar].split()), a))
+        # referencias a OTROS elementos: un combobox apunta a su lista, un
+        # propietario a lo que reubica. Se deciden al cierre del documento (la
+        # referencia puede ir por delante del elemento) y con matices:
+        # aria-owns y aria-flowto bastan con que resuelva una sola; aria-controls
+        # no exige nada con aria-expanded="false" ni con aria-haspopup (el panel
+        # se crea al abrir)
+        for _ar in _ARIA_LINK_REFS if not self._in_template else ():
+            if a.get(_ar) and not (
+                    _ar == 'aria-controls' and (
+                        (a.get('aria-expanded') or '').strip().lower() == 'false'
+                        or (a.get('aria-haspopup') or '').strip())):
+                self.aria_links.extend((_ar, _ref, a) for _ref in a[_ar].split())
         for _ar, _val in a.items() if not self._in_template else ():
             if not _ar.startswith('aria-'):
                 continue
@@ -3336,37 +3472,60 @@ class _Auditor(HTMLParser):
             _val = (_val or '').strip().lower()
             if not _val:
                 continue    # atributo sin valor: nada que validar (6a7281)
+            _before = len(self.aria_values)
             if _ar in _ARIA_BOOL and _val not in ('true', 'false') \
                     and not (_val == 'mixed' and _ar in ('aria-pressed', 'aria-checked')) \
                     and not (_val == 'undefined' and _ar in _ARIA_BOOL_UNDEFINED):
                 self.aria_values.append({'attr': _ar, 'val': _val, 'type': 'bool'})
-            elif _ar in _ARIA_INT and not _val.isdigit() \
-                    and not (_val == '-1' and _ar in ('aria-rowcount', 'aria-colcount',
-                                                       'aria-setsize')):
-                # -1 en rowcount/colcount/setsize es OBLIGATORIO cuando el
-                # total es desconocido (ARIA 1.2) — grids virtualizadas
+            elif _ar in _ARIA_INT and not _INT_VALUE.fullmatch(_val):
                 self.aria_values.append({'attr': _ar, 'val': _val, 'type': 'int'})
+            elif _ar in _ARIA_INT and int(_val) < _ARIA_INT_MIN[_ar]:
+                # nivel, posición, índice y extensión empiezan en 1; de los
+                # totales solo -1 es «desconocido» (WAI-ARIA 1.2)
+                self.aria_values.append({'attr': _ar, 'val': _val, 'type': 'min',
+                                         'min': _ARIA_INT_MIN[_ar]})
             elif _ar in _ARIA_NUM:
                 try:
                     float(_val)
                 except ValueError:
                     self.aria_values.append({'attr': _ar, 'val': _val, 'type': 'num'})
-            elif _ar == 'aria-relevant':
+            elif _ar in _ARIA_TOKEN_LISTS:
                 # es una LISTA: cada token debe ser válido; una lista entera
                 # válida nunca llega al caso genérico
-                if any(_tk not in _ARIA_TOKENS['aria-relevant'] for _tk in _val.split()):
+                if any(_tk not in _ARIA_TOKENS[_ar] for _tk in _val.split()):
                     self.aria_values.append({'attr': _ar, 'val': _val, 'type': 'tokens',
-                                              'valid_tokens': '/'.join(sorted(_ARIA_TOKENS['aria-relevant']))})
+                                             'valid_tokens': '/'.join(sorted(_ARIA_TOKENS[_ar]))})
             elif _ar in _ARIA_TOKENS and _val not in _ARIA_TOKENS[_ar]:
                 self.aria_values.append({'attr': _ar, 'val': _val,
                                           'type': 'tokens',
                                           'valid_tokens': '/'.join(sorted(v for v in _ARIA_TOKENS[_ar] if v))})
+            if len(self.aria_values) > _before:
+                # un elemento por valor inválido: el informe lo localiza
+                self.aria_value_elems.extend([a] * (len(self.aria_values) - _before))
         if a.get('role') and not self._in_template:
-            # role admite LISTA de tokens separados por espacios (con
-            # fallback): TODOS deben ser roles válidos, no solo el primero
-            for role in a['role'].strip().lower().split():
-                if role not in _ROLES_ARIA and not role.startswith('doc-'):
-                    self.unknown_roles.append(role)
+            # role admite LISTA de tokens con reserva: manda el PRIMER token
+            # válido (role="foo button" es un botón). Sin ninguno el navegador
+            # ignora el atributo y se acusa el primero; son roles desconocidos
+            # también los abstractos, que la especificación prohíbe usar
+            _role_raw = (a.get('role') or '').strip()
+            if _role_raw:
+                # role=" " llega como atributo presente pero sin tokens: nada
+                # que acusar y nada que rompa (crash: _tokens[0] sin tokens)
+                _tokens = _role_raw.lower().split()
+                if not any(_role_known(_tk) for _tk in _tokens):
+                    self.unknown_roles.append(_tokens[0])
+                    if len(self.unknown_role_elems) < 400:
+                        self.unknown_role_elems.append(a)
+        # 4.1.2: aria-label o aria-labelledby en un elemento cuyo rol prohíbe
+        # nombrarlo. Candidato aquí; la decisión es POST-parse (hace falta el
+        # texto del elemento y el de sus referencias, que pueden ir después)
+        if ((a.get('aria-label') or '').strip() or (a.get('aria-labelledby') or '').strip()) \
+                and not self._in_template and not _hidden and not self._focus_hidden_class() \
+                and len(self._name_proh_pend) < 400 \
+                and _name_prohibited(tag, a, self._el_stack):
+            self._name_proh_pend.append((tag, a))
+            if tag not in _VOID:
+                self._name_proh_open.add(id(a))
         # ── reglas ACT de roles (glosario: el rol explícito es el 1er token válido) ──
         # Lo oculto (hidden, display:none, aria-hidden, <template>) no está en el
         # árbol de accesibilidad: las reglas de roles no lo miran.
@@ -3383,8 +3542,11 @@ class _Auditor(HTMLParser):
                 # regla no aplica. El separador solo exige valor si es enfocable.
                 _applies = _implicit_role(tag, a) != _explicit \
                     and (_explicit != 'separator' or _is_focusable(tag, a))
+                # aria-valuetext da el valor en palabras («3 minutos»): el
+                # lector lo anuncia y aria-valuenow deja de faltar
                 _missing = [prop for prop in _ROLE_REQUIRED[_explicit] if _applies
                             and not (a.get(prop) or '').strip()
+                            and not (prop == 'aria-valuenow' and (a.get('aria-valuetext') or '').strip())
                             and not _HOST_PROVIDES.get(prop, _no_host_attr)(tag, a)]
                 if _missing and len(self.roles_without_state) < 12:
                     self.roles_without_state.append(f'{tag}[role={_explicit}] ({", ".join(_missing)})')
@@ -3680,6 +3842,7 @@ class _Auditor(HTMLParser):
                 if not self._el_stack:
                     break
                 _etag, _eattrs, _ebuf, _ = self._el_stack.pop()
+                self._name_proh_close(_eattrs, _ebuf)
                 if _etag == 'dl':
                     self._dl_end()
                 elif (_etag == 'div' and self._dl_stack
@@ -3781,6 +3944,11 @@ class _Auditor(HTMLParser):
                     r'(campo|field|input|texto|text|dato|value|entrada|box|caja)[\s\d]*', lowered)):
                     self.vague_labels.append(f'"{txt[:30]}"')
                 # texto del label POR SU for: el «*» del required puede vivir aquí
+                _lvisible = self._label_visible_stack.pop() if self._label_visible_stack else True
+                if not _lvisible:
+                    # 3.3.2 (axe label): una etiqueta OCULTA (display:none…) no
+                    # etiqueta a la vista — su texto no cuenta
+                    txt = ''
                 if self._label_for_stack:
                     _lfor = self._label_for_stack.pop()
                     if _lfor and txt:
@@ -3877,12 +4045,54 @@ class _Auditor(HTMLParser):
         if table.headers_apply and table.multilevel and not valid_association:
             self.tables_complex_unassoc_elems.append(table.attrs)
 
+    def _effective_lang_check(self):
+        """El texto recién encontrado hereda el lang del ancestro (o propio) más
+        cercano CON lang; si ese valor es inválido (BCP 47), el texto se lee
+        mal. Sin pasaje de texto no hay 3.1.2 (un elemento vacío no declara el
+        idioma de nada: la suite axe valid-lang lo deja en pass). Un valor
+        VACÍO no declara idioma; el <html> es 3.1.1. xml:lang se valida igual."""
+        for _k in range(len(self._el_stack) - 1, -1, -1):
+            _tag_eff, _ea, _, _ = self._el_stack[_k]
+            if _tag_eff == 'html':
+                return
+            _marks = [(_attr, _ea.get(_attr)) for _attr in ('lang', 'xml:lang')
+                      if (_ea.get(_attr) or '') != '']
+            if not _marks:
+                continue
+            for _attr, _val in _marks:
+                if _lang_bad_subtag(_val):
+                    _mark = f'{_tag_eff} {_attr}="{_val}"'
+                    if _mark not in self.lang_parts_invalid:
+                        self.lang_parts_invalid.append(_mark)
+                        self.lang_parts_elems.append(_ea)
+            return
+
     def close(self):
         super().close()
         while self._table_stack:
             self._finish_table(self._table_stack.pop())
         while self._dl_stack:
             self._dl_end()
+        # lo que quedó sin cerrar (HTML truncado) tiene su texto igual: se
+        # drena la pila de dentro hacia fuera, igual que los cierres reales
+        while self._el_stack:
+            _frame = self._el_stack.pop()
+            self._name_proh_close(_frame[1], _frame[2])
+
+    def _name_proh_close(self, attrs, buffer):
+        """Al cerrar un elemento: su texto sube al candidato abierto más
+        cercano, A CUALQUIER profundidad (un <span><b>texto</b></span> dentro
+        del candidato también es su texto), y si el elemento es candidato
+        queda registrado el suyo. Lo que se cerró oculto (display:none,
+        hidden, aria-hidden, inert) no sube ni cuenta: un lector no lo ve."""
+        if buffer and id(attrs) not in self._hidden_frames:
+            for _frame in reversed(self._el_stack):
+                if id(_frame[1]) in self._name_proh_open:
+                    _frame[2].append(' '.join(buffer))
+                    break
+        if id(attrs) in self._name_proh_open:
+            self._name_proh_open.discard(id(attrs))
+            self._name_proh_text[id(attrs)] = ' '.join(buffer).strip()
 
     def _finding_paths(self, elements):
         paths = []
@@ -3890,7 +4100,7 @@ class _Auditor(HTMLParser):
             path = self.element_path(attrs)
             if path:
                 paths.append(path)
-                if len(paths) == 5:
+                if len(paths) >= MAX_PATHS:
                     break
         return paths
 
@@ -3963,25 +4173,6 @@ class _Auditor(HTMLParser):
 
     def handle_style_wait(self, data):
         self._styles_text += ' ' + data
-
-    def _effective_lang_check(self):
-        """El texto recién encontrado hereda el lang del ancestro (o propio)
-        más cercano CON lang; si ese lang es inválido, el texto se lee mal.
-        Un lang VACÍO no declara idioma: no acusa (de46e4)."""
-        for _k in range(len(self._el_stack) - 1, -1, -1):
-            _lang_v = self._el_stack[_k][1].get('lang')
-            if _lang_v is None:
-                continue
-            _tag_eff = self._el_stack[_k][0]
-            if _tag_eff == 'html' or _lang_v == '':
-                return   # html es 3.1.1, no 3.1.2; "" no declara idioma (de46e4: no aplica)
-            # etiqueta entera (escritura, región…), no solo el idioma base; el
-            # valor tal cual: solo espacios también es inválido
-            if _lang_bad_subtag(_lang_v):
-                _mark = f'{_tag_eff} lang="{_lang_v}"'
-                if _mark not in self.lang_parts_invalid:
-                    self.lang_parts_invalid.append(_mark)
-            return
 
     _RE_RULE = re.compile(r'([^{}]+)\{([^}]*)\}')
     # oculto SOLO a la vista (sigue en el árbol de accesibilidad): recorte,
@@ -4067,7 +4258,9 @@ class _Auditor(HTMLParser):
                         and not self._hidden_class_style():
                     self._effective_lang_check()
             if self._label_depth > 0 and hasattr(self, '_label_text_current'):
-                self._label_text_current.append(data)
+                if not self._el_stack or self._el_stack[-1][0] not in \
+                        ('select', 'option', 'optgroup', 'textarea', 'datalist'):
+                    self._label_text_current.append(data)
             if self._ctrl and not _hidden_ah:
                 self._ctrl[-1]['text'].append(data)
             if self._ctrl and not self._css_hidden_stack[-1] \
@@ -4476,9 +4669,36 @@ def audit_html(html_text, url='(html)', lang='en', standard=None, target=None):
                          ph + title_ + _lbl):
             p.required_no_indication.append(f'{tag}[name={a.get("name","?")}]')
 
+    # 3.3.2: un <label for=…> cuyo id no existe en el documento etiqueta
+    # nada (el target puede declararse después: decisión post-parse)
+    for _la, _lfor in p._label_for_pend:
+        if _lfor not in p.ids and len(p.orphan_label_elems) < 40:
+            p.orphan_labels += 1
+            p.orphan_label_elems.append(_la)
+
     # id→texto resuelto de una vez (partes acumuladas en streaming)
     for _id, _parts in p._id_text_parts.items():
         p._id_texts[_id] = ' '.join(_parts).strip()
+
+    # 4.1.2: nombre puesto a un elemento cuyo rol lo prohíbe. Con texto (el
+    # propio o el de una referencia visible) el lector tiene algo que leer y
+    # queda a revisión; sin texto, el nombre se pierde y es fallo.
+    p.name_prohibited, p.name_prohibited_review = [], []
+    for _tag, _a in p._name_proh_pend:
+        _review = bool(p._name_proh_text.get(id(_a)))
+        _labelled = (_a.get('aria-labelledby') or '').strip()
+        if _labelled:
+            _found = [_r for _r in _labelled.split() if _r in p.ids]
+            if not _found:
+                # no resuelve ninguna: manda el aria-label, si lo hay
+                _review = not (_a.get('aria-label') or '').strip()
+            elif all(_r not in p._hidden_ids for _r in _found):
+                # todas visibles: revisión, salvo que el nombre quede vacío y
+                # mande entonces el aria-label prohibido
+                _review = not ((_a.get('aria-label') or '').strip() and not ' '.join(
+                    p._id_texts.get(_r, '') for _r in _found).strip())
+            # con alguna referencia oculta manda el texto del propio elemento
+        (p.name_prohibited_review if _review else p.name_prohibited).append((_tag, _a))
 
     # centinela off-screen: decidir con los scripts YA completos (el <script>
     # llega después del link en el documento) — sin id o sin wiring = fallo
@@ -4610,20 +4830,37 @@ def audit_html(html_text, url='(html)', lang='en', standard=None, target=None):
     for a, hidden in p.iframes_all:
         # tabindex=-1 saca el iframe del orden de tab: la regla lo excluye;
         # role=none/presentation le quita la semántica de iframe (ACT cae760)
-        if hidden or (a.get('tabindex') or '').strip() == '-1' \
-                or (a.get('role') or '').strip().lower() in ('none', 'presentation'):
+        # SALVO que siga expuesto: un aria-* global con valor o tabindex
+        # re-activan el rol implícito (resolución de conflictos, 46ca7f) y el
+        # frame vuelve a necesitar título (axe frame-title, violation7)
+        if hidden or (a.get('tabindex') or '').strip() == '-1':
+            continue
+        _ti = _tabindex_value(a)
+        if (a.get('role') or '').strip().lower() in ('none', 'presentation') \
+                and not (_ti is not None and _ti >= 0) \
+                and not any(k in _ARIA_GLOBAL and (a.get(k) or '').strip() for k in a):
             continue
         lb, al, ti = _name_sources(a)
         if not ((a.get('title') or '').strip() or al or lb):
             p.iframes_no_title.append((a.get('src') or '')[:100])
             p.iframes_no_title_elems.append(a)
     for kind, a, text, img_attrs, hidden in p.controls_raw:
-        # input submit/reset/button llevan valor por defecto del navegador;
         # disabled/hidden quedan fuera. El value de un <button> NO es su
         # nombre (solo lo es en inputs) ni role=none exime (ACT 97a4e1)
-        if hidden or 'disabled' in a or kind.startswith('input:'):
+        if hidden or 'disabled' in a:
             continue
         lb, al, ti = _name_sources(a)
+        if kind.startswith('input:'):
+            # input de botón: su nombre es el value. submit y reset SIN el
+            # atributo ponen la etiqueta por defecto del navegador; type=button
+            # no pone ninguna, y value="" las deja a todas sin nombre
+            if al or lb or ti or (a.get('value') or '').strip() \
+                    or (kind != 'input:button' and 'value' not in a):
+                continue
+            # su rol implícito es button: cuentan con los <button> (un hallazgo,
+            # no uno por type)
+            p.controls_by_kind.setdefault('button', []).append(a)
+            continue
         _img_names = []
         for ia in img_attrs:
             # el interior aria-hidden NO es nombre (accname: excluido del
@@ -4714,7 +4951,7 @@ def audit_html(html_text, url='(html)', lang='en', standard=None, target=None):
             h['count'] = fmt['n']
         paths = fmt.pop('paths', None)
         if paths:
-            h['paths'] = paths[:5]
+            h['paths'] = paths[:MAX_PATHS]
             anchors = [p._path_anchors.get(path) for path in h['paths']]
             if any(anchors):
                 # alineada con `paths` (null = el elemento no tiene atributo
@@ -4724,7 +4961,7 @@ def audit_html(html_text, url='(html)', lang='en', standard=None, target=None):
 
     def add_ej(severity, code, key_msg, examples, **fmt):
         add(severity, code, key_msg, **fmt)
-        findings[-1]['examples'] = examples[:5]
+        findings[-1]['examples'] = examples[:MAX_EXAMPLES]
 
     if p.alt_quality_bad:
         _p_q = p._finding_paths(a for _, _, a in p.alt_quality_bad)
@@ -5096,21 +5333,54 @@ def audit_html(html_text, url='(html)', lang='en', standard=None, target=None):
                n=dups)
 
     # --- v3.1: validez ARIA, autocomplete, enlaces, landmarks, accesskey ---
-    broken_refs = [f'{attr}="#{ref}"' for attr, ref in p.aria_refs if ref not in p.ids]
+    broken_refs, broken_src = [], []
+    for attr, refs, src in p.aria_lists:
+        # una referencia viva basta (accname 2B salta las muertas; axe la da
+        # por buena): la lista entera muerta es la que deja al elemento sin
+        # la descripción o el nombre que prometía
+        if all(ref not in p.ids for ref in refs):
+            broken_refs.append(f'{attr}="#{" ".join(refs)}"')
+            broken_src.append(src)
     if broken_refs:
         add_ej('high', '4.1.2', 'aria_ref_missing', broken_refs, n=len(broken_refs),
-               example=broken_refs[0])
+               example=', '.join(broken_refs[:4]), paths=p._finding_paths(broken_src))
+    # relaciones: una lista de activedescendant debe resolver entera; de las
+    # demás basta con que resuelva una referencia
+    _link_refs = {}
+    for attr, ref, src in p.aria_links:
+        _link_refs.setdefault((id(src), attr), (src, attr, []))[2].append(ref)
+    broken_links = []
+    for src, attr, refs in _link_refs.values():
+        _missing = sum(ref not in p.ids for ref in refs)
+        if _missing == len(refs) or (attr == 'aria-activedescendant' and _missing):
+            broken_links.append((f'{attr}="#{" ".join(refs)}"', src))
+    if broken_links:
+        add_ej('medium', '4.1.2', 'aria_relation_missing',
+               [label for label, _ in broken_links], n=len(broken_links),
+               example=', '.join(label for label, _ in broken_links[:4]),
+               paths=p._finding_paths(src for _, src in broken_links))
     if p.aria_values:
         _labels = {'es': {'bool': 'true/false', 'int': 'entero', 'num': 'número', 'tokens': 'valores'},
                 'en': {'bool': 'true/false', 'int': 'integer', 'num': 'number', 'tokens': 'one of'}}
-        axes = [f"{v['attr']}=\"{v['val']}\" ({v['valid_tokens'] if v['type'] == 'tokens' else _labels[lang][v['type']]})"
+        axes = [f"{v['attr']}=\"{v['val']}\" ({v['valid_tokens'] if v['type'] == 'tokens' else ('≥ %d' % v['min'] if v['type'] == 'min' else _labels[lang][v['type']])})"
                 for v in p.aria_values]
         add_ej('medium', '4.1.2', 'aria_value_invalid', axes,
-               n=len(p.aria_values), example=', '.join(axes[:4]))
+               n=len(p.aria_values), example=', '.join(axes[:4]),
+               paths=p._finding_paths(p.aria_value_elems))
     if p.unknown_roles:
-        add_ej('medium', '4.1.2', 'role_unknown',
-               sorted(set(p.unknown_roles)), n=len(p.unknown_roles),
-               example=', '.join(f'"{r}"' for r in sorted(set(p.unknown_roles))[:4]))
+        # en orden de aparición: cada ejemplo es el elemento de su misma posición en paths
+        _roles = list(dict.fromkeys(p.unknown_roles))
+        add_ej('medium', '4.1.2', 'role_unknown', _roles, n=len(p.unknown_roles),
+               example=', '.join(f'"{r}"' for r in _roles[:4]),
+               paths=p._finding_paths(p.unknown_role_elems))
+    # 4.1.2: nombre puesto a un elemento cuyo rol lo prohíbe
+    for _key, _items in (('aria_name_prohibited', p.name_prohibited),
+                         ('aria_name_prohibited_review', p.name_prohibited_review)):
+        if _items:
+            _examples = [_naming_example(_tag, _a) for _tag, _a in _items]
+            add_ej('low' if _key.endswith('_review') else 'medium', '4.1.2', _key, _examples,
+                   n=len(_items), example=', '.join(_examples[:4]),
+                   paths=p._finding_paths(_a for _, _a in _items))
     if p.roles_without_state:
         add_ej('medium', '4.1.2', 'role_required_attr', p.roles_without_state,
                n=len(p.roles_without_state), example=', '.join(p.roles_without_state[:4]),
@@ -5186,8 +5456,11 @@ def audit_html(html_text, url='(html)', lang='en', standard=None, target=None):
                n=label_mismatch_count, example=f'{_ln[0]} ≠ {_ln[1]}',
                paths=p._finding_paths(label_mismatch_elements))
     if p.lang_parts_invalid:
+        # count = elementos con lang inválido; examples = formas distintas (tag + atributo)
         add_ej('medium', '3.1.2', 'element_lang_invalid', p.lang_parts_invalid,
-               n=len(p.lang_parts_invalid), example=', '.join(p.lang_parts_invalid[:4]))
+               n=max(len(p.lang_parts_elems), len(p.lang_parts_invalid)),
+               example=', '.join(p.lang_parts_invalid[:4]),
+               paths=p._finding_paths(p.lang_parts_elems))
     if p.down_events:
         add_ej('medium', '2.5.2', 'down_event', p.down_events,
                n=len(p.down_events), example=', '.join(p.down_events[:4]))

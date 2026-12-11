@@ -101,9 +101,13 @@ assert [h for h in f if h['signal'] == 'role_unknown'], 'control: rol falso'
 
 f = _sig(BASE % ('<p aria-details="nota-a nota-b" id="t">Texto</p>'
                  '<p id="nota-a">Detalle A</p>'))
+assert not [h for h in f if h['signal'] == 'aria_ref_missing'], \
+    'una referencia viva basta: la lista parcialmente muerta no acusa (axe pass195)'
+f = _sig(BASE % ('<p aria-details="nota-a nota-b" id="t">Texto</p>'
+                 '<p id="otra">Detalle</p>'))
 hits = [h for h in f if h['signal'] == 'aria_ref_missing']
-assert hits, 'aria-details con id muerto debe acusar'
-assert 'nota-b' in ' '.join(hits[0].get('examples', [])), hits[0].get('examples')
+assert hits, 'aria-details con TODOS los ids muertos debe acusar'
+assert 'nota-a' in ' '.join(hits[0].get('examples', [])), hits[0].get('examples')
 
 f = _sig(BASE % ('<p aria-details="nota-a nota-b" id="t">Texto</p>'
                  '<p id="nota-a">A</p><p id="nota-b">B</p>'))

@@ -518,16 +518,76 @@ determine the score. `tests/test_aam_wpt.py` exercises the diagnostic through
 the rendered audit, including contextual landmarks, native controls, list
 and table structure, minimum roles and fallback from explicit ARIA roles.
 
-## 12. Publication
+## 12. Detection against the axe-core rule fixtures, 11 December 2026
+
+axe-core publishes one integration suite per rule: an HTML snippet plus the
+selectors that must fail, pass or need review. Those suites are the fourth
+behavioral reference (after the ACT rules corpus, the accname WPT corpus and
+the AAM role corpus). No axe source, selector or message is copied: each
+pattern exposed by the comparison was implemented from WAI-ARIA 1.2,
+HTML-AAM and WCAG 2.2, with its own test first
+(`tests/test_axe_fixture_patterns.py`).
+
+**Method.** `scripts/axe_fixtures.py` builds each snippet the way the axe
+runner does, runs the toolkit's static and rendered passes on the same DOM,
+marks the expected nodes and resolves the selectors of every finding to
+nodes. It covers 93 suites of non-deprecated rules: 748 expected failures,
+1,389 expected passes, 151 nodes left for review. Two runs are reported:
+with the public report caps (five paths and six examples per finding), and
+with the caps raised in memory (60) to separate detection from
+localization. The caps are public behavior: `count` carries the total.
+
+| Expected failures detected | 5.57.1 | 5.58.0 public caps | 5.58.0 raised caps |
+| --- | --- | --- | --- |
+| Reported on the same element, by any finding | 227 | 334 | 479 |
+| Reported by one of the rule's WCAG criteria | 124 | 231 | 366 |
+
+**What the comparison changed.** Naming a role that forbids a name
+(`aria_name_prohibited`, with a review twin when the element has text);
+role fallback tokens (the first valid token wins) and the twelve abstract
+roles counted as unknown; ARIA value validation extended (aria-haspopup,
+aria-invalid, aria-dropeffect, aria-atomic, aria-busy, integer ranges) and
+broken ARIA relationships (`aria_relation_missing`) with the collapsed-panel
+exemptions; aria-valuetext satisfying a range role; unnamed button inputs;
+labels that wrap a button or an output, dead `for` attributes, hidden label
+text and control content inside a label; invalid `lang`/`xml:lang` where
+text is read, on any element; roles that require a name entering the
+control stack (progressbar, meter, tab, tooltip, slider, menuitemcheckbox,
+menuitemradio, option); decorative iframes that stay exposed needing their
+title again; findings that now locate their elements (role_unknown,
+aria_value_invalid, aria_ref_missing, field_label, and contrast_fail with
+every failing element up to 60); and two accessible-name computations
+matched to Chromium (a labelledby reference to a control without its own
+name contributes its value; `<option label>` names the option).
+
+**Flagged passes.** Expected passes flagged under the rule criteria went
+from 64 to 110. Reviewed node by node: most are cross-rule attribution (axe
+passes a node in one rule while another of its rules reports it, and so do
+we; `role_unknown` on deprecated or draft roles is the largest group) and
+pre-existing contrast divergences now visible because contrast findings
+locate elements (text-stroke, display-p3 shadows). Two were real false
+positives and were fixed: partially broken reference lists (one live
+reference is enough, as in accname step 2B) and the draft role `text`.
+
+**Limits.** Color contrast remains the largest gap (58 of 149 detected at
+raised caps: shadow and stroke composition diverges). aria-required-children,
+aria-conditional-attr, list structure and the per-role attribute table are
+not covered by this round. On the three sample pages (static pass) scores
+moved from 24 to 22 (Wikipedia), 74 to 72 (firefox.com) and stayed at 86
+(Gutenberg); the only new signal that fired there is the review-level
+naming one, once per page.
+
+## 13. Publication
 
 A change that moves a score or a count is a public behavior change. This
 work ships with:
 
 - the `pendiente` entry in `CHANGELOG.md`;
 - `README.md` and `README.es.md` pointing to this document;
-- the `dl_structure` and `focus_obscured_review` locale keys in both
-  languages;
-- the schema update in `docs/audit-report.schema.json`;
+- the `aria_name_prohibited`, `aria_name_prohibited_review` and
+  `aria_relation_missing` locale keys in both languages, and the reworded
+  `label_orphan` and `ctrl_name` remediations;
+- `docs/audit-report.schema.json` documenting `paths` and `stable_paths`;
 - the tests above.
 
 The engine remains stdlib only Python 3.9+ with Playwright optional. No

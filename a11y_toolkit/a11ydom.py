@@ -343,6 +343,10 @@ def _pooled_page(nav, auth_state=None, **kw):
     return page, close_page
 
 MAX_EXAMPLES = 6
+# Elements that contrast_fail locates. Contrast is counted per element and
+# grouped per color pair only to describe it: one example per group left most
+# failing elements without a selector. The total stays in `count`.
+MAX_CONTRAST_PATHS = 60
 # Candidate budget per selector. Before 5.51 this was a hard 600 inside deepQ:
 # the 31 citation backlinks of Wikipedia and the 9 red inline links of
 # link-in-text-block lived past that cut, so the rendered pass never saw them.
@@ -597,6 +601,10 @@ _JS_NAMEOF = r'''
           || (ref.getAttribute('aria-labelledby') || '').trim()
           || (ref.labels && [...ref.labels].length);
         parts.push(refNamed ? nameOf(ref, true, seen) : textOf(ref, el, true, seen));
+        // un control EMBEBIDO sin nombre propio aporta su valor (accname 2E): la
+        // opción elegida de un select, el texto de un campo (Chromium mide lo
+        // mismo). Con nombre propio manda su nombre, como hasta ahora.
+        if (!parts[parts.length - 1] && embeddedValue(ref)) parts[parts.length - 1] = embeddedValue(ref);
       }
       n = parts.filter(p => p && p.trim()).join(' ').trim();
     }
@@ -611,6 +619,9 @@ _JS_NAMEOF = r'''
     // 4. content: input value/image alt, element text, descendant img alt
     if (!n && el.tagName === 'INPUT' && ['submit', 'button', 'reset'].includes(el.type)) n = el.value || '';
     if (!n && el.tagName === 'INPUT' && el.type === 'image') n = el.alt || '';
+    // <option label="…">: el atributo label es el nombre de la opción y el
+    // contenido queda como texto visible (HTML-AAM); vacío, manda el contenido
+    if (!n && el.tagName === 'OPTION' && (el.getAttribute('label') || '').trim()) n = el.getAttribute('label').trim();
     // name-from-content vale también para un control HECHO con otra etiqueta
     // (<div role="button">Guardar</div>): batería ARIA del 29-nov, salía
     // como «sin nombre» con severidad alta
@@ -1180,6 +1191,10 @@ _JS = r'''(maxEj) => {
   const fails = new Map();
   // 1.4.6 (AAA): lo que cumple 1.4.3 y no llega a 7:1 (4,5:1 el grande)
   const enhanced = new Map();
+  // cuántos ELEMENTOS que fallan se localizan en total (el ejemplo nombra uno
+  // por pareja de color; count trae el total): mismo valor que
+  // MAX_CONTRAST_PATHS en Python
+  let pathBudget = 60;
   const scanTexts = root => {
     const walker = document.createTreeWalker(root.body || root, NodeFilter.SHOW_TEXT);
     let node;
@@ -1335,9 +1350,10 @@ _JS = r'''(maxEj) => {
       const bk = `rgb(${worstBg.r},${worstBg.g},${worstBg.b})`;
       const key = fk + '|' + bk + '|' + (isLarge ? 'L' : 'N');
       if (!fails.has(key)) fails.set(key, { fg: fk, bg: bk, large: isLarge, ratio: Math.round(r * 100) / 100,
-                                            n: 0, example: path(el) });
+                                            n: 0, example: path(el), elements: [] });
       const f = fails.get(key);
       f.n++;
+      if (pathBudget > 0) { f.elements.push(path(el)); pathBudget--; }
     }
   };
   for (const r of roots) scanTexts(r);
@@ -2351,6 +2367,11 @@ def audit_dom(data, url='(rendered)', lang='en', color_scheme='light'):
             _ct = sum(f.get('n', 1) for f in failures)
         _add(findings, lang, 'high', '1.4.3', 'contrast_fail',
                 examples=examples, n=_ct, det=det)
+        # cada elemento que falla, hasta MAX_CONTRAST_PATHS: los ejemplos
+        # nombran uno por pareja de color y count trae el total
+        _paths = [p for f in failures for p in f.get('elements') or []]
+        if _paths:
+            findings[-1]['paths'] = _paths[:MAX_CONTRAST_PATHS]
     measured = data.get('contrastMeasured') or []
     if measured:
         offenders = [m for m in measured
@@ -3754,6 +3775,8 @@ def _merge_iframes(data):
             for item in (sub.get(k) or [])[:12]:
                 if isinstance(item, dict):
                     item = dict(item, example=pref + str(item.get('example', item)))
+                    if item.get('elements'):
+                        item['elements'] = [pref + p for p in item['elements']]
                 else:
                     item = pref + str(item)
                 data.setdefault(k, [])

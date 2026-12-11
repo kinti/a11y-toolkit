@@ -2,6 +2,24 @@
 
 ## main — pendiente
 
+- Static and rendered audits detect the conditions exposed by the published
+  axe-core 4.14.1 rule fixtures: 334 of 748 expected failures now reported
+  on the same element (227 before), 231 by the rule's criterion (124
+  before). New signals: naming a role that forbids a name (plus a review
+  twin when the element has text) and broken ARIA relationships. Role
+  fallback tokens and abstract roles, ARIA value tables and ranges,
+  unnamed button inputs, labels that wrap a button, dead `for` attributes,
+  invalid `lang` where text is read, roles that require a name (progressbar,
+  meter, tab, tooltip, slider, menuitemcheckbox, menuitemradio, option) and
+  exposed decorative iframes are checked. Findings that only carried a value
+  or a role name now locate their elements, and a contrast finding locates
+  every failing element. Accessible names match Chromium where a
+  `labelledby` reference points at a control without its own name, and
+  `<option label>` names the option. A whitespace-only `role` attribute no
+  longer aborts the static audit. Contrast composition (text-stroke,
+  display-p3 shadows) and required-children, conditional-attr and list
+  structure rules stay out of this round. [Measurement](docs/PRECISION.md#12-detection-against-the-axe-core-rule-fixtures-11-december-2026)
+
 ## 5.57.1 — 2026-12-11
 
 - In VS Code, Audit what changed now handles the CLI's exit code 2 as a blocked

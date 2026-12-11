@@ -75,6 +75,17 @@
             "maxItems": 6,
             "description": "Specific elements that triggered the finding"
           },
+          "paths": {
+            "type": "array",
+            "items": { "type": "string" },
+            "maxItems": 60,
+            "description": "Element selectors locating the offending elements; the total stays in count. Most findings carry up to five; a contrast finding locates up to sixty. Static pass selectors are positional, rendered pass selectors use ids"
+          },
+          "stable_paths": {
+            "type": "array",
+            "items": { "type": ["string", "null"] },
+            "description": "Same length as paths: an identity that survives inserting a sibling before the element, or null when the element has no stable anchor"
+          },
           "status": {
             "type": "string",
             "enum": ["confirmed", "rejected"],
