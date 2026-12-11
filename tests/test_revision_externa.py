@@ -2,9 +2,14 @@
 """Regression tests from the October 2026 external review (every claim
 verified first; the false ones are pinned as false)."""
 
+from contextlib import redirect_stdout
+from io import StringIO
 import json
 import os
+import ssl
 import sys
+from urllib.error import URLError
+from unittest.mock import patch
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -12,9 +17,11 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 from a11y_toolkit.a11ydisprove import disprove  # noqa: E402
 from a11y_toolkit.a11yfix import autofix, _attrs  # noqa: E402
 from a11y_toolkit import contrast  # noqa: E402
-from a11y_toolkit import a11ydiff  # noqa: E402
+from a11y_toolkit import a11yaudit, a11ydiff  # noqa: E402
 from a11y_toolkit.a11yaudit import _fetch  # noqa: E402
 from a11y_toolkit.a11yevidence import build_pack  # noqa: E402
+from a11y_toolkit.a11yroute import route  # noqa: E402
+from a11y_toolkit.a11yvtt import vtt_check  # noqa: E402
 from a11y_toolkit import a11ystatement as declaracion  # noqa: E402
 
 # 1. disprove acepta report y su body usa el mismo name (era UnboundLocalError)
@@ -73,6 +80,25 @@ for esquema in ('file:///etc/passwd', 'ftp://x/y'):
     r8 = _fetch(esquema)
     assert 'error' in r8 and 'http' in r8['error'], r8
 print('8. _fetch rechaza esquemas no http(s) ✓')
+
+tls_error = URLError(ssl.SSLCertVerificationError('certificate chain rejected'))
+with patch.object(a11yaudit._OPENER, 'open', side_effect=tls_error) as network:
+    for language, phrase in (('en', 'could not verify'), ('es', 'no pudo verificar')):
+        for pages in ('1', '2'):
+            with redirect_stdout(StringIO()) as output:
+                assert a11yaudit.main(['--url', 'https://test.example', '--pages', pages,
+                                       '--lang', language]) == 1
+            report = json.loads(output.getvalue())
+            assert list(report) == ['error'], report
+            assert phrase in report['error'] and '--python' in report['error'], report
+            assert 'certificate chain rejected' in report['error'], report
+        for result in (route('', lang=language, url='https://test.example'),
+                       vtt_check('https://test.example/captions.vtt', lang=language)):
+            assert result['error'] == report['error'], result
+    assert network.call_count == 8
+with patch.object(a11yaudit._OPENER, 'open', side_effect=URLError('network unavailable')):
+    error = a11yaudit.audit_url('https://test.example')['error']
+    assert error.startswith('could not download:') and 'network unavailable' in error, error
 
 
 # ── Ronda 2 (re-revisión de v5.4.0): lo que el changelog afirmaba en falso ──

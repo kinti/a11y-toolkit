@@ -21,7 +21,9 @@ import json
 import math
 import os
 import re
+import ssl
 import sys
+import urllib.error
 import urllib.request
 from urllib.parse import unquote, urlsplit
 from html.parser import HTMLParser
@@ -5405,6 +5407,9 @@ class _FetchError(ValueError):
         super().__init__(key)
         self.key, self.fmt = key, fmt
 
+    def message(self, lang):
+        return _t(lang, self.key).format(**self.fmt)
+
 
 # ── redirect policy hook ───────────────────────────────────────────────────
 # urlopen follows 3xx (up to 10 hops) to ANY host without asking: every hop
@@ -5470,7 +5475,13 @@ def _fetch(url, timeout=30, truncate_at=None, accept_ct=(), _meta=None, *, requi
         'Accept': 'text/html,application/xhtml+xml',
         'Accept-Encoding': 'gzip',
     })
-    with _OPENER.open(req, timeout=timeout) as r:
+    try:
+        response = _OPENER.open(req, timeout=timeout)
+    except urllib.error.URLError as error:
+        if isinstance(error.reason, ssl.SSLCertVerificationError):
+            raise _FetchError('err_tls_certificate', detail=str(error.reason)) from error
+        raise
+    with response as r:
         # verdad de navegación (4ª pasada): seguir una redirección en
         # silencio hacía puntuar 100 la pantalla de acceso BAJO la URL pedida
         if _meta is not None:
@@ -5558,7 +5569,7 @@ def audit_url(url, timeout=30, lang='en', standard=None, target=None):
     try:
         html_text = _fetch(url, timeout=timeout, _meta=_meta)
     except _FetchError as e:
-        return {'error': _t(lang, e.key).format(**e.fmt)}
+        return {'error': e.message(lang)}
     except ValueError as e:
         return {'error': str(e)}
     except Exception as e:  # noqa: BLE001
@@ -5763,7 +5774,7 @@ def audit_site(url, max_pages=5, timeout=30, lang='en', from_sitemap=True,
     try:
         html_text = _fetch(url, timeout=timeout, _meta=_m0)
     except _FetchError as e:
-        return {'error': _t(lang, e.key).format(**e.fmt)}
+        return {'error': e.message(lang)}
     except ValueError as e:
         return {'error': str(e)}
     except Exception as e:  # noqa: BLE001
@@ -5814,7 +5825,7 @@ def audit_site(url, max_pages=5, timeout=30, lang='en', from_sitemap=True,
         try:
             html_pg = _fetch(next, timeout=timeout, _meta=_m)
         except _FetchError as err:
-            page_errors.append({'url': next, 'error': _t(lang, err.key).format(**err.fmt)})
+            page_errors.append({'url': next, 'error': err.message(lang)})
             continue
         except Exception as err:  # noqa: BLE001
             page_errors.append({'url': next, 'error': _t(lang, 'fetch_error').format(e=err)})

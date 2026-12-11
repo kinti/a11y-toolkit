@@ -1,0 +1,12 @@
+{
+  "{0} — {1} ({2}) · fix: {3}": "{0} — {1} ({2}) · corrección: {3}",
+  "The audit process failed.": "Falló el proceso de auditoría.",
+  "Achander: {0}": "Achander: {0}",
+  "Achander could not read the audit report.": "Achander no pudo leer el informe de auditoría.",
+  "Open an HTML file to audit with Achander.": "Abre un archivo HTML para auditarlo con Achander.",
+  " · score {0}/100": " · puntuación {0}/100",
+  "Achander: {0} findings{1} · automated screening": "Achander: {0} hallazgos{1} · comprobación automática",
+  "Open a Git workspace to audit changed files.": "Abre un espacio de trabajo de Git para auditar los archivos modificados.",
+  "The Achander audit gate failed. See Problems for the findings ({0} blocking).": "La comprobación de Achander falló. Consulta los hallazgos en el panel Problemas ({0} bloqueantes).",
+  "Achander: {0} findings in changed files. The audit gate passed.": "Achander: {0} hallazgos en archivos modificados. La comprobación pasó."
+}

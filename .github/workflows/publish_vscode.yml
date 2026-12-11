@@ -19,13 +19,15 @@ jobs:
         env:
           VSCE_PAT: ${{ secrets.VSCE_PAT }}
         run: |
+          node --test vscode/extension.test.cjs
+          cp LICENSE vscode/LICENSE
           cd vscode
           npx --yes @vscode/vsce package --no-dependencies
           if [ -z "$VSCE_PAT" ]; then
             echo "::warning::VSCE_PAT is not configured; the vsix is built but not published. Create the PAT in Azure DevOps (Marketplace > Manage) and add it as the VSCE_PAT secret; the next tag publishes."
             exit 0
           fi
-          npx --yes @vscode/vsce publish --no-dependencies -p "$VSCE_PAT"
+          npx --yes @vscode/vsce publish --packagePath ./*.vsix -p "$VSCE_PAT"
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: vsix

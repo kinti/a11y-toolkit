@@ -43,7 +43,7 @@ def _seconds(h, m, s, ms):
 
 def vtt_check(url, duration=None, lang='en'):
     """Descarga y juzga un .vtt — el contenido de 1.2.2, no su mera presencia."""
-    from .a11yaudit import _fetch, _FetchError, _t as audit_text, CRIT
+    from .a11yaudit import _fetch, _FetchError, CRIT
     # text/vtt es EL MIME del formato (WebVTT spec): el filtro anti-no-HTML
     # del descargador lo rechazaba con err_not_html servido correctamente
     # (revisión externa, 3ª pasada — la suite no lo veía porque sustituía el
@@ -61,7 +61,7 @@ def vtt_check(url, duration=None, lang='en'):
         if failure.key == 'err_incomplete_html':
             return error('Descarga de WebVTT incompleta' if lang == 'es'
                          else 'Incomplete WebVTT download')
-        return error(audit_text(lang, failure.key).format(**failure.fmt))
+        return error(failure.message(lang))
     except (OSError, HTTPException, ValueError) as failure:
         message = 'No se pudo descargar el WebVTT' if lang == 'es' else 'Could not fetch WebVTT'
         return error(f'{message}: {failure}')

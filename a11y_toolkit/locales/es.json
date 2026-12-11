@@ -253,6 +253,7 @@
   "err_unparseable": "HTML no analizable: {e}",
   "err_too_big": "HTML de más de {mb} MB",
   "err_incomplete_html": "Cuerpo HTTP incompleto; auditoría cancelada",
+  "err_tls_certificate": "Python no pudo verificar el certificado TLS del sitio. Revisa la cadena de certificados del sitio y el almacén de certificados del Python que usa Achander. Con uvx, usa --python para elegir un intérprete con los certificados de confianza adecuados. Error TLS: {detail}",
   "err_not_html": "la URL no devuelve HTML (Content-Type: {ct})",
   "role_no_tabindex": {
    "one": "1 elemento con rol interactivo (button/link) sin tabindex: inalcanzable por teclado (el JS puede añadirlo en runtime — el pase rendered confirma).",

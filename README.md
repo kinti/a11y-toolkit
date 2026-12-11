@@ -59,6 +59,15 @@ Then audit a public page or pass `--file page.html` to audit local HTML.
 achander audit --url https://example.com
 ```
 
+If Python reports a TLS certificate verification error, check the site's
+certificate chain and the trust store used by that interpreter. With `uvx`,
+choose an installed Python configured to trust the site's certificate chain.
+Replace the example path with the path to your Python executable.
+
+```sh
+uvx --python /path/to/python3 --from a11y-toolkit achander audit --url https://example.com
+```
+
 For reports that need European or French references, add the matching profile.
 The standards guide also covers the EAA and the evidence and draft reporting
 available for Section 508. [Standards and mappings](docs/standards-coverage.md)
@@ -216,6 +225,9 @@ scripted journey, use `trace`. A script action may declare `expect_announcement`
 region that must announce after it (4.1.3): `trace` exits 2 when the announcement
 does not reach that region and 1 when the step cannot be concluded. [CI and
 keyboard recipes](docs/cookbook.md)
+
+In VS Code, **a11y: Audit what changed** shows findings by file in the Problems
+panel and reports whether the audit gate passed. [VS Code extension](vscode/README.md)
 
 ```sh
 # Includes live-region diagnostics in after.json.

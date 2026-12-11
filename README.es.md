@@ -61,6 +61,15 @@ un archivo HTML local. Usa `--lang es` para recibir el informe en español.
 achander audit --url https://example.com
 ```
 
+Si Python devuelve un error de verificación del certificado TLS, revisa la
+cadena de certificados del sitio y el almacén que usa ese intérprete. Con
+`uvx`, elige un Python instalado que confíe en la cadena de certificados del
+sitio. Sustituye la ruta de ejemplo por la del ejecutable de Python.
+
+```sh
+uvx --python /ruta/a/python3 --from a11y-toolkit achander audit --url https://example.com --lang es
+```
+
 Si el informe requiere referencias europeas o francesas, añade el perfil
 correspondiente. La guía recoge también el trabajo para la EAA y las evidencias
 y borradores disponibles para Section 508. [Estándares y correspondencias](docs/standards-coverage.md)
@@ -225,6 +234,9 @@ orden del foco en un recorrido con guion, usa `trace`. Una acción del guion pue
 `expect_announcement`, la región viva que debe anunciar tras ella (4.1.3): `trace` sale con 2
 si el aviso no llega a esa región y con 1 si el paso no se puede concluir. [Ejemplos de CI y
 teclado](docs/cookbook.md)
+
+En VS Code, **a11y: Audit what changed** muestra los hallazgos por archivo en
+el panel Problemas e indica si la comprobación pasó. [Extensión de VS Code](vscode/README.md)
 
 ```sh
 # Incluye los diagnósticos de regiones vivas en after.json.

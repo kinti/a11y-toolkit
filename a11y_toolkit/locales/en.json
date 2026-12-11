@@ -253,6 +253,7 @@
   "err_unparseable": "unparseable HTML: {e}",
   "err_too_big": "HTML larger than {mb} MB",
   "err_incomplete_html": "Incomplete HTTP response body; audit cancelled",
+  "err_tls_certificate": "Python could not verify the site's TLS certificate. Check the site's certificate chain and the certificate store for the Python used by Achander. With uvx, use --python to select an interpreter with the appropriate trusted certificates. TLS error: {detail}",
   "err_not_html": "the URL does not return HTML (Content-Type: {ct})",
   "role_no_tabindex": {
    "one": "1 element with an interactive role (button/link) and no tabindex: not reachable by keyboard (JS could add it at runtime — the rendered pass confirms).",

@@ -27,7 +27,7 @@ import json
 import re
 import sys
 
-from .a11yaudit import audit_html, _fetch
+from .a11yaudit import audit_html, _fetch, _FetchError
 
 # Índice de rutas: patrones es/en → pasos ordenados. Una ruta gana por
 # puntuación de coincidencias (subcadena sobre el goal en minúsculas);
@@ -357,6 +357,8 @@ def route(goal, lang='en', url=None, html=None):
             return diagnose(html, url=url or '(html)', lang=lang, goal=goal)
         try:
             html_text = _fetch(url, timeout=20)
+        except _FetchError as e:
+            return {'mode': 'diagnose', 'lang': lang, 'error': e.message(lang)}
         except ValueError as e:
             return {'mode': 'diagnose', 'lang': lang, 'error': str(e)}
         except Exception as e:  # noqa: BLE001
