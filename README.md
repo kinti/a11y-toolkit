@@ -125,8 +125,13 @@ pixel-based contrast checks.
 python -m pip install a11y-toolkit playwright pillow
 python -m playwright install chromium
 # Checks keyboard scrolling and captures focus evidence with background animations paused.
+achander kbd https://example.com > keyboard.json  # inspect cycle, reverse exits and act_skipped (a1b64e)
+# Chromium matched 11/11 examples. Local WebKit left 5 unresolved, including all 3 traps.
 achander dom https://example.com > rendered.json  # includes keyboard focus under CSS masks
 achander dom https://example.com/catalog > catalog.json  # ACT checks for ARIA roles and table headers
+achander dom https://example.com/booking > booking.json  # field names and page rotation
+# Rendered baselines now use field_name_missing (4.1.2) in place of field_label (3.3.2).
+# orientation_rotation (1.3.4) records a measured quarter-turn. Check essential use manually.
 achander earl --from-audit catalog.json -o findings.json  # links to the ACT proposals
 achander evidence rendered.json -o pack.json      # check report_status before using the score
 achander snapshot https://example.com --out before.json
@@ -395,12 +400,12 @@ shows those distinctions criterion by criterion. [Manual review checklist](skill
 
 | Evidence | What it measures |
 | --- | --- |
-| [Automatic ACT implementation report](docs/act-report-summary.md) | 34 of 37 approved rules and 10 of 42 proposed rules complete by the W3C consistency algorithm. The development build detected 235 of 246 expected failures and matched 733 of 758 outcomes exactly at `1255390`. All 25 unresolved outcomes need content review. Scroll-region keyboard access uses WebKit. The other rendered rules use Chromium. |
+| [Automatic ACT implementation report](docs/act-report-summary.md) | 34 of 37 approved rules and 11 of 42 proposed rules complete by the W3C consistency algorithm. The development build detected 238 of 253 expected failures and matched 746 of 781 outcomes exactly at `1255390`. All 35 unresolved outcomes need content review. Scroll-region keyboard access uses WebKit. The other rendered rules use Chromium. |
 | [Precision against axe-core](docs/PRECISION.md) | Behavioral comparisons with axe-core 4.14.1: on three public pages (candidate coverage, real totals, description lists, target size geometry, focus occlusion), and against its 93 published rule suites, where audits now report 334 of 748 expected failures on the same element (227 before) and 231 by the rule's criterion (124 before). |
-| [Assisted ACT review](docs/act-oracle-review.md) | 37 of 37 approved rules complete with 23 verified oracle records. The assisted run detected 246 of 246 expected failures and matched 756 of 758 outcomes exactly. Two embedded images still need review. The page title exposed the expected outcome in the 11 images-of-text cases. |
+| [Assisted ACT review](docs/act-oracle-review.md) | 37 approved and 12 proposed rules complete with 35 verified records. Of 253 failures, 238 were automatic and 15 assisted. Exact agreement was 781/781. The review was not blind. [Remaining 430 examples](docs/ACT-COVERAGE.md). |
 | [WPT role mapping](docs/PRECISION.md#11-computed-roles-from-html-aam-and-core-aam) | The engine matched 219 of 219 HTML-AAM role subtests in WebKit, 212 in Chromium, and all 8 Core-AAM role subtests in both. The rendered audit includes a `computed_roles` sample. |
 | [ARIA spec sync](corpus/aria/README.md) | The engine's ARIA tables are pinned against the official `roleInfo.js` and `html-aria` at exact commits; a weekly workflow fails when the W3C sources move. Measured divergences are documented exceptions (2 draft-1.3 roles accepted, 3 deliberately stricter required attributes). |
-| [Precision gate](.github/workflows/precision.yml) | The official W3C ACT cases run on every change to main and weekly. The gate requires exactly one automatic result for each of the 758 rule-case pairs. It rejects false positives on 756 pairs (two documented exceptions depend on layout) and enforces 234 confirmed detections from `tests/act_failures_locked.json`, including the 2 WebKit scroll-region ones. Browser regressions exercise the focus rule separately. The job also detects changes to the pinned W3C corpus. |
+| [Precision gate](.github/workflows/precision.yml) | The official W3C ACT cases run on every change to main and weekly. The gate requires exactly one automatic result for each of the 781 rule-case pairs. It rejects false positives on 779 pairs (two documented exceptions depend on layout) and enforces 237 confirmed detections from `tests/act_failures_locked.json`, including the 2 WebKit scroll-region ones. Browser regressions exercise the focus rule separately. The job also detects changes to the pinned W3C corpus. |
 | [Frozen corpus](corpus/README.md) | The engine detected all 18 injected faults and flagged none of the three controls. These cases come from the engine's own mutation bank. Other engines can submit results to the same scorer. |
 | [Live axe-core benchmark](bench/README.md) | Four public pages compared across static, rendered and axe passes. Differences identify cases for manual review. Raw results and the validation procedure are public. |
 
@@ -415,6 +420,9 @@ comes out as a question; `a11y_oracle` records the answer with its evidence.
 
 ```sh
 achander audit --url https://example.com > audit.json
+# Review heading_descriptive questions (b49b2e) against the next meaningful content.
+# Check heading_questions_truncated when more than 50 headings need review.
+# Omit --answers for automatic results. The summary separates detections by source.
 python3 scripts/act_report.py --repo /path/to/wcag-act-rules --lang en --development --scroll-browser webkit \
   --answers docs/act-oracle-review-records.json --out-dir /tmp/act-assisted
 ```

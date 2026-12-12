@@ -129,8 +129,13 @@ decodificar imágenes al medir el contraste por píxeles.
 python -m pip install a11y-toolkit playwright pillow
 python -m playwright install chromium
 # Comprueba el desplazamiento con teclado y captura el foco con las animaciones de fondo en pausa.
+achander kbd https://example.com > teclado.json  # revisa el ciclo, las salidas inversas y act_skipped (a1b64e)
+# Chromium coincidió en 11/11 ejemplos. WebKit local dejó 5 sin resolver, incluidas las 3 trampas.
 achander dom https://example.com > renderizado.json  # incluye el foco de teclado bajo máscaras CSS
 achander dom https://example.com/catalogo > catalogo.json  # reglas ACT de ARIA y cabeceras de tabla
+achander dom https://example.com/reserva > reserva.json  # nombres de campos y giro de página
+# En los informes renderizados, field_name_missing (4.1.2) sustituye a field_label (3.3.2).
+# orientation_rotation (1.3.4) registra un cuarto de vuelta medido. Revisa si la orientación es esencial.
 achander earl --from-audit catalogo.json -o hallazgos.json  # enlaces a las propuestas ACT
 achander evidence renderizado.json -o pack.json      # comprueba report_status antes de usar la nota
 achander snapshot https://example.com --out antes.json
@@ -417,12 +422,12 @@ por criterio. [Lista de comprobación manual](skills/a11y-toolkit/references/wca
 
 | Evidencia | Qué mide |
 | --- | --- |
-| [Informe ACT automático](docs/act-report-summary.md) | 34 de 37 reglas aprobadas y 10 de 42 propuestas completas según el algoritmo de consistencia del W3C. La versión en desarrollo detectó 235 de 246 fallos esperados y coincidió exactamente en 733 de 758 casos del commit `1255390`. Los 25 restantes requieren revisar el contenido. El acceso por teclado a las zonas desplazables se prueba en WebKit y las demás reglas renderizadas en Chromium. |
+| [Informe ACT automático](docs/act-report-summary.md) | 34 de 37 reglas aprobadas y 11 de 42 propuestas completas según el algoritmo de consistencia del W3C. La versión en desarrollo detectó 238 de 253 fallos esperados y coincidió exactamente en 746 de 781 casos del commit `1255390`. Los 35 restantes requieren revisar el contenido. El acceso por teclado a las zonas desplazables se prueba en WebKit y las demás reglas renderizadas en Chromium. |
 | [Precisión frente a axe-core](docs/PRECISION.md) | Comparaciones conductuales con axe-core 4.14.1: en tres páginas públicas (cobertura de candidatos, totales reales, listas de descripción, geometría de tamaño de objetivo, oclusión del foco) y contra sus 93 suites de reglas publicadas, donde las auditorías ahora acusan 334 de 748 fallos esperados en el mismo elemento (antes 227) y 231 por el criterio de la regla (antes 124). |
-| [Revisión ACT asistida](docs/act-oracle-review.md) | 37 de 37 reglas aprobadas completas con 23 registros verificados del oráculo. La ejecución asistida detectó los 246 fallos esperados y coincidió exactamente en 756 de los 758 resultados. Quedan dos imágenes incrustadas por revisar. El título de la página revelaba el resultado esperado en los 11 casos de texto en imagen. |
+| [Revisión ACT asistida](docs/act-oracle-review.md) | 37 reglas aprobadas y 12 propuestas completas con 35 registros verificados. De 253 fallos, 238 se detectaron automáticamente y 15 con asistencia. Coincidencia exacta de 781/781. La revisión no fue ciega. [430 ejemplos pendientes](docs/ACT-COVERAGE.md). |
 | [Mapeo de roles con WPT](docs/PRECISION.md#11-computed-roles-from-html-aam-and-core-aam) | El motor coincidió en 219 de 219 pruebas de rol HTML-AAM en WebKit, 212 en Chromium y las 8 pruebas Core-AAM en ambos. El informe renderizado incluye una muestra en `computed_roles`. |
 | [Sync con las specs ARIA](corpus/aria/README.md) | Las tablas ARIA del motor van pineadas contra el `roleInfo.js` y `html-aria` oficiales a commits exactos; un workflow semanal se pone rojo cuando las fuentes del W3C se mueven. Las divergencias medidas son excepciones documentadas (2 roles del borrador 1.3 aceptados, 3 atributos exigidos a propósito). |
-| [Puerta de precisión](.github/workflows/precision.yml) | Los casos oficiales ACT del W3C se ejecutan en cada cambio a main y cada semana. La puerta exige un único resultado automático para cada uno de los 758 pares regla-caso. Rechaza falsos positivos en 756 pares (dos excepciones documentadas dependen de la maquetación) y protege 234 detecciones confirmadas de `tests/act_failures_locked.json`, incluidas las 2 de la zona desplazable en WebKit. Las pruebas de regresión en navegador cubren la regla de foco. El trabajo también detecta cambios en el corpus fijado del W3C. |
+| [Puerta de precisión](.github/workflows/precision.yml) | Los casos oficiales ACT del W3C se ejecutan en cada cambio a main y cada semana. La puerta exige un único resultado automático para cada uno de los 781 pares regla-caso. Rechaza falsos positivos en 779 pares (dos excepciones documentadas dependen de la maquetación) y protege 237 detecciones confirmadas de `tests/act_failures_locked.json`, incluidas las 2 de la zona desplazable en WebKit. Las pruebas de regresión en navegador cubren la regla de foco. El trabajo también detecta cambios en el corpus fijado del W3C. |
 | [Corpus congelado](corpus/README.md) | El motor detectó los 18 fallos introducidos y evaluó los tres controles sin alertas. Los casos proceden de su propio banco de mutaciones. Otros motores pueden enviar sus resultados al mismo evaluador. |
 | [Comparación con axe-core en páginas reales](bench/README.md) | Se comparan cuatro páginas públicas mediante una auditoría estática, una renderizada y una pasada de axe. Las diferencias señalan casos para revisión manual. Los resultados originales y el método de validación son públicos. |
 
@@ -438,6 +443,9 @@ hallazgos automáticos. Lo que exige juzgar el contenido sale como pregunta;
 
 ```sh
 achander audit --url https://example.com --lang es > audit.json
+# Revisa las preguntas heading_descriptive (b49b2e) con el siguiente contenido significativo.
+# Consulta heading_questions_truncated si hay más de 50 encabezados que revisar.
+# Omite --answers para la medición automática. El resumen separa las detecciones por origen.
 python3 scripts/act_report.py --repo /ruta/a/wcag-act-rules --lang es --development --scroll-browser webkit \
   --answers docs/act-oracle-review-records.json --out-dir /tmp/act-assisted
 ```

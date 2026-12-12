@@ -2,7 +2,39 @@
 
 ## main — pendiente
 
-(nada pendiente)
+- Keyboard audits now check for delayed focus returns and test a suspected
+  cycle with Shift+Tab, Escape and both directions after Escape (ACT
+  proposal a1b64e). A confirmed cycle still costs 12 points. Reverse exits
+  can clear a previous finding and delayed redirects can expose new ones.
+  Unresolved walks, including empty traces with visible tab stops,
+  are marked in `act_skipped`. The probe does not activate
+  arbitrary controls or test arrow-key exits.
+
+- Static audits now ask whether a named heading describes the first
+  meaningful content that follows it (ACT proposal b49b2e, WCAG 2.4.6).
+  The 12 new examples include ten content reviews and two inapplicable
+  cases. These content judgments add no automatic failures. The question itself
+  has no score impact. The first 50 heading questions are returned and
+  omitted headings prevent a complete assisted pass.
+- Repeated top-level siblings in HTML fragments now have distinct paths.
+  Stored selectors and question IDs for later siblings may change. Hidden
+  descendant text no longer names a heading, which can expose an empty
+  heading and affect the score.
+
+- ACT reports now separate automatic detections, assisted detections,
+  outstanding content judgments and other missed failures. The pinned
+  precision gate also checks the assisted evidence separately. Two new
+  visual reviews cover a photograph in SVG and an image in an HTML object
+  under 0va7u6. They leave automatic outcomes and scores unchanged.
+
+- Rendered audits now report missing accessible names on native and ARIA
+  fields as `field_name_missing` (4.1.2, high, ACT e086e5). This replaces
+  the rendered `field_label` finding without a second score deduction.
+  Static label checks (3.3.2) remain separate. Update rendered baselines.
+- Orientation-dependent root CSS now triggers `orientation_rotation`
+  (1.3.4, medium, ACT b33eff) when the browser confirms a repeatable net
+  quarter-turn. Static `orientation_lock` remains a review. The probe
+  cannot determine whether a particular orientation is essential.
 
 ## 5.62.0 — 2026-12-12
 

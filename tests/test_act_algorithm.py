@@ -119,4 +119,27 @@ with tempfile.TemporaryDirectory() as repo:
         servidor.cerrar()
 print('6. banco local: rutas del W3C, sin red ✓')
 
+# A missing capture and a missed target remain misses, even on a content rule.
+def check_failure_breakdown():
+    cases, graph = [], [{'@type': 'Assertor'}]
+    for index, (rid, mode, result) in enumerate([
+            ('e086e5', 'automatic', 'failed'),
+            ('qt1vmo', 'semiAuto', 'failed'),
+            ('c4a8a4', 'automatic', 'cantTell'),
+            ('0va7u6', 'automatic', 'inapplicable'),
+            ('e086e5', 'automatic', 'passed'),
+            ('qt1vmo', 'automatic', 'untested'),
+            ('e086e5', 'automatic', None)]):
+        url = f'https://example.org/{index}'
+        cases.append(dict(ruleId=rid, url=url, expected='failed'))
+        if result:
+            graph.append(dict(source=url, assertions=[dict(
+                mode='earl:' + mode, test=dict(identifier=rid),
+                result=dict(outcome='earl:' + result))]))
+    cases.append(dict(ruleId='qt1vmo', url='https://example.org/control', expected='passed'))
+    assert act_report.failure_breakdown(graph, cases) == dict(
+        automatic=1, assisted=1, awaiting=1, missed=4)
+
+
+check_failure_breakdown()
 print('OK test_act_algorithm')

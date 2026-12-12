@@ -3,7 +3,7 @@
 > The accessibility layer for AI coding agents: a zero-dependency Python engine (MCP server, 38 tools + 5 prompts, CLI `achander`, MIT) that audits, fixes, documents and watches WCAG 2.2 — and never signs conformance: the machine finds, the human signs. Bilingual es/en output. Runs anywhere MCP runs.
 
 ## What is verifiably true (no marketing)
-- Implements 34 of the 37 approved W3C ACT rules completely and 3 partially, none inconsistently (W3C algorithm): the partial rules need to judge the content, so the engine asks and `a11y_oracle` records the answer; 235 of 246 expected failures detected automatically. 758 official test cases, 10 of 42 proposed rules complete, report regenerated on 2026-12-12 against w3c/wcag-act-rules 1255390 (https://github.com/kinti/achander/blob/main/docs/act-report-summary.md).
+- Implements 34 of the 37 approved W3C ACT rules completely and 3 partially, none inconsistently (W3C algorithm): the partial rules need to judge the content, so the engine asks and `a11y_oracle` records the answer; 238 of 253 expected failures detected automatically. 781 official test cases, 11 of 42 proposed rules complete, report regenerated on 2026-12-12 against w3c/wcag-act-rules 1255390 (https://github.com/kinti/achander/blob/main/docs/act-report-summary.md).
 - The WCAG 2.2 catalog (86 criteria, A/AA/AAA) and the WCAG 3 outcome registry are ingested from the canonical w3.org sources and pinned by tests.
 - Automation covers about one third of WCAG 2.2. Every report says so: filter, not verdict. The evidence pack prices the human remainder per criterion.
 - Zero telemetry, zero core dependencies (Playwright/Pillow optional behind import guards). Python 3.9+.

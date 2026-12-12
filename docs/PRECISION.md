@@ -705,28 +705,30 @@ corpus nor establish what a screen reader actually spoke.
 
 ## 16. ACT target selection and structural rules
 
-The 12 December 2026 development build used the same
+The 12 December 2026 measurement before [the heading extension](#18-descriptive-headings-and-remaining-act-coverage) used the same
 [W3C corpus revision](https://github.com/w3c/wcag-act-rules/tree/1255390731136befaf5935642af5e53d778739df)
 as the earlier measurement. The corpus contains 1,211 cases. Achander
 mapped 758 of them to 47 active atomic rules. The retired duplicate-ID
 mapping has no fixture in this revision. Playwright 1.59.0 ran
 `0ssw9k` in WebKit and the other rendered checks in Chromium.
 
-| Measurement | Previous automatic | Current automatic, same cases | Current automatic, all mapped | Assisted, all mapped |
+| Measurement | Previous automatic | Automatic, same cases | Automatic before b49b2e | Assisted before b49b2e |
 | --- | ---: | ---: | ---: | ---: |
-| Exact outcomes | 497/694 | 669/694 | 733/758 | 756/758 |
+| Exact outcomes | 497/694 | 669/694 | 733/758 | 758/758 |
 | Expected failures detected | 213/224 | 213/224 | 235/246 | 246/246 |
 | False positives observed | 0 | 0 | 0 | 0 |
 | Differences between passed and inapplicable | 174 | 0 | 0 | 0 |
-| Unanswered content judgments | 23 | 25 | 25 | 2 |
+| Unanswered content judgments | 23 | 25 | 25 | 0 |
 
 The automatic run retains every previous exact match. Of the 174 prior
 differences in applicability, 172 now match exactly. Two embedded images
 now trigger a question. The 25 automatic `cantTell` results comprise 14
-expected passes and 11 expected failures. The 23 earlier answers are used
-only in the [assisted review](act-oracle-review.md), which documents how
-fixture titles exposed the expected result in 11 cases. The two additional
-images still need independent review. There were no capture errors.
+expected passes and 11 expected failures. The [assisted review](act-oracle-review.md)
+uses 23 earlier records and two new visual observations. The fixture
+titles exposed the expected result in 11 earlier cases. The new reviews
+resolve two expected passes. The pinned gate replays the records against
+the current HTML and questions separately from the automatic assertions.
+There were no capture errors.
 
 ### What the four proposals measure
 
@@ -792,9 +794,175 @@ corpus does not guarantee complete coverage of the specification.
 
 The gate requires exactly one automatic assertion per mapped pair. It
 checks exact outcomes on the 474 cases under those 27 static rules and
-all 64 new cases. For the 38 cases under the three content rules it checks
+all 64 new cases. For the 50 cases under the four content rules it checks
 whether review is required. The existing two layout-sensitive exceptions
-apply to the false-positive check. The detection lock now contains 235
-pairs. It enforces 234 and leaves the pixel-dependent focus case to its
+apply to the false-positive check. The detection lock now contains 238
+pairs. It enforces 237 and leaves the pixel-dependent focus case to its
 dedicated browser tests. Regeneration refuses to discard confirmed
 detections on the same corpus revision.
+
+## 17. Rendered field names and page orientation, 12 December 2026
+
+[ACT e086e5](https://www.w3.org/WAI/standards-guidelines/act/rules/e086e5/)
+asks whether form fields have accessible names. Visible text next to an
+input can be a useful instruction without naming the field. A label's
+`for` attribute cannot name a div with a textbox role. The rendered pass
+now reports `field_name_missing` under 4.1.2 (high) for unnamed exposed
+fields, including disabled fields. It replaces the former rendered
+`field_label` finding. The static label check still reports 3.3.2.
+Review stored rendered findings when comparing versions. The accessible
+name calculation approximates browser behavior and can miss edge cases.
+
+[ACT b33eff](https://www.w3.org/WAI/standards-guidelines/act/rules/b33eff/)
+checks relative rotation between orientations. The static hint
+`orientation_lock` remains low severity. The browser emits
+`orientation_rotation` (1.3.4, medium) after a readable orientation
+condition on html or body leads to a measured net quarter-turn (±0.5°).
+It checks the opposite orientation again with each dimension held fixed
+in turn, restores the viewport and checks the initial state. The examples
+show both dimensions and angles. The probe can miss cross-origin styles,
+wrapper-only rotations, animations, ambiguous transforms and pages without
+body text. A person must assess the
+[essential orientation exception](https://www.w3.org/WAI/WCAG22/Understanding/orientation.html).
+
+Run `python3 tests/test_rendered_name_orientation.py` with Playwright and
+Chromium for the browser regressions. On W3C corpus revision
+`1255390731136befaf5935642af5e53d778739df`, a separate rendered check
+matched signal presence on all 13 failures and absence on all 13 passes
+and 9 inapplicable cases in each of Chromium and WebKit. Absence alone
+does not distinguish passed from inapplicable. These two rules retain
+their static procedures in the published implementation report.
+
+On a fixed subset of 12 ACT rules, the combined static and rendered
+passes identified the expected WCAG criterion at medium or high severity
+on 23 of 23 failures, up from 19 in 5.62.0. Two additional cases had
+previously appeared only in review. One of 32 controls still raised
+`role_required_attr` under the same criterion. This comparison counts
+cases by criterion and cannot establish rule-level conformance. On the
+project corpus, rendered detections fell from 11 to 10 of 17 because
+`m7-16` expects 3.3.2. The static pass still covers it. Combined coverage
+remained at 15 of 17 with two additional reviews.
+
+## 18. Descriptive headings and remaining ACT coverage
+
+The [b49b2e proposal](https://www.w3.org/WAI/standards-guidelines/act/rules/b49b2e/proposed/)
+asks whether a named semantic heading describes the first meaningful
+content that follows it. A one-letter heading can be useful. Achander's
+existing heading length heuristic cannot answer this question.
+
+The static parser now emits `heading_descriptive` questions for named
+native and ARIA headings. It checks referenced text, the author label,
+heading content and the title attribute in that order. This approximates
+the accessible name. External CSS, generated content, scripting, shadow
+roots and complex name references can change the browser result. A reviewer
+must inspect the first perceivable non-decorative content in flat tree
+order, including content outside the visual viewport. The source path
+may omit a body element inserted by the browser.
+
+The question does not affect scores. Excluding hidden descendant text
+can now reveal an empty heading in the existing structure check. HTML
+fragments now count repeated top-level siblings separately, so later
+selectors and question identifiers can change. Refresh saved evidence
+when the target no longer matches.
+
+Only the first 50 heading questions are returned. The audit and sealed
+record include `heading_questions_truncated` for further targets. The
+implementation report cannot return a pass for this rule if any were
+omitted. A documented failure still suffices to fail. The image question
+budget is independent.
+
+| Measurement at 1255390 | Before | With b49b2e |
+| --- | ---: | ---: |
+| Mapped rules | 47 | 48 |
+| Cases with automatic assertions | 758 | 770 |
+| Exact automatic outcomes | 733/758 | 735/770 |
+| Automatically detected failures | 235/246 | 235/250 |
+| Automatic cases awaiting review | 25 | 35 |
+| Assisted exact outcomes | 758/758 | 770/770 |
+| Failures found with assistance | 246/246 | 250/250 |
+
+All 758 earlier automatic outcomes were unchanged. The new cases add two
+automatic inapplicable decisions and ten questions. The automatic exact
+match rate fell from 96.70% to 95.45%. The additional four failures rely
+on review. The reviewer saw the reference outcomes before recording the
+heading observations. The [assisted review](act-oracle-review.md) demonstrates
+replay on known examples. It does not measure accuracy on unseen content.
+
+After b49b2e, 441 examples remained unmapped, including 77 cases under eight composite proposals.
+
+## 19. Keyboard cycles and navigation in either direction
+
+[ACT proposal a1b64e](https://www.w3.org/WAI/standards-guidelines/act/rules/a1b64e/proposed/)
+asks whether focus can reach browser controls using standard keyboard
+navigation. An exit in either direction matters. The proposal is an input
+to a broader assessment of keyboard traps. It cannot establish WCAG 2.1.2
+compliance on its own.
+
+Run `achander kbd URL`. The browser waits 75 ms after each Tab or
+Shift+Tab to observe delayed redirects. For a repeated forward sequence
+it tries Shift+Tab, then Escape if reverse navigation also cycles. It
+waits 150 ms after Escape and tests forward and, if still cycling, reverse
+navigation. Leaving the original set of controls alone is insufficient
+evidence of an exit. The probe looks for focus leaving the document
+using the active element and `document.hasFocus()` as a proxy for the
+browser boundary. A stable repeated cycle in all tested directions
+can produce one high-severity `kbd_trap` finding.
+
+The forward budget defaults to 60 steps. Each confirmation phase can use
+up to the same budget. `act_targets.a1b64e` counts distinct observed
+forward stops or programmatic targets tested when no Tab stop was found.
+It is not a census of all focusable nodes. The fallback tests negative
+tabindex elements by focusing them and pressing Tab. An inconclusive walk,
+an opaque frame or a persistent cycle inside a recognized dialog leaves
+`act_skipped.a1b64e` set. The implementation report rejects an unresolved
+measurement instead of assigning a pass.
+
+Check activation, arrow keys and other exits manually. The trap probe
+does not click potential close or submit buttons. The existing separate
+skip-link check may activate the first skip link. Slow redirects, custom
+widgets, shadow trees and browser-specific focus behavior can change the
+result. A component with a keyboard-operable exit outside the keys tested
+may still be flagged. The 75 ms interval is a sampling choice.
+
+Run `python3 tests/test_keyboard_act.py` with Playwright and Chromium.
+It checks a delayed redirect, reverse-only exits before and after Escape,
+a dismissible dialog, a short step budget and negative tabindex. The
+existing DOM suite also checks a 13-stop cycle.
+
+On the pinned mirror Chromium matched the 11 examples of a1b64e
+automatically. Three delayed focus traps failed, four examples passed
+and four were inapplicable. The proposal has no direct WCAG requirement
+in the mapping of this revision. Achander reports the observed behavior
+under 2.1.2 for investigation.
+
+| Measurement | Before a1b64e | After a1b64e |
+| --- | ---: | ---: |
+| Mapped rules | 48 | 49 |
+| Exact automatic outcomes | 735/770 | 746/781 |
+| Automatic failure detections | 235/250 | 238/253 |
+| Assisted exact outcomes | 770/770 | 781/781 |
+| Verified assisted decisions | 35 | 35 |
+
+The original 770 automatic outcomes were unchanged. The gate checks
+each keyboard outcome, including the distinction between passed and
+inapplicable. The [coverage inventory](ACT-COVERAGE.md) lists the 430
+examples still outside the implementation report.
+
+### Browser comparison for a1b64e
+
+On the same local mirror, Playwright WebKit with its default keyboard
+settings skipped visible links and buttons in five examples. With no
+sequential stops, the probe now checks for visible enabled controls
+before declaring a page inapplicable. These five walks remain unresolved,
+including all three expected failures. Chromium is the measured profile
+for this rule. The comparison below is specific to these browser builds
+and settings.
+
+| Browser | Correct failures | Correct passes | Correct inapplicable | Unresolved |
+| --- | ---: | ---: | ---: | ---: |
+| Chromium | 3 | 4 | 4 | 0 |
+| WebKit | 0 | 2 | 4 | 5 |
+
+All three new failures were added to the automatic detection lock. The
+lock now has 238 pairs. The gate enforces 237 directly and the existing
+pixel-sensitive focus case has a dedicated browser test.

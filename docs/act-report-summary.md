@@ -1,21 +1,23 @@
-# ACT implementation — Achander 5.62.0
+# ACT implementation — Achander 5.62.0+dev
 
-758 cases across 47 rules with 0 capture errors.
+781 cases across 49 rules with 0 capture errors.
 
 The W3C consistency algorithm groups passing and inapplicable outcomes for its false-positive check. Exact agreement below distinguishes the two. Complete describes the tested cases on this revision of the corpus. See [scope and limitations](PRECISION.md#16-act-target-selection-and-structural-rules).
 
 **Approved rules** · 34 complete, 3 partial, 0 inconsistent out of 37
 
-**Proposed rules** · 10 complete, 0 partial, 0 inconsistent out of 42
+**Proposed rules** · 11 complete, 1 partial, 0 inconsistent out of 42
 
-**Expected failures detected** · 235/246
+**Expected failures detected** · 238/253
 
-**Exact outcomes** · 733/758 (96.70%). 0 differences between passed and inapplicable. 25 other differences.
+Automatic detections 238 · Assisted detections 0 · Awaiting content review 15 · Other missed failures 0
 
-- chromium ran 09o5cg, 59br37, afw4f7, akn7bn, bc4a75, d0f69e, ff89c9, kb1m8s, oj04fd.
+**Exact outcomes** · 746/781 (95.52%). 0 differences between passed and inapplicable. 35 other differences.
+
+- chromium ran 09o5cg, 59br37, a1b64e, afw4f7, akn7bn, bc4a75, d0f69e, ff89c9, kb1m8s, oj04fd.
 - webkit ran 0ssw9k.
 
-The content judgments for 0va7u6, c4a8a4, qt1vmo require evidence. 0 cases used verified answers (earl:semiAuto). 25 await answers (earl:cantTell). 13 had no question (earl:inapplicable). 0 records failed verification.
+The content judgments for 0va7u6, b49b2e, c4a8a4, qt1vmo require evidence. 0 cases used verified answers (earl:semiAuto). 35 await answers (earl:cantTell). 15 had no question (earl:inapplicable). 0 records failed verification.
 
 | Rule | State | Consistency | Declared WCAG requirements | Expected → observed (count) |
 | --- | --- | --- | --- | --- |
@@ -44,10 +46,12 @@ The content judgments for 0va7u6, c4a8a4, qt1vmo require evidence. 0 cases used 
 | [8fc3b6](https://www.w3.org/WAI/standards-guidelines/act/rules/8fc3b6/) | approved | complete | WCAG2:non-text-content | failed→failed (6), inapplicable→inapplicable (8), passed→passed (4) |
 | [97a4e1](https://www.w3.org/WAI/standards-guidelines/act/rules/97a4e1/) | approved | complete | WCAG2:name-role-value | failed→failed (5), inapplicable→inapplicable (5), passed→passed (7) |
 | [9e45ec](https://www.w3.org/WAI/standards-guidelines/act/rules/9e45ec/) | approved | complete | WCAG2:text-spacing | failed→failed (4), inapplicable→inapplicable (9), passed→passed (6) |
+| [a1b64e](https://www.w3.org/WAI/standards-guidelines/act/rules/a1b64e/proposed/) | proposed | complete | — | failed→failed (3), inapplicable→inapplicable (4), passed→passed (4) |
 | [a25f45](https://www.w3.org/WAI/standards-guidelines/act/rules/a25f45/) | approved | complete | WCAG2:info-and-relationships | failed→failed (4), inapplicable→inapplicable (7), passed→passed (8) |
 | [afw4f7](https://www.w3.org/WAI/standards-guidelines/act/rules/afw4f7/) | approved | complete | WCAG2:contrast-minimum | failed→failed (11), inapplicable→inapplicable (11), passed→passed (12) |
 | [akn7bn](https://www.w3.org/WAI/standards-guidelines/act/rules/akn7bn/) | approved | complete | WCAG2:keyboard, WCAG2:keyboard-no-exception | failed→failed (1), inapplicable→inapplicable (7), passed→passed (2) |
 | [b33eff](https://www.w3.org/WAI/standards-guidelines/act/rules/b33eff/) | approved | complete | WCAG2:orientation | failed→failed (4), inapplicable→inapplicable (6), passed→passed (3) |
+| [b49b2e](https://www.w3.org/WAI/standards-guidelines/act/rules/b49b2e/proposed/) | proposed | partial | WCAG2:headings-and-labels | failed→cantTell (4), inapplicable→inapplicable (2), passed→cantTell (6) |
 | [b4f0c3](https://www.w3.org/WAI/standards-guidelines/act/rules/b4f0c3/) | approved | complete | WCAG2:resize-text | failed→failed (7), inapplicable→inapplicable (4), passed→passed (5) |
 | [b5c3f8](https://www.w3.org/WAI/standards-guidelines/act/rules/b5c3f8/) | approved | complete | WCAG2:language-of-page | failed→failed (4), inapplicable→inapplicable (2), passed→passed (1) |
 | [bc4a75](https://www.w3.org/WAI/standards-guidelines/act/rules/bc4a75/proposed/) | proposed | complete | WCAG2:info-and-relationships | failed→failed (10), inapplicable→inapplicable (4), passed→passed (10) |

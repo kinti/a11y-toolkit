@@ -145,6 +145,7 @@ class _ElementPaths:
 
     def __init__(self, implicit_tbody=True):
         self.stack = []
+        self._root_siblings = {}
         self._implicit_tbody = implicit_tbody
         self._nodes = [None]
         self._node_ids = {}
@@ -152,9 +153,9 @@ class _ElementPaths:
     def _child(self, tag):
         if self.stack:
             _, parent, siblings = self.stack[-1]
-            nth = siblings[tag] = siblings.get(tag, 0) + 1
         else:
-            parent, nth = 0, 1
+            parent, siblings = 0, self._root_siblings
+        nth = siblings[tag] = siblings.get(tag, 0) + 1
         key = (parent, path_segment(tag, nth))
         index = self._node_ids.get(key)
         if index is None:
@@ -4299,7 +4300,7 @@ class _Auditor(HTMLParser):
                     self._note_spacing_text()
                 if self._spacing_fixed_open:
                     self._count_spacing_text(data)
-            if self._heading_level is not None and not _hidden_ah:
+            if self._heading_level is not None and not self._hidden_stack[-1][0]:
                 self._heading_text.append(data)
             # las CITAS son menciones legítimas (un checklist que cita el
             # anti-patrón «el botón de la derecha» para enseñarlo no incumple:
@@ -4541,10 +4542,12 @@ def _not_measured(lang='en'):
 # no pasan por add(), no entran en la nota ni en summary. El id de la regla
 # viaja en cada pregunta; a11yact.ACT_MAP las mapea por su señal.
 QUESTION_RULES = {
+    'heading_descriptive': ('2.4.6', 'b49b2e'),
     'alt_descriptive': ('1.1.1', 'qt1vmo'),    # Image accessible name is descriptive
     'title_descriptive': ('2.4.2', 'c4a8a4'),  # HTML page title is descriptive
     'image_no_text': ('1.4.5', '0va7u6'),      # HTML images contain no text
 }
+MAX_HEADING_QUESTIONS = 50
 MAX_IMAGE_QUESTIONS = 50   # 0va7u6: una pregunta por imagen, con tope
 
 
@@ -4569,10 +4572,11 @@ def _background_images(style):
     return [sources[key] for key in re.findall(r'url\((\d+)\)', value) if sources.get(key)]
 
 
-def _oracle_questions(p, lang):
-    """Preguntas del oráculo del parseo `p`: (lista, omitidas por el tope).
+def _oracle_questions(p, lang, name_sources):
+    """Preguntas del oráculo del parseo `p`: (lista, imágenes omitidas, encabezados omitidos).
 
     Aplicabilidad, la de cada regla en lo que el HTML estático puede ver:
+      b49b2e  encabezado semántico con nombre accesible no vacío
       qt1vmo  img/canvas/svg visible con nombre accesible no vacío y sin un
               ancestro con aria-label/aria-labelledby (named from author)
       c4a8a4  el primer <title> del documento, si no está vacío
@@ -4673,7 +4677,20 @@ def _oracle_questions(p, lang):
             _ask(out, 'image_no_text', p.element_path(a) or tag, content,
                  {'src': src, 'accessible_name': name, 'resource_origin': origin})
             image_questions += 1
-    return out, omitted
+    # Keep the existing question order and image budget independent.
+    heading_count = 0
+    for level, attrs, text, hidden in p.headings_raw:
+        if hidden:
+            continue
+        labelled, label, title = name_sources(attrs)
+        name = _clean(labelled or label or text.strip() or title)
+        if not name:
+            continue
+        heading_count += 1
+        if heading_count <= MAX_HEADING_QUESTIONS:
+            _ask(out, 'heading_descriptive', p.element_path(attrs) or 'heading', name,
+                 {'accessible_name': name, 'level': level})
+    return out, omitted, max(0, heading_count - MAX_HEADING_QUESTIONS)
 
 
 def _refresh_delay(content):
@@ -5640,7 +5657,7 @@ def audit_html(html_text, url='(html)', lang='en', standard=None, target=None):
     import hashlib as _hl
     # oráculo semiautomático: lo que exige juzgar el contenido sale como
     # pregunta, aparte de los hallazgos (no entra en la nota ni en summary)
-    questions, questions_cut = _oracle_questions(p, lang)
+    questions, questions_cut, headings_cut = _oracle_questions(p, lang, _name_sources)
     res = {
         'mode': 'static',
         'url': url,
@@ -5655,6 +5672,8 @@ def audit_html(html_text, url='(html)', lang='en', standard=None, target=None):
         'questions': questions,
         'limits': _t(lang, 'limits'),
     }
+    if headings_cut:
+        res['heading_questions_truncated'] = headings_cut
     if questions_cut:
         # tope de preguntas por imagen alcanzado: se dice, nunca se calla
         res['questions_truncated'] = questions_cut

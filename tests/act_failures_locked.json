@@ -1,6 +1,6 @@
 {
  "corpus_commit": "1255390731136befaf5935642af5e53d778739df",
- "engine_version": "5.61.0",
+ "engine_version": "5.62.0",
  "generated": "2026-12-12",
  "environment_sensitive": [
   "oj04fd"
@@ -513,6 +513,18 @@
   [
    "9e45ec",
    "https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases/9e45ec/d9fe2bdf199d96c133830ded7907a28c4c33efcc.html"
+  ],
+  [
+   "a1b64e",
+   "https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases/a1b64e/0ec0e93e7f8ffca39e1eb58a4a8503f1bd4cb145.html"
+  ],
+  [
+   "a1b64e",
+   "https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases/a1b64e/d2f5325f3fd5ddde38cd677a5ca36ba0d762fb84.html"
+  ],
+  [
+   "a1b64e",
+   "https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases/a1b64e/f5ea9fd3b681971b2af4953fae9bb2d319a203c6.html"
   ],
   [
    "a25f45",

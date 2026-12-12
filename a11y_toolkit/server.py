@@ -352,11 +352,11 @@ TOOLS = [
     },
     {
         'name': 'a11y_keyboard',
-        'description': 'Keyboard-trap detection (2.1.2) with real Tab walking in Chromium: up to 60 tab stops, cycle detection, then the decisive test: does Escape release the cycle? A modal that cycles and releases on Escape is correct and is not reported; a cycle Escape cannot leave is a trap (high). Also activates the first skip link once and reports if the target stays hidden. Returns the full tab stop list. — focus visibility lives in a11y_audit_dom; tooltips and Escape: a11y_hover.',
+        'description': 'Keyboard-trap detection (2.1.2, ACT proposal a1b64e). Walk Tab and verify suspected cycles with Shift+Tab and Escape. Unresolved walks appear in act_skipped. Check alternate exits manually. Also activates the first skip link once and reports if the target stays hidden. Returns the full tab stop list. — focus visibility lives in a11y_audit_dom; tooltips and Escape: a11y_hover.',
         'inputSchema': {'type': 'object', 'properties': {
             'url': {'type': 'string'},
             'lang': {'type': 'string', 'enum': ['es', 'en']},
-            'max_steps': {'type': 'integer', 'description': 'max real Tab presses (60 default)'},
+            'max_steps': {'type': 'integer', 'description': 'max steps per direction and phase (60 default)'},
             'auth_state': {'type': 'string', 'description': 'Path to a Playwright storage_state JSON (exported session) to Tab-walk behind login'},
             'browser': {'type': 'string', 'enum': ['auto', 'chromium', 'firefox', 'webkit', 'chrome', 'msedge'], 'description': 'Browser engine (auto = detect the first available)'},
         },
@@ -650,7 +650,7 @@ TOOLS = [
     },
     {
         'name': 'a11y_oracle',
-        'description': 'Semi-automatic oracle for the three approved ACT rules that need judging content (qt1vmo image name descriptive, c4a8a4 title descriptive, 0va7u6 images contain no text). The audit returns them as questions; feed answers [{question_id, answer yes|no, observation}] and get a sealed a11y-oracle/1 record. A result is passed or failed ONLY when the answer cites a report question_id and carries its own observation; an answer with an expected key is rejected; anything else is cantTell. Evidence, never conformance: the record never decides alone, never enters the score. Verify with a11yoracle.verify_record. — the questions come from the static audit (a11y_audit_url / audit --file).',
+        'description': 'Semi-automatic oracle for three approved ACT rules (qt1vmo image name descriptive, c4a8a4 title descriptive, 0va7u6 images contain no text) and proposal b49b2e (heading describes the first meaningful content that follows). The audit returns them as questions; feed answers [{question_id, answer yes|no, observation}] and get a sealed a11y-oracle/1 record. A result is passed or failed ONLY when the answer cites a report question_id and carries its own observation; an answer with an expected key is rejected; anything else is cantTell. Evidence, never conformance: the record never decides alone, never enters the score. Verify with a11yoracle.verify_record. — the questions come from the static audit (a11y_audit_url / audit --file).',
         'inputSchema': {'type': 'object', 'properties': {
             'report': {'type': 'object', 'description': 'audit report object carrying a questions list (from a11y_audit_url on HTML: the static pass asks, the rendered pass does not)'},
             'answers': {'type': 'array', 'items': {'type': 'object'}, 'description': 'one entry per question: {question_id (from the report), answer: yes|no, observation: what you saw that justifies it}; an answer carrying an expected key is rejected'},

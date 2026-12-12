@@ -64,7 +64,7 @@ with tempfile.TemporaryDirectory(prefix='a11y-wave3-') as directory:
 
     report = audit_dom_url(fixture('unlabeled', '<label><input id="email" type="email" '
                                    'style="min-height:32px" value="example@example.test"></label>'))
-    fields = _findings(report, 'field_label')
+    fields = _findings(report, 'field_name_missing')
     assert report['score'] == 88 and len(fields) == 1 and fields[0]['examples'] == ['#email'], report
 
     url = fixture('names', '''
@@ -91,7 +91,7 @@ document.querySelector('#host').attachShadow({mode:'open'}).innerHTML =
   '<h2 id="shadow">Shadow heading</h2><slot name="action"></slot>';
 </script>''')
     report = audit_dom_url(url, timeout=30, lang='en')
-    fields = _findings(report, 'field_label')
+    fields = _findings(report, 'field_name_missing')
     assert fields and {'#self', '#self-role'} <= set(fields[0]['examples']), fields
     assert not _findings(report, 'ctrl_name')
     names = {item['target']: item['name'] for item in report['computed_names']}

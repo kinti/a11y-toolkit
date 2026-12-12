@@ -219,7 +219,7 @@ print('8b. objetivos 2.5.8: tabindex=-1 y mismo destino cuentan ✓')
 # nombres: una imagen dentro del enlace se nombra por labelledby, aria-label,
 # alt o title (el pase renderizado solo leía alt y acusaba 3 conformes ACT);
 # placeholder nombra el campo como último recurso (4º conforme ACT) sin que
-# el hallazgo field_label deje de señalar el placeholder-only.
+# el pase renderizado lo marque como campo sin nombre.
 _nombres = ('<a href="#x"><img src="i.png" aria-label="Buscar productos"></a>'
             '<a href="#y"><img src="j.png" title="Ver carro"></a>'
             '<div id="lbl-img">Enviar formulario</div>'
@@ -228,6 +228,7 @@ _nombres = ('<a href="#x"><img src="i.png" aria-label="Buscar productos"></a>'
 _rep = audit_dom_url(_write(_tmp, 'nombres_imagen', _nombres), lang='en')
 assert _finding(_rep, 'ctrl_name') is None, _rep.get('summary')
 assert _finding(_rep, 'field_label') is None, _rep.get('summary')
+assert _finding(_rep, 'field_name_missing') is None, _rep.get('summary')
 _nombres_calculados = {n['target']: n['name'] for n in _rep.get('computed_names') or []}
 assert 'Buscar productos' in list(_nombres_calculados.values()), _nombres_calculados
 assert 'Enviar formulario' in list(_nombres_calculados.values()), _nombres_calculados

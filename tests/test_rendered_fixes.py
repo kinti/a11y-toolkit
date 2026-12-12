@@ -182,6 +182,7 @@ def _closed_details():
     assert _examples(r, 'ctrl_name') == ['#empty-hidden', '#empty'], _examples(r, 'ctrl_name')
     assert not _examples(r, 'focus_not_focusable'), _examples(r, 'focus_not_focusable')
     assert not _examples(r, 'field_label'), _examples(r, 'field_label')
+    assert not _examples(r, 'field_name_missing'), _examples(r, 'field_name_missing')
 
 
 _JS_PIN = a11ydom._JS_NAMEOF

@@ -20,7 +20,7 @@ pasada, sin reintentos que re-armen el limitador).
 Outcome por regla: alguna señal mapeada disparó → earl:failed; si no →
 earl:passed si hay un objetivo en el DOM o en el parser estático (las demás
 reglas usan _APLICA), earl:inapplicable si no. Las reglas semiautomáticas (qt1vmo,
-c4a8a4, 0va7u6: exigen juzgar el contenido) nunca salen earl:passed por sí
+c4a8a4, 0va7u6, b49b2e: exigen juzgar el contenido) nunca salen earl:passed por sí
 solas: el motor pregunta (questions del informe estático) y el caso sale
 earl:cantTell si preguntó, earl:inapplicable si no tenía nada que preguntar.
 Con --answers, un registro sellado del oráculo (a11y_toolkit.a11yoracle) que
@@ -48,7 +48,7 @@ sys.path.insert(0, AQUI)
 
 from a11y_toolkit import a11yaudit as audit  # noqa: E402
 from a11y_toolkit.a11yaudit import audit_html, completed_report_pages, QUESTION_RULES  # noqa: E402
-from a11y_toolkit.a11yact import ACT_MAP  # noqa: E402
+from a11y_toolkit.a11yact import ACT_MAP, RENDERED_SUPPLEMENTS  # noqa: E402
 from a11y_toolkit.a11yoracle import ORACLE_FORMAT, verify_record  # noqa: E402
 
 TESTCASES_URL = 'https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases.json'
@@ -60,6 +60,8 @@ OUT_MAP = os.path.join(AQUI, 'docs', 'act-implementation-mapping.json')
 # regla ACT → señales del motor que la implementan (inverso de ACT_MAP)
 REGLA_SEÑALES = defaultdict(list)
 for señal, reglas in ACT_MAP.items():
+    if señal in RENDERED_SUPPLEMENTS:
+        continue
     for rid, _nombre in reglas:
         REGLA_SEÑALES[rid].append(señal)
 
@@ -359,6 +361,12 @@ def _current_record(records, report, signals):
     return matches[0] if len(matches) == 1 else None
 
 
+def _omitted_questions(report, signals):
+    if 'heading_descriptive' in signals:
+        return report.get('heading_questions_truncated', 0)
+    return report.get('questions_truncated', 0) if 'image_no_text' in signals else 0
+
+
 def _outcome_oraculo(registro, señales, omitted=0):
     """(outcome, info, mode) de un caso con registro del oráculo. Un solo
     failed basta para earl:failed; earl:passed exige que todas las preguntas
@@ -368,16 +376,16 @@ def _outcome_oraculo(registro, señales, omitted=0):
     if not entradas:
         return 'earl:inapplicable', 'nothing to ask', 'earl:automatic'
     resultados = {r.get('result') for r in entradas}
-    recorded_omissions = registro.get('questions_truncated')
+    recorded_omissions = _omitted_questions(registro, señales)
     omitted = max(omitted, recorded_omissions if type(recorded_omissions) is int else 0)
-    omitted = omitted if 'image_no_text' in señales else 0
+    omitted = omitted if {'image_no_text', 'heading_descriptive'}.intersection(señales) else 0
     outcome = ('earl:failed' if 'failed' in resultados
                else 'earl:passed' if resultados == {'passed'} and not omitted else 'earl:cantTell')
     info = '; '.join('[{}] {}'.format(r.get('result'),
                                       r.get('observation') or r.get('reason'))
                      for r in entradas)
     if omitted:
-        info += f'; {omitted} image question(s) omitted'
+        info += f'; {omitted} question(s) omitted'
     return outcome, info, 'earl:semiAuto'
 
 
@@ -406,6 +414,30 @@ def _test_case(rid, señales, isPartOf):
     proteger las reglas de varias señales (revisión externa 11-dic)."""
     return {'@type': 'TestCase', 'title': ', '.join(señales),
             'identifier': rid, 'isPartOf': isPartOf}
+
+
+def failure_breakdown(graph, cases):
+    """Partition expected failures by evidence source, preserving every miss."""
+    pending = {(c['ruleId'], c['url']) for c in cases
+               if c['ruleId'] in REGLA_SEÑALES and c['expected'] == 'failed'}
+    counts = dict(automatic=0, assisted=0, awaiting=0, missed=0)
+    for subject in graph[1:]:
+        for assertion in subject.get('assertions', []):
+            rid = assertion['test']['identifier']
+            pair = rid, subject['source']
+            if pair not in pending:
+                continue
+            pending.remove(pair)
+            outcome = assertion['result']['outcome']
+            if outcome == 'earl:failed':
+                key = {'earl:automatic': 'automatic', 'earl:semiAuto': 'assisted'}[assertion['mode']]
+            elif outcome == 'earl:cantTell' and rid in REGLAS_SEMIAUTO:
+                key = 'awaiting'
+            else:
+                key = 'missed'
+            counts[key] += 1
+    counts['missed'] += len(pending)
+    return counts
 
 
 def automatic_pairs(graph, cases):
@@ -566,7 +598,7 @@ NIVEL_ES = {'complete': 'completa', 'partial': 'parcial',
 # caso que falla sale «passed» por error del banco, no del motor (29/11/2026).
 # 59br37 (texto recortado al 200 %) también se mide en este motor: reordena el
 # viewport a 640×512 dentro del mismo pase y lo restaura.
-REGLAS_RENDERIZADAS = {'afw4f7', 'oj04fd', 'akn7bn', '0ssw9k', '09o5cg', '59br37',
+REGLAS_RENDERIZADAS = {'a1b64e', 'afw4f7', 'oj04fd', 'akn7bn', '0ssw9k', '09o5cg', '59br37',
                         'ff89c9', 'bc4a75', 'kb1m8s', 'd0f69e'}
 
 _RECURSO_EXTERNO = re.compile(
@@ -764,12 +796,13 @@ def main():
                 if not servidor or not os.path.exists(ruta_local):
                     raise ValueError('rendered case requires a local clone and Playwright')
                 # motor renderizado con el caso servido en 127.0.0.1
-                from a11y_toolkit.a11ydom import audit_dom_url
+                from a11y_toolkit.a11ydom import audit_dom_url, audit_keyboard
                 required = None
                 if a.scroll_browser:
                     required = a.scroll_browser if c['ruleId'] == '0ssw9k' else 'chromium'
-                rep = audit_dom_url(servidor.url(c['relativePath']), timeout=25, lang='en',
-                                    browser=required or 'auto')
+                run = audit_keyboard if c['ruleId'] == 'a1b64e' else audit_dom_url
+                rep = run(servidor.url(c['relativePath']), timeout=25, lang='en',
+                          browser=required or 'auto')
             else:
                 rep = audit_html(html.decode('utf-8', 'replace'),
                                  url=c['url'], lang='en')
@@ -778,7 +811,7 @@ def main():
                 raise ValueError(failure['error'])
             if c['ruleId'] in REGLAS_RENDERIZADAS:
                 if rep.get('act_skipped', {}).get(c['ruleId']):
-                    raise ValueError(f'{c["ruleId"]} has unresolved structural candidates')
+                    raise ValueError(f'{c["ruleId"]} has unresolved targets')
                 actual = rep['browser']
                 if required and actual != required:
                     raise ValueError(f'{c["ruleId"]} requires {required}; audit used {actual}')
@@ -803,7 +836,7 @@ def main():
             registro = _current_record(respuestas, rep, señales)
             if registro:
                 outcome, info, modo = _outcome_oraculo(
-                    registro, señales, omitted=rep.get('questions_truncated', 0))
+                    registro, señales, omitted=_omitted_questions(rep, señales))
             else:
                 outcome, info = _outcome_preguntas(rep, señales)
             if modo == 'earl:semiAuto':
@@ -932,6 +965,9 @@ def main():
             if esperado == 'failed':
                 fallos_esp += n
                 fallos_det += n if obtenido == 'failed' else 0
+    breakdown = failure_breakdown(informe['@graph'], nuestros)
+    assert sum(breakdown.values()) == fallos_esp
+    assert breakdown['automatic'] + breakdown['assisted'] == fallos_det
     pct = f'{100 * exactas / total:.2f}' if total else '0.00'
     def frase(r):
         return (f'{r["complete"]} completas, {r["partial"]} parciales, '
@@ -944,7 +980,7 @@ def main():
                + (f' ({sin_implementar} sin implementar)' if sin_implementar else ''),
                f'**Reglas propuestas: {frase(pro)}**',
                f'**Fallos esperados detectados: {fallos_det}/{fallos_esp}**'
-               + (' (ninguno perdido)' if fallos_det == fallos_esp else ' (hay fallos perdidos)'),
+               + ' (automáticos {automatic}, asistidos {assisted}, pendientes de revisión {awaiting}, otros sin detectar {missed})'.format(**breakdown),
                f'**Coincidencia exacta de outcome: {exactas}/{total} ({pct}%)**. '
                f'De las {total - exactas} discrepancias, {applicability} son cambios entre '
                f'passed e inapplicable y {total - exactas - applicability} tienen otros resultados.']
@@ -972,6 +1008,8 @@ def main():
             f'**Proposed rules** · {pro["complete"]} complete, {pro["partial"]} partial, '
             f'{pro["inconsistent"]} inconsistent out of {pro["total"]}', '',
             f'**Expected failures detected** · {fallos_det}/{fallos_esp}', '',
+            'Automatic detections {automatic} · Assisted detections {assisted} · '
+            'Awaiting content review {awaiting} · Other missed failures {missed}'.format(**breakdown), '',
             f'**Exact outcomes** · {exactas}/{total} ({pct}%). '
             f'{applicability} differences between passed and inapplicable. '
             f'{total - exactas - applicability} other differences.', '']

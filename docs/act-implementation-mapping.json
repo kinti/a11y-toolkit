@@ -1,6 +1,6 @@
 {
  "name": "a11y-toolkit",
- "version": "5.62.0",
+ "version": "5.62.0+dev",
  "report": "docs/act-implementation-report.json",
  "actRuleMapping": [
   {
@@ -268,6 +268,15 @@
    "consistency": "complete"
   },
   {
+   "ruleId": "a1b64e",
+   "ruleName": "Focusable element has no keyboard trap via standard navigation",
+   "ruleState": "proposed",
+   "procedureName": "kbd_trap",
+   "mode": "automatic",
+   "failedAccessibilityRequirements": [],
+   "consistency": "complete"
+  },
+  {
    "ruleId": "a25f45",
    "ruleName": "Headers attribute specified on a cell refers to cells in the same table element",
    "ruleState": "approved",
@@ -311,6 +320,17 @@
     "WCAG2:orientation"
    ],
    "consistency": "complete"
+  },
+  {
+   "ruleId": "b49b2e",
+   "ruleName": "Heading is descriptive",
+   "ruleState": "proposed",
+   "procedureName": "heading_descriptive",
+   "mode": "automatic",
+   "failedAccessibilityRequirements": [
+    "WCAG2:headings-and-labels"
+   ],
+   "consistency": "partial"
   },
   {
    "ruleId": "b4f0c3",

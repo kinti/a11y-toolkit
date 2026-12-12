@@ -24,7 +24,15 @@ from datetime import datetime, timezone
 
 # señal del toolkit → [(id ACT, nombre de la regla)] — curado, solo reglas
 # publicadas en act-rules.github.io/rules/<id>/ que corresponden directamente.
+# These rendered signals supplement two procedures exercised statically
+# by the published implementation report. Keep EARL exports mode-specific.
+RENDERED_SUPPLEMENTS = {
+    'field_name_missing': [('e086e5', 'Form field has non-empty accessible name')],
+    'orientation_rotation': [('b33eff', 'Orientation of the page is not restricted using CSS transforms')],
+}
+
 ACT_MAP = {
+    **RENDERED_SUPPLEMENTS,
     'img_no_alt': [('23a2a8', 'Image has non-empty accessible name'),
                    ('7d6734', 'SVG element with explicit role has non-empty accessible name')],
     'object_no_name': [('8fc3b6', 'Object element rendering non-text content has non-empty accessible name')],
@@ -64,6 +72,8 @@ ACT_MAP = {
     # pregunta (informe['questions']) y una persona o un agente responde con
     # evidencia (a11yoracle); por eso su texto vive en <señal>_nota, sin _rem
     'alt_descriptive': [('qt1vmo', 'Image accessible name is descriptive')],
+    'kbd_trap': [('a1b64e', 'Focusable element has no keyboard trap via standard navigation')],
+    'heading_descriptive': [('b49b2e', 'Heading is descriptive')],
     'title_descriptive': [('c4a8a4', 'HTML page title is descriptive')],
     'image_no_text': [('0va7u6', 'HTML images contain no text')],
     'meta_refresh': [('bc659a', 'Meta element has no refresh delay'),
@@ -86,7 +96,7 @@ ACT_MAP = {
 # 1255390). Se citan con su estado, nunca como publicadas: la honestidad del
 # toolkit incluye la del ecosistema que cita. Las propuestas viven bajo
 # /proposed/; una retirada se cita como tal, nunca como propuesta vigente.
-ACT_PROPOSED = {'2ee8b8', '3e12e1', 'cae760', 'ffd0e9', '59br37', '5c01ea',
+ACT_PROPOSED = {'a1b64e', 'b49b2e', '2ee8b8', '3e12e1', 'cae760', 'ffd0e9', '59br37', '5c01ea',
                 'ff89c9', 'bc4a75', 'kb1m8s', 'd0f69e'}
 ACT_RETIRED = {'3ea0c8'}
 
@@ -111,6 +121,9 @@ def act_rules_for(signal):
 
 # Notas de honestidad por señal (solapes aproximados declarados)
 ACT_NOTES = {
+    'field_label': 'Static label check. Missing visible instructions and a missing accessible name are distinct.',
+    'field_name_missing': 'Rendered accessible names for native fields and ARIA widgets, including disabled fields.',
+    'orientation_rotation': 'Measured net quarter-turn of html and body under orientation CSS. Essential use requires human review.',
     'role_orphan': 'Static checks cover a subset of roles. Rendered checks approximate accessibility parents including open shadow roots and aria-owns.',
     'aria_owned_invalid': 'Rendered child role checks cover lists, menus, tabs, trees and tables. Ambiguous ownership and busy containers are excluded.',
     'aria_global_prohibited': 'Checks naming properties on known name-prohibited roles and role descriptions on generic elements.',

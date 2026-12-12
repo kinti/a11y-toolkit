@@ -96,7 +96,8 @@ assert 'error' not in d, d
 crit = {h['criterion'] for h in d['findings']}
 assert any(c.startswith('1.4.3') for c in crit), sorted(crit)          # contraste real
 assert any(c.startswith('2.5.8') for c in crit), sorted(crit)          # target size (new WCAG 2.2)
-assert any(c.startswith('3.3.2') for c in crit), sorted(crit)          # campo sin label
+assert any(h['signal'] == 'field_name_missing' and h['criterion'].startswith('4.1.2')
+           for h in d['findings']), d['findings']
 assert any(c.startswith('1.1.1') for c in crit), sorted(crit)          # img sin alt
 assert d['mode'] == 'rendered'
 assert d.get('shadow_roots', 0) >= 1, d.get('shadow_roots')
@@ -241,7 +242,7 @@ ok = _cd('file:///tmp/fixture_grad.html', '.oscuro', lang='en')
 assert ok['worst_ratio'] >= 4.5 and ok['area_passes_aa_normal_text_4_5'] >= 99, ok
 mal2 = _cd('file:///tmp/fixture_grad.html', '.claro', lang='en')
 assert mal2['worst_ratio'] < 4.5
-print('TESTS DOM RENDERIZADO PASAN ✓ (1.4.3 computado + degradados por píxeles, 2.5.8, 3.3.2, 1.1.1, modo rendered)')
+print('TESTS DOM RENDERIZADO PASAN ✓ (1.4.3 computado + degradados por píxeles, 2.5.8, 4.1.2, 1.1.1, modo rendered)')
 
 # ── 5.26.1: aria-labelledby MULTI-id resuelto y unido en orden (renderizado) ──
 # antes el string entero ("l1 l2") se pasaba como UN id a getElementById →

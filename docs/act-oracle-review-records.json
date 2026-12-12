@@ -2184,6 +2184,977 @@
    "unmatched_answers": [],
    "note": "Semi-automatic evidence, never a verdict: the engine asked and someone answered with an observation. passed and failed exist only for answers that cite a question_id of the report and bring an observation of their own; everything else is cantTell. The record never enters the score and nobody signs conformance with it.",
    "sha256": "7435958c4b9720a45fd5e23b0e1b18b317846c3d07e7aff5b7a1fbc296417cc7"
+  },
+  {
+   "format": "a11y-oracle/1",
+   "engine_version": "5.62.0",
+   "created_at": "2026-12-12T09:35:42+00:00",
+   "lang": "en",
+   "mode": "semiAuto",
+   "answered_by": "agent",
+   "subject": {
+    "url": "https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases/0va7u6/e5e36c1efa1c7d7f350ee94c220b58944a62c1d2.html",
+    "mode": "static",
+    "source_sha256": "13b70f238638f94ce2e15b2d096911e17c85dee0ca049dfc89e93efb2e2ce435"
+   },
+   "questions": [
+    {
+     "question_id": "57bd4650b872",
+     "rule": "qt1vmo",
+     "criterion": "1.1.1",
+     "signal": "alt_descriptive",
+     "selector": "html:nth-of-type(1)>body:nth-of-type(1)>svg:nth-of-type(1)",
+     "tag": "svg",
+     "src": "",
+     "accessible_name": "Fireworks in Paris",
+     "name_source": "svg-title",
+     "question": "Element <svg>: does its accessible name \"Fireworks in Paris\" serve the same purpose as its content? Answer with what the image shows (1.1.1, ACT qt1vmo)."
+    },
+    {
+     "question_id": "b36b019a7113",
+     "rule": "c4a8a4",
+     "criterion": "2.4.2",
+     "signal": "title_descriptive",
+     "selector": "html:nth-of-type(1)",
+     "title": "Passed Example 3",
+     "h1": "",
+     "question": "Page title \"Passed Example 3\": does it describe the topic or purpose of the page? First h1: \"\" (2.4.2, ACT c4a8a4)."
+    },
+    {
+     "question_id": "2019cba22a4d",
+     "rule": "0va7u6",
+     "criterion": "1.4.5",
+     "signal": "image_no_text",
+     "selector": "html:nth-of-type(1)>body:nth-of-type(1)>svg:nth-of-type(1)>image:nth-of-type(1)",
+     "src": "/WAI/content-assets/wcag-act-rules/test-assets/shared/fireworks.jpg",
+     "accessible_name": "",
+     "resource_origin": "href",
+     "question": "Image /WAI/content-assets/wcag-act-rules/test-assets/shared/fireworks.jpg: does it show no text? Yes covers no text, a logotype, or text that is incidental or essential per 1.4.5; no means text that could be real text."
+    }
+   ],
+   "answers": [
+    {
+     "question_id": "2019cba22a4d",
+     "answer": "yes",
+     "observation": "The small square photograph inside the SVG shows fireworks and beams of light above a city at night. There is no visible lettering."
+    }
+   ],
+   "results": [
+    {
+     "question_id": "57bd4650b872",
+     "rule": "qt1vmo",
+     "criterion": "1.1.1",
+     "signal": "alt_descriptive",
+     "selector": "html:nth-of-type(1)>body:nth-of-type(1)>svg:nth-of-type(1)",
+     "result": "cantTell",
+     "reason": "no_answer",
+     "answer": null,
+     "observation": "",
+     "mode": "semiAuto",
+     "answered_by": "agent",
+     "question": {
+      "question_id": "57bd4650b872",
+      "rule": "qt1vmo",
+      "criterion": "1.1.1",
+      "signal": "alt_descriptive",
+      "selector": "html:nth-of-type(1)>body:nth-of-type(1)>svg:nth-of-type(1)",
+      "tag": "svg",
+      "src": "",
+      "accessible_name": "Fireworks in Paris",
+      "name_source": "svg-title",
+      "question": "Element <svg>: does its accessible name \"Fireworks in Paris\" serve the same purpose as its content? Answer with what the image shows (1.1.1, ACT qt1vmo)."
+     }
+    },
+    {
+     "question_id": "b36b019a7113",
+     "rule": "c4a8a4",
+     "criterion": "2.4.2",
+     "signal": "title_descriptive",
+     "selector": "html:nth-of-type(1)",
+     "result": "cantTell",
+     "reason": "no_answer",
+     "answer": null,
+     "observation": "",
+     "mode": "semiAuto",
+     "answered_by": "agent",
+     "question": {
+      "question_id": "b36b019a7113",
+      "rule": "c4a8a4",
+      "criterion": "2.4.2",
+      "signal": "title_descriptive",
+      "selector": "html:nth-of-type(1)",
+      "title": "Passed Example 3",
+      "h1": "",
+      "question": "Page title \"Passed Example 3\": does it describe the topic or purpose of the page? First h1: \"\" (2.4.2, ACT c4a8a4)."
+     }
+    },
+    {
+     "question_id": "2019cba22a4d",
+     "rule": "0va7u6",
+     "criterion": "1.4.5",
+     "signal": "image_no_text",
+     "selector": "html:nth-of-type(1)>body:nth-of-type(1)>svg:nth-of-type(1)>image:nth-of-type(1)",
+     "result": "passed",
+     "reason": "answered",
+     "answer": "yes",
+     "observation": "The small square photograph inside the SVG shows fireworks and beams of light above a city at night. There is no visible lettering.",
+     "mode": "semiAuto",
+     "answered_by": "agent",
+     "question": {
+      "question_id": "2019cba22a4d",
+      "rule": "0va7u6",
+      "criterion": "1.4.5",
+      "signal": "image_no_text",
+      "selector": "html:nth-of-type(1)>body:nth-of-type(1)>svg:nth-of-type(1)>image:nth-of-type(1)",
+      "src": "/WAI/content-assets/wcag-act-rules/test-assets/shared/fireworks.jpg",
+      "accessible_name": "",
+      "resource_origin": "href",
+      "question": "Image /WAI/content-assets/wcag-act-rules/test-assets/shared/fireworks.jpg: does it show no text? Yes covers no text, a logotype, or text that is incidental or essential per 1.4.5; no means text that could be real text."
+     }
+    }
+   ],
+   "summary": {
+    "passed": 1,
+    "failed": 0,
+    "cantTell": 2
+   },
+   "rejected_answers": [],
+   "unmatched_answers": [],
+   "note": "Semi-automatic evidence, never a verdict: the engine asked and someone answered with an observation. passed and failed exist only for answers that cite a question_id of the report and bring an observation of their own; everything else is cantTell. The record never enters the score and nobody signs conformance with it.",
+   "sha256": "2ae5928934dceed062354a50fc7fed86efc5722c5e8b1103a4e7d5bd2e5b65bd"
+  },
+  {
+   "format": "a11y-oracle/1",
+   "engine_version": "5.62.0",
+   "created_at": "2026-12-12T09:35:42+00:00",
+   "lang": "en",
+   "mode": "semiAuto",
+   "answered_by": "agent",
+   "subject": {
+    "url": "https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases/0va7u6/372b4acc620b897e8fa5e22607121407399f5e07.html",
+    "mode": "static",
+    "source_sha256": "f7b58ce7d86ed0e76c5be9331909f511ad40bba5dc7d3fd6b2af119349d7b932"
+   },
+   "questions": [
+    {
+     "question_id": "4d14d519345e",
+     "rule": "c4a8a4",
+     "criterion": "2.4.2",
+     "signal": "title_descriptive",
+     "selector": "html:nth-of-type(1)",
+     "title": "Passed Example 4",
+     "h1": "",
+     "question": "Page title \"Passed Example 4\": does it describe the topic or purpose of the page? First h1: \"\" (2.4.2, ACT c4a8a4)."
+    },
+    {
+     "question_id": "9bf515e4dbc9",
+     "rule": "0va7u6",
+     "criterion": "1.4.5",
+     "signal": "image_no_text",
+     "selector": "html:nth-of-type(1)>body:nth-of-type(1)>object:nth-of-type(1)",
+     "src": "/WAI/content-assets/wcag-act-rules/test-assets/0va7u6/times_square.jpg",
+     "accessible_name": "Picture of Times Square, New York",
+     "resource_origin": "data",
+     "question": "Image /WAI/content-assets/wcag-act-rules/test-assets/0va7u6/times_square.jpg: does it show no text? Yes covers no text, a logotype, or text that is incidental or essential per 1.4.5; no means text that could be real text."
+    }
+   ],
+   "answers": [
+    {
+     "question_id": "9bf515e4dbc9",
+     "answer": "yes",
+     "observation": "The photograph shows a yellow taxi, pedestrians and buildings in Times Square. Words appear on signs and storefronts as part of the street scene. They are incidental to depicting the location."
+    }
+   ],
+   "results": [
+    {
+     "question_id": "4d14d519345e",
+     "rule": "c4a8a4",
+     "criterion": "2.4.2",
+     "signal": "title_descriptive",
+     "selector": "html:nth-of-type(1)",
+     "result": "cantTell",
+     "reason": "no_answer",
+     "answer": null,
+     "observation": "",
+     "mode": "semiAuto",
+     "answered_by": "agent",
+     "question": {
+      "question_id": "4d14d519345e",
+      "rule": "c4a8a4",
+      "criterion": "2.4.2",
+      "signal": "title_descriptive",
+      "selector": "html:nth-of-type(1)",
+      "title": "Passed Example 4",
+      "h1": "",
+      "question": "Page title \"Passed Example 4\": does it describe the topic or purpose of the page? First h1: \"\" (2.4.2, ACT c4a8a4)."
+     }
+    },
+    {
+     "question_id": "9bf515e4dbc9",
+     "rule": "0va7u6",
+     "criterion": "1.4.5",
+     "signal": "image_no_text",
+     "selector": "html:nth-of-type(1)>body:nth-of-type(1)>object:nth-of-type(1)",
+     "result": "passed",
+     "reason": "answered",
+     "answer": "yes",
+     "observation": "The photograph shows a yellow taxi, pedestrians and buildings in Times Square. Words appear on signs and storefronts as part of the street scene. They are incidental to depicting the location.",
+     "mode": "semiAuto",
+     "answered_by": "agent",
+     "question": {
+      "question_id": "9bf515e4dbc9",
+      "rule": "0va7u6",
+      "criterion": "1.4.5",
+      "signal": "image_no_text",
+      "selector": "html:nth-of-type(1)>body:nth-of-type(1)>object:nth-of-type(1)",
+      "src": "/WAI/content-assets/wcag-act-rules/test-assets/0va7u6/times_square.jpg",
+      "accessible_name": "Picture of Times Square, New York",
+      "resource_origin": "data",
+      "question": "Image /WAI/content-assets/wcag-act-rules/test-assets/0va7u6/times_square.jpg: does it show no text? Yes covers no text, a logotype, or text that is incidental or essential per 1.4.5; no means text that could be real text."
+     }
+    }
+   ],
+   "summary": {
+    "passed": 1,
+    "failed": 0,
+    "cantTell": 1
+   },
+   "rejected_answers": [],
+   "unmatched_answers": [],
+   "note": "Semi-automatic evidence, never a verdict: the engine asked and someone answered with an observation. passed and failed exist only for answers that cite a question_id of the report and bring an observation of their own; everything else is cantTell. The record never enters the score and nobody signs conformance with it.",
+   "sha256": "dbc7b0c96c4912891557163e747cba28544ae06a66fb9f7ef55e04d532962beb"
+  },
+  {
+   "format": "a11y-oracle/1",
+   "engine_version": "5.62.0",
+   "created_at": "2026-12-12T09:51:05+00:00",
+   "lang": "en",
+   "mode": "semiAuto",
+   "answered_by": "agent",
+   "subject": {
+    "url": "https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases/b49b2e/25cb1d68473c174a3f3e464704de6826b7aabdd4.html",
+    "mode": "static",
+    "source_sha256": "0551f7d1245366a45c3b3eac4898101009fbf70918506a02d2a7a8ee2ca08aa6"
+   },
+   "questions": [
+    {
+     "question_id": "6771ac017ff1",
+     "rule": "b49b2e",
+     "criterion": "2.4.6",
+     "signal": "heading_descriptive",
+     "selector": "html:nth-of-type(1)>h1:nth-of-type(1)",
+     "accessible_name": "Opening Hours",
+     "level": 1,
+     "question": "Does the heading “Opening Hours” describe the topic or purpose of the first perceivable, non-decorative content that follows it? Inspect the page in reading order (ACT proposal b49b2e)."
+    }
+   ],
+   "answers": [
+    {
+     "question_id": "6771ac017ff1",
+     "answer": "yes",
+     "observation": "The first paragraph gives weekday opening times, Monday to Friday from 10 to 16. The heading identifies that schedule."
+    }
+   ],
+   "results": [
+    {
+     "question_id": "6771ac017ff1",
+     "rule": "b49b2e",
+     "criterion": "2.4.6",
+     "signal": "heading_descriptive",
+     "selector": "html:nth-of-type(1)>h1:nth-of-type(1)",
+     "result": "passed",
+     "reason": "answered",
+     "answer": "yes",
+     "observation": "The first paragraph gives weekday opening times, Monday to Friday from 10 to 16. The heading identifies that schedule.",
+     "mode": "semiAuto",
+     "answered_by": "agent",
+     "question": {
+      "question_id": "6771ac017ff1",
+      "rule": "b49b2e",
+      "criterion": "2.4.6",
+      "signal": "heading_descriptive",
+      "selector": "html:nth-of-type(1)>h1:nth-of-type(1)",
+      "accessible_name": "Opening Hours",
+      "level": 1,
+      "question": "Does the heading “Opening Hours” describe the topic or purpose of the first perceivable, non-decorative content that follows it? Inspect the page in reading order (ACT proposal b49b2e)."
+     }
+    }
+   ],
+   "summary": {
+    "passed": 1,
+    "failed": 0,
+    "cantTell": 0
+   },
+   "rejected_answers": [],
+   "unmatched_answers": [],
+   "note": "Semi-automatic evidence, never a verdict: the engine asked and someone answered with an observation. passed and failed exist only for answers that cite a question_id of the report and bring an observation of their own; everything else is cantTell. The record never enters the score and nobody signs conformance with it.",
+   "sha256": "28bb64058c517caf15b98a06df8f61561e3dad8e39a6e1ffc68ffe26bde3d5fd"
+  },
+  {
+   "format": "a11y-oracle/1",
+   "engine_version": "5.62.0",
+   "created_at": "2026-12-12T09:51:05+00:00",
+   "lang": "en",
+   "mode": "semiAuto",
+   "answered_by": "agent",
+   "subject": {
+    "url": "https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases/b49b2e/8a83ca44601cb4ab173c388413df9649c8aac11f.html",
+    "mode": "static",
+    "source_sha256": "c73558c5ebcca1649dfa6fd573a657e414c31ba75af079f783321873c25ff7c2"
+   },
+   "questions": [
+    {
+     "question_id": "87bdca1feca0",
+     "rule": "b49b2e",
+     "criterion": "2.4.6",
+     "signal": "heading_descriptive",
+     "selector": "html:nth-of-type(1)>span:nth-of-type(1)",
+     "accessible_name": "Opening Hours",
+     "level": 1,
+     "question": "Does the heading “Opening Hours” describe the topic or purpose of the first perceivable, non-decorative content that follows it? Inspect the page in reading order (ACT proposal b49b2e)."
+    }
+   ],
+   "answers": [
+    {
+     "question_id": "87bdca1feca0",
+     "answer": "yes",
+     "observation": "The ARIA heading introduces a paragraph giving weekday business hours from 10 to 16."
+    }
+   ],
+   "results": [
+    {
+     "question_id": "87bdca1feca0",
+     "rule": "b49b2e",
+     "criterion": "2.4.6",
+     "signal": "heading_descriptive",
+     "selector": "html:nth-of-type(1)>span:nth-of-type(1)",
+     "result": "passed",
+     "reason": "answered",
+     "answer": "yes",
+     "observation": "The ARIA heading introduces a paragraph giving weekday business hours from 10 to 16.",
+     "mode": "semiAuto",
+     "answered_by": "agent",
+     "question": {
+      "question_id": "87bdca1feca0",
+      "rule": "b49b2e",
+      "criterion": "2.4.6",
+      "signal": "heading_descriptive",
+      "selector": "html:nth-of-type(1)>span:nth-of-type(1)",
+      "accessible_name": "Opening Hours",
+      "level": 1,
+      "question": "Does the heading “Opening Hours” describe the topic or purpose of the first perceivable, non-decorative content that follows it? Inspect the page in reading order (ACT proposal b49b2e)."
+     }
+    }
+   ],
+   "summary": {
+    "passed": 1,
+    "failed": 0,
+    "cantTell": 0
+   },
+   "rejected_answers": [],
+   "unmatched_answers": [],
+   "note": "Semi-automatic evidence, never a verdict: the engine asked and someone answered with an observation. passed and failed exist only for answers that cite a question_id of the report and bring an observation of their own; everything else is cantTell. The record never enters the score and nobody signs conformance with it.",
+   "sha256": "ba0506fe58d242b8e906f9a004b4feb8bf9e3187f95bf92be1f2929c09326fdb"
+  },
+  {
+   "format": "a11y-oracle/1",
+   "engine_version": "5.62.0",
+   "created_at": "2026-12-12T09:51:05+00:00",
+   "lang": "en",
+   "mode": "semiAuto",
+   "answered_by": "agent",
+   "subject": {
+    "url": "https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases/b49b2e/14faa79c92b5e281d8694f8a18ec00ba0c11da6b.html",
+    "mode": "static",
+    "source_sha256": "ac0abfea854523955fbc63112976821ae3eaeb7f7a0c0ea811850fec94a23de5"
+   },
+   "questions": [
+    {
+     "question_id": "6a815a1224b0",
+     "rule": "qt1vmo",
+     "criterion": "1.1.1",
+     "signal": "alt_descriptive",
+     "selector": "html:nth-of-type(1)>h1:nth-of-type(1)>img:nth-of-type(1)",
+     "tag": "img",
+     "src": "/WAI/content-assets/wcag-act-rules/test-assets/descriptive-heading-b49b2e/opening_hours_icon.png",
+     "accessible_name": "Opening hours",
+     "name_source": "alt",
+     "question": "Element <img> (/WAI/content-assets/wcag-act-rules/test-assets/descriptive-heading-b49b2e/opening_hours_icon.png): does its accessible name \"Opening hours\" serve the same purpose as its content? Answer with what the image shows (1.1.1, ACT qt1vmo)."
+    },
+    {
+     "question_id": "42d52adc3b11",
+     "rule": "0va7u6",
+     "criterion": "1.4.5",
+     "signal": "image_no_text",
+     "selector": "html:nth-of-type(1)>h1:nth-of-type(1)>img:nth-of-type(1)",
+     "src": "/WAI/content-assets/wcag-act-rules/test-assets/descriptive-heading-b49b2e/opening_hours_icon.png",
+     "accessible_name": "Opening hours",
+     "resource_origin": "src",
+     "question": "Image /WAI/content-assets/wcag-act-rules/test-assets/descriptive-heading-b49b2e/opening_hours_icon.png: does it show no text? Yes covers no text, a logotype, or text that is incidental or essential per 1.4.5; no means text that could be real text."
+    },
+    {
+     "question_id": "4606d5d461f4",
+     "rule": "b49b2e",
+     "criterion": "2.4.6",
+     "signal": "heading_descriptive",
+     "selector": "html:nth-of-type(1)>h1:nth-of-type(1)",
+     "accessible_name": "Opening hours",
+     "level": 1,
+     "question": "Does the heading “Opening hours” describe the topic or purpose of the first perceivable, non-decorative content that follows it? Inspect the page in reading order (ACT proposal b49b2e)."
+    }
+   ],
+   "answers": [
+    {
+     "question_id": "4606d5d461f4",
+     "answer": "yes",
+     "observation": "The image alternative names opening hours and the next paragraph states the business hours for weekdays."
+    }
+   ],
+   "results": [
+    {
+     "question_id": "6a815a1224b0",
+     "rule": "qt1vmo",
+     "criterion": "1.1.1",
+     "signal": "alt_descriptive",
+     "selector": "html:nth-of-type(1)>h1:nth-of-type(1)>img:nth-of-type(1)",
+     "result": "cantTell",
+     "reason": "no_answer",
+     "answer": null,
+     "observation": "",
+     "mode": "semiAuto",
+     "answered_by": "agent",
+     "question": {
+      "question_id": "6a815a1224b0",
+      "rule": "qt1vmo",
+      "criterion": "1.1.1",
+      "signal": "alt_descriptive",
+      "selector": "html:nth-of-type(1)>h1:nth-of-type(1)>img:nth-of-type(1)",
+      "tag": "img",
+      "src": "/WAI/content-assets/wcag-act-rules/test-assets/descriptive-heading-b49b2e/opening_hours_icon.png",
+      "accessible_name": "Opening hours",
+      "name_source": "alt",
+      "question": "Element <img> (/WAI/content-assets/wcag-act-rules/test-assets/descriptive-heading-b49b2e/opening_hours_icon.png): does its accessible name \"Opening hours\" serve the same purpose as its content? Answer with what the image shows (1.1.1, ACT qt1vmo)."
+     }
+    },
+    {
+     "question_id": "42d52adc3b11",
+     "rule": "0va7u6",
+     "criterion": "1.4.5",
+     "signal": "image_no_text",
+     "selector": "html:nth-of-type(1)>h1:nth-of-type(1)>img:nth-of-type(1)",
+     "result": "cantTell",
+     "reason": "no_answer",
+     "answer": null,
+     "observation": "",
+     "mode": "semiAuto",
+     "answered_by": "agent",
+     "question": {
+      "question_id": "42d52adc3b11",
+      "rule": "0va7u6",
+      "criterion": "1.4.5",
+      "signal": "image_no_text",
+      "selector": "html:nth-of-type(1)>h1:nth-of-type(1)>img:nth-of-type(1)",
+      "src": "/WAI/content-assets/wcag-act-rules/test-assets/descriptive-heading-b49b2e/opening_hours_icon.png",
+      "accessible_name": "Opening hours",
+      "resource_origin": "src",
+      "question": "Image /WAI/content-assets/wcag-act-rules/test-assets/descriptive-heading-b49b2e/opening_hours_icon.png: does it show no text? Yes covers no text, a logotype, or text that is incidental or essential per 1.4.5; no means text that could be real text."
+     }
+    },
+    {
+     "question_id": "4606d5d461f4",
+     "rule": "b49b2e",
+     "criterion": "2.4.6",
+     "signal": "heading_descriptive",
+     "selector": "html:nth-of-type(1)>h1:nth-of-type(1)",
+     "result": "passed",
+     "reason": "answered",
+     "answer": "yes",
+     "observation": "The image alternative names opening hours and the next paragraph states the business hours for weekdays.",
+     "mode": "semiAuto",
+     "answered_by": "agent",
+     "question": {
+      "question_id": "4606d5d461f4",
+      "rule": "b49b2e",
+      "criterion": "2.4.6",
+      "signal": "heading_descriptive",
+      "selector": "html:nth-of-type(1)>h1:nth-of-type(1)",
+      "accessible_name": "Opening hours",
+      "level": 1,
+      "question": "Does the heading “Opening hours” describe the topic or purpose of the first perceivable, non-decorative content that follows it? Inspect the page in reading order (ACT proposal b49b2e)."
+     }
+    }
+   ],
+   "summary": {
+    "passed": 1,
+    "failed": 0,
+    "cantTell": 2
+   },
+   "rejected_answers": [],
+   "unmatched_answers": [],
+   "note": "Semi-automatic evidence, never a verdict: the engine asked and someone answered with an observation. passed and failed exist only for answers that cite a question_id of the report and bring an observation of their own; everything else is cantTell. The record never enters the score and nobody signs conformance with it.",
+   "sha256": "d4609cbf110965216c1a19a9d334f5e628c90cae00bf8bc9a6be469fc8149828"
+  },
+  {
+   "format": "a11y-oracle/1",
+   "engine_version": "5.62.0",
+   "created_at": "2026-12-12T09:51:05+00:00",
+   "lang": "en",
+   "mode": "semiAuto",
+   "answered_by": "agent",
+   "subject": {
+    "url": "https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases/b49b2e/14ecbd9d655c833f5f9c5ee9563c472faee663c4.html",
+    "mode": "static",
+    "source_sha256": "ebd438cf33378af5bbe1103a571c2415e166b85847b463f068571adf42747245"
+   },
+   "questions": [
+    {
+     "question_id": "fb0cb5df2a4e",
+     "rule": "b49b2e",
+     "criterion": "2.4.6",
+     "signal": "heading_descriptive",
+     "selector": "html:nth-of-type(1)>h1:nth-of-type(1)",
+     "accessible_name": "A",
+     "level": 1,
+     "question": "Does the heading “A” describe the topic or purpose of the first perceivable, non-decorative content that follows it? Inspect the page in reading order (ACT proposal b49b2e)."
+    }
+   ],
+   "answers": [
+    {
+     "question_id": "fb0cb5df2a4e",
+     "answer": "yes",
+     "observation": "The definition list starts with airplane and includes apple. The single letter groups dictionary entries by initial."
+    }
+   ],
+   "results": [
+    {
+     "question_id": "fb0cb5df2a4e",
+     "rule": "b49b2e",
+     "criterion": "2.4.6",
+     "signal": "heading_descriptive",
+     "selector": "html:nth-of-type(1)>h1:nth-of-type(1)",
+     "result": "passed",
+     "reason": "answered",
+     "answer": "yes",
+     "observation": "The definition list starts with airplane and includes apple. The single letter groups dictionary entries by initial.",
+     "mode": "semiAuto",
+     "answered_by": "agent",
+     "question": {
+      "question_id": "fb0cb5df2a4e",
+      "rule": "b49b2e",
+      "criterion": "2.4.6",
+      "signal": "heading_descriptive",
+      "selector": "html:nth-of-type(1)>h1:nth-of-type(1)",
+      "accessible_name": "A",
+      "level": 1,
+      "question": "Does the heading “A” describe the topic or purpose of the first perceivable, non-decorative content that follows it? Inspect the page in reading order (ACT proposal b49b2e)."
+     }
+    }
+   ],
+   "summary": {
+    "passed": 1,
+    "failed": 0,
+    "cantTell": 0
+   },
+   "rejected_answers": [],
+   "unmatched_answers": [],
+   "note": "Semi-automatic evidence, never a verdict: the engine asked and someone answered with an observation. passed and failed exist only for answers that cite a question_id of the report and bring an observation of their own; everything else is cantTell. The record never enters the score and nobody signs conformance with it.",
+   "sha256": "5747ce34d58e31cdac5b27e40379b4dc212f6de5e67c5915d467caaeaa0a505b"
+  },
+  {
+   "format": "a11y-oracle/1",
+   "engine_version": "5.62.0",
+   "created_at": "2026-12-12T09:51:05+00:00",
+   "lang": "en",
+   "mode": "semiAuto",
+   "answered_by": "agent",
+   "subject": {
+    "url": "https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases/b49b2e/910c8881245425846a502b38758fff7db5c213ef.html",
+    "mode": "static",
+    "source_sha256": "f71aeb7b569ed31c71f9a0676e4ed4fd49167ed9cd38123ed3c493191b7a0061"
+   },
+   "questions": [
+    {
+     "question_id": "87bdca1feca0",
+     "rule": "b49b2e",
+     "criterion": "2.4.6",
+     "signal": "heading_descriptive",
+     "selector": "html:nth-of-type(1)>span:nth-of-type(1)",
+     "accessible_name": "Opening Hours",
+     "level": 1,
+     "question": "Does the heading “Opening Hours” describe the topic or purpose of the first perceivable, non-decorative content that follows it? Inspect the page in reading order (ACT proposal b49b2e)."
+    }
+   ],
+   "answers": [
+    {
+     "question_id": "87bdca1feca0",
+     "answer": "yes",
+     "observation": "The offscreen heading identifies the weekday opening schedule given in the paragraph immediately after it."
+    }
+   ],
+   "results": [
+    {
+     "question_id": "87bdca1feca0",
+     "rule": "b49b2e",
+     "criterion": "2.4.6",
+     "signal": "heading_descriptive",
+     "selector": "html:nth-of-type(1)>span:nth-of-type(1)",
+     "result": "passed",
+     "reason": "answered",
+     "answer": "yes",
+     "observation": "The offscreen heading identifies the weekday opening schedule given in the paragraph immediately after it.",
+     "mode": "semiAuto",
+     "answered_by": "agent",
+     "question": {
+      "question_id": "87bdca1feca0",
+      "rule": "b49b2e",
+      "criterion": "2.4.6",
+      "signal": "heading_descriptive",
+      "selector": "html:nth-of-type(1)>span:nth-of-type(1)",
+      "accessible_name": "Opening Hours",
+      "level": 1,
+      "question": "Does the heading “Opening Hours” describe the topic or purpose of the first perceivable, non-decorative content that follows it? Inspect the page in reading order (ACT proposal b49b2e)."
+     }
+    }
+   ],
+   "summary": {
+    "passed": 1,
+    "failed": 0,
+    "cantTell": 0
+   },
+   "rejected_answers": [],
+   "unmatched_answers": [],
+   "note": "Semi-automatic evidence, never a verdict: the engine asked and someone answered with an observation. passed and failed exist only for answers that cite a question_id of the report and bring an observation of their own; everything else is cantTell. The record never enters the score and nobody signs conformance with it.",
+   "sha256": "01f0477f78d77a8081afe03612eafc989f39c8f418290e556a27560b75207db4"
+  },
+  {
+   "format": "a11y-oracle/1",
+   "engine_version": "5.62.0",
+   "created_at": "2026-12-12T09:51:05+00:00",
+   "lang": "en",
+   "mode": "semiAuto",
+   "answered_by": "agent",
+   "subject": {
+    "url": "https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases/b49b2e/fd12fb78f149251c49409189ee65a041c7d03ec5.html",
+    "mode": "static",
+    "source_sha256": "78988ebf5a096cde3708c2a882fedec1cd103d73840f90289a9213f7193f48d8"
+   },
+   "questions": [
+    {
+     "question_id": "6771ac017ff1",
+     "rule": "b49b2e",
+     "criterion": "2.4.6",
+     "signal": "heading_descriptive",
+     "selector": "html:nth-of-type(1)>h1:nth-of-type(1)",
+     "accessible_name": "Opening Hours",
+     "level": 1,
+     "question": "Does the heading “Opening Hours” describe the topic or purpose of the first perceivable, non-decorative content that follows it? Inspect the page in reading order (ACT proposal b49b2e)."
+    }
+   ],
+   "answers": [
+    {
+     "question_id": "6771ac017ff1",
+     "answer": "yes",
+     "observation": "The first paragraph gives weekday hours and the next adds Saturday hours. Both belong to the named schedule."
+    }
+   ],
+   "results": [
+    {
+     "question_id": "6771ac017ff1",
+     "rule": "b49b2e",
+     "criterion": "2.4.6",
+     "signal": "heading_descriptive",
+     "selector": "html:nth-of-type(1)>h1:nth-of-type(1)",
+     "result": "passed",
+     "reason": "answered",
+     "answer": "yes",
+     "observation": "The first paragraph gives weekday hours and the next adds Saturday hours. Both belong to the named schedule.",
+     "mode": "semiAuto",
+     "answered_by": "agent",
+     "question": {
+      "question_id": "6771ac017ff1",
+      "rule": "b49b2e",
+      "criterion": "2.4.6",
+      "signal": "heading_descriptive",
+      "selector": "html:nth-of-type(1)>h1:nth-of-type(1)",
+      "accessible_name": "Opening Hours",
+      "level": 1,
+      "question": "Does the heading “Opening Hours” describe the topic or purpose of the first perceivable, non-decorative content that follows it? Inspect the page in reading order (ACT proposal b49b2e)."
+     }
+    }
+   ],
+   "summary": {
+    "passed": 1,
+    "failed": 0,
+    "cantTell": 0
+   },
+   "rejected_answers": [],
+   "unmatched_answers": [],
+   "note": "Semi-automatic evidence, never a verdict: the engine asked and someone answered with an observation. passed and failed exist only for answers that cite a question_id of the report and bring an observation of their own; everything else is cantTell. The record never enters the score and nobody signs conformance with it.",
+   "sha256": "ed15fa0754d79cfd9f0f8b480733939f6c6dab3e206c14ce8aabcadf2353dffd"
+  },
+  {
+   "format": "a11y-oracle/1",
+   "engine_version": "5.62.0",
+   "created_at": "2026-12-12T09:51:05+00:00",
+   "lang": "en",
+   "mode": "semiAuto",
+   "answered_by": "agent",
+   "subject": {
+    "url": "https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases/b49b2e/79cce8d89309bea03e122d2917d340a525db4de0.html",
+    "mode": "static",
+    "source_sha256": "25cd7db302aca214893f268c9d3e8774c2bf19d882bd432274256ad5a90308fc"
+   },
+   "questions": [
+    {
+     "question_id": "1241cbca5d44",
+     "rule": "b49b2e",
+     "criterion": "2.4.6",
+     "signal": "heading_descriptive",
+     "selector": "html:nth-of-type(1)>h1:nth-of-type(1)",
+     "accessible_name": "Weather",
+     "level": 1,
+     "question": "Does the heading “Weather” describe the topic or purpose of the first perceivable, non-decorative content that follows it? Inspect the page in reading order (ACT proposal b49b2e)."
+    }
+   ],
+   "answers": [
+    {
+     "question_id": "1241cbca5d44",
+     "answer": "no",
+     "observation": "The first paragraph gives weekday business hours from 10 to 16 and contains no forecast."
+    }
+   ],
+   "results": [
+    {
+     "question_id": "1241cbca5d44",
+     "rule": "b49b2e",
+     "criterion": "2.4.6",
+     "signal": "heading_descriptive",
+     "selector": "html:nth-of-type(1)>h1:nth-of-type(1)",
+     "result": "failed",
+     "reason": "answered",
+     "answer": "no",
+     "observation": "The first paragraph gives weekday business hours from 10 to 16 and contains no forecast.",
+     "mode": "semiAuto",
+     "answered_by": "agent",
+     "question": {
+      "question_id": "1241cbca5d44",
+      "rule": "b49b2e",
+      "criterion": "2.4.6",
+      "signal": "heading_descriptive",
+      "selector": "html:nth-of-type(1)>h1:nth-of-type(1)",
+      "accessible_name": "Weather",
+      "level": 1,
+      "question": "Does the heading “Weather” describe the topic or purpose of the first perceivable, non-decorative content that follows it? Inspect the page in reading order (ACT proposal b49b2e)."
+     }
+    }
+   ],
+   "summary": {
+    "passed": 0,
+    "failed": 1,
+    "cantTell": 0
+   },
+   "rejected_answers": [],
+   "unmatched_answers": [],
+   "note": "Semi-automatic evidence, never a verdict: the engine asked and someone answered with an observation. passed and failed exist only for answers that cite a question_id of the report and bring an observation of their own; everything else is cantTell. The record never enters the score and nobody signs conformance with it.",
+   "sha256": "7588df7d0c6f241af697022a26746a92276715fba190231bc8db4ed56d593848"
+  },
+  {
+   "format": "a11y-oracle/1",
+   "engine_version": "5.62.0",
+   "created_at": "2026-12-12T09:51:05+00:00",
+   "lang": "en",
+   "mode": "semiAuto",
+   "answered_by": "agent",
+   "subject": {
+    "url": "https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases/b49b2e/acae544ba63bf9c71988fb67d491c7d404164f52.html",
+    "mode": "static",
+    "source_sha256": "9ded7b44698c4fbc94861b8e1109bd9602c4768477bdd070f2383c1af10b77e0"
+   },
+   "questions": [
+    {
+     "question_id": "cb60c1721eb9",
+     "rule": "b49b2e",
+     "criterion": "2.4.6",
+     "signal": "heading_descriptive",
+     "selector": "html:nth-of-type(1)>span:nth-of-type(1)",
+     "accessible_name": "Weather",
+     "level": 1,
+     "question": "Does the heading “Weather” describe the topic or purpose of the first perceivable, non-decorative content that follows it? Inspect the page in reading order (ACT proposal b49b2e)."
+    }
+   ],
+   "answers": [
+    {
+     "question_id": "cb60c1721eb9",
+     "answer": "no",
+     "observation": "The ARIA heading announces weather but the content immediately following gives weekday opening times."
+    }
+   ],
+   "results": [
+    {
+     "question_id": "cb60c1721eb9",
+     "rule": "b49b2e",
+     "criterion": "2.4.6",
+     "signal": "heading_descriptive",
+     "selector": "html:nth-of-type(1)>span:nth-of-type(1)",
+     "result": "failed",
+     "reason": "answered",
+     "answer": "no",
+     "observation": "The ARIA heading announces weather but the content immediately following gives weekday opening times.",
+     "mode": "semiAuto",
+     "answered_by": "agent",
+     "question": {
+      "question_id": "cb60c1721eb9",
+      "rule": "b49b2e",
+      "criterion": "2.4.6",
+      "signal": "heading_descriptive",
+      "selector": "html:nth-of-type(1)>span:nth-of-type(1)",
+      "accessible_name": "Weather",
+      "level": 1,
+      "question": "Does the heading “Weather” describe the topic or purpose of the first perceivable, non-decorative content that follows it? Inspect the page in reading order (ACT proposal b49b2e)."
+     }
+    }
+   ],
+   "summary": {
+    "passed": 0,
+    "failed": 1,
+    "cantTell": 0
+   },
+   "rejected_answers": [],
+   "unmatched_answers": [],
+   "note": "Semi-automatic evidence, never a verdict: the engine asked and someone answered with an observation. passed and failed exist only for answers that cite a question_id of the report and bring an observation of their own; everything else is cantTell. The record never enters the score and nobody signs conformance with it.",
+   "sha256": "bf61c5c5d8607ed29dc588709af9a524a78726d14058952a865701fdf5c636a5"
+  },
+  {
+   "format": "a11y-oracle/1",
+   "engine_version": "5.62.0",
+   "created_at": "2026-12-12T09:51:05+00:00",
+   "lang": "en",
+   "mode": "semiAuto",
+   "answered_by": "agent",
+   "subject": {
+    "url": "https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases/b49b2e/6000a70ba2da9a828fa9c817ae6a0d2c092522fb.html",
+    "mode": "static",
+    "source_sha256": "80904dfb364411b90b2514b36ac665c7bdbbf71c8cdbb165f3993656e86fda12"
+   },
+   "questions": [
+    {
+     "question_id": "cb60c1721eb9",
+     "rule": "b49b2e",
+     "criterion": "2.4.6",
+     "signal": "heading_descriptive",
+     "selector": "html:nth-of-type(1)>span:nth-of-type(1)",
+     "accessible_name": "Weather",
+     "level": 1,
+     "question": "Does the heading “Weather” describe the topic or purpose of the first perceivable, non-decorative content that follows it? Inspect the page in reading order (ACT proposal b49b2e)."
+    }
+   ],
+   "answers": [
+    {
+     "question_id": "cb60c1721eb9",
+     "answer": "no",
+     "observation": "The offscreen heading announces weather while the next paragraph gives opening times for Monday through Friday."
+    }
+   ],
+   "results": [
+    {
+     "question_id": "cb60c1721eb9",
+     "rule": "b49b2e",
+     "criterion": "2.4.6",
+     "signal": "heading_descriptive",
+     "selector": "html:nth-of-type(1)>span:nth-of-type(1)",
+     "result": "failed",
+     "reason": "answered",
+     "answer": "no",
+     "observation": "The offscreen heading announces weather while the next paragraph gives opening times for Monday through Friday.",
+     "mode": "semiAuto",
+     "answered_by": "agent",
+     "question": {
+      "question_id": "cb60c1721eb9",
+      "rule": "b49b2e",
+      "criterion": "2.4.6",
+      "signal": "heading_descriptive",
+      "selector": "html:nth-of-type(1)>span:nth-of-type(1)",
+      "accessible_name": "Weather",
+      "level": 1,
+      "question": "Does the heading “Weather” describe the topic or purpose of the first perceivable, non-decorative content that follows it? Inspect the page in reading order (ACT proposal b49b2e)."
+     }
+    }
+   ],
+   "summary": {
+    "passed": 0,
+    "failed": 1,
+    "cantTell": 0
+   },
+   "rejected_answers": [],
+   "unmatched_answers": [],
+   "note": "Semi-automatic evidence, never a verdict: the engine asked and someone answered with an observation. passed and failed exist only for answers that cite a question_id of the report and bring an observation of their own; everything else is cantTell. The record never enters the score and nobody signs conformance with it.",
+   "sha256": "97a7f94ccc3386b499eb4be111a3e545a437b26a6409e751e18da09a2e0af456"
+  },
+  {
+   "format": "a11y-oracle/1",
+   "engine_version": "5.62.0",
+   "created_at": "2026-12-12T09:51:05+00:00",
+   "lang": "en",
+   "mode": "semiAuto",
+   "answered_by": "agent",
+   "subject": {
+    "url": "https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases/b49b2e/d76e8834b616356b2803586a8fbd0825a84e3fc8.html",
+    "mode": "static",
+    "source_sha256": "4a9e6b44ce8bfbddd3c57f4ffe54e1add2062262a8c3eb4ab2e01de5ba043d19"
+   },
+   "questions": [
+    {
+     "question_id": "1241cbca5d44",
+     "rule": "b49b2e",
+     "criterion": "2.4.6",
+     "signal": "heading_descriptive",
+     "selector": "html:nth-of-type(1)>h1:nth-of-type(1)",
+     "accessible_name": "Weather",
+     "level": 1,
+     "question": "Does the heading “Weather” describe the topic or purpose of the first perceivable, non-decorative content that follows it? Inspect the page in reading order (ACT proposal b49b2e)."
+    }
+   ],
+   "answers": [
+    {
+     "question_id": "1241cbca5d44",
+     "answer": "no",
+     "observation": "The first paragraph gives weekday opening times. A later rain forecast does not describe that first paragraph."
+    }
+   ],
+   "results": [
+    {
+     "question_id": "1241cbca5d44",
+     "rule": "b49b2e",
+     "criterion": "2.4.6",
+     "signal": "heading_descriptive",
+     "selector": "html:nth-of-type(1)>h1:nth-of-type(1)",
+     "result": "failed",
+     "reason": "answered",
+     "answer": "no",
+     "observation": "The first paragraph gives weekday opening times. A later rain forecast does not describe that first paragraph.",
+     "mode": "semiAuto",
+     "answered_by": "agent",
+     "question": {
+      "question_id": "1241cbca5d44",
+      "rule": "b49b2e",
+      "criterion": "2.4.6",
+      "signal": "heading_descriptive",
+      "selector": "html:nth-of-type(1)>h1:nth-of-type(1)",
+      "accessible_name": "Weather",
+      "level": 1,
+      "question": "Does the heading “Weather” describe the topic or purpose of the first perceivable, non-decorative content that follows it? Inspect the page in reading order (ACT proposal b49b2e)."
+     }
+    }
+   ],
+   "summary": {
+    "passed": 0,
+    "failed": 1,
+    "cantTell": 0
+   },
+   "rejected_answers": [],
+   "unmatched_answers": [],
+   "note": "Semi-automatic evidence, never a verdict: the engine asked and someone answered with an observation. passed and failed exist only for answers that cite a question_id of the report and bring an observation of their own; everything else is cantTell. The record never enters the score and nobody signs conformance with it.",
+   "sha256": "56979d84724e92309dac4ef28e4187a464fb50755853902bfdf15589ad4028d9"
   }
  ]
 }

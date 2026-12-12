@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Oráculo semiautomático: el motor pregunta, alguien responde con evidencia.
 
-Tres reglas ACT aprobadas (qt1vmo, c4a8a4, 0va7u6) exigen juzgar el contenido
+Tres reglas ACT aprobadas (qt1vmo, c4a8a4, 0va7u6) y la propuesta b49b2e exigen juzgar el contenido
 y ningún motor automático las decide. La auditoría estática las saca como
 preguntas (informe['questions'], separadas de los hallazgos y fuera de la
 nota). Este módulo registra las respuestas en un registro sellado
@@ -155,9 +155,10 @@ def oracle(report, answers, lang='en', answered_by='human'):
         'unmatched_answers': unmatched,
         'note': _note(lang, 'note'),
     }
-    omitted = report.get('questions_truncated')
-    if type(omitted) is int and omitted > 0:
-        record['questions_truncated'] = omitted
+    for key in ('questions_truncated', 'heading_questions_truncated'):
+        omitted = report.get(key)
+        if type(omitted) is int and omitted > 0:
+            record[key] = omitted
     record['sha256'] = hashlib.sha256(_canonical(record)).hexdigest()
     return record
 

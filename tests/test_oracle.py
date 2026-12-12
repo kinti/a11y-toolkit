@@ -2,14 +2,14 @@
 """Tests del oráculo semiautomático: el motor pregunta, alguien responde.
 
 Clava lo que el diseño promete:
-  1. PREGUNTAS: las tres señales (alt_descriptive, title_descriptive,
+  1. PREGUNTAS: las cuatro señales (heading_descriptive, alt_descriptive, title_descriptive,
      image_no_text) salen en questions, nunca en findings; la nota no se
      entera; la aplicabilidad es la de cada regla.
   2. REGISTRO: passed/failed solo con question_id del informe y una
      observación propia; lo demás cantTell; la clave expected se rechaza.
   3. SELLO: verify_record rehace los resultados y detecta la mano humana.
   4. HERRAMIENTA: a11y_oracle está en server.TOOLS y devuelve el registro.
-  5. HONESTIDAD: invertir `expected` en los casos de las tres reglas no
+  5. HONESTIDAD: invertir `expected` en los casos de las cuatro reglas no
      cambia ningún resultado del oráculo (fixtures propios siempre; los
      casos oficiales cuando hay un clon local en A11Y_ACT_REPO).
   6. INFORME ACT: sin respuestas nunca earl:passed; con respuestas,
@@ -52,7 +52,7 @@ PAGINA = '''<!doctype html><html lang="en"><head><title> Sales   report 2026 </t
 r = audit_html(PAGINA, lang='en')
 assert isinstance(r['questions'], list)
 assert [q['signal'] for q in r['questions']] == [
-    'alt_descriptive', 'title_descriptive', 'image_no_text', 'image_no_text'], r['questions']
+    'alt_descriptive', 'title_descriptive', 'image_no_text', 'image_no_text', 'heading_descriptive'], r['questions']
 encontradas = {h['signal'] for h in r['findings']}
 assert not set(PREGUNTAS) & encontradas, encontradas
 assert 'images_of_text' not in encontradas          # el alt corto no es la heurística de 1.4.5
@@ -60,7 +60,8 @@ assert 'img_no_alt' in encontradas                  # la segunda imagen sigue si
 assert r['score'] == compute_score(r['findings'])
 assert r['summary'] == {s: sum(1 for h in r['findings'] if h['severity'] == s)
                         for s in ('high', 'medium', 'low')}
-alt_q, titulo_q, img_q1, img_q2 = r['questions']
+alt_q, titulo_q, img_q1, img_q2, heading_q = r['questions']
+assert heading_q['accessible_name'] == 'Quarterly results'
 assert (alt_q['rule'], alt_q['criterion'], alt_q['selector']) == (
     'qt1vmo', '1.1.1', 'html:nth-of-type(1)>body:nth-of-type(1)>main:nth-of-type(1)>img:nth-of-type(1)')
 assert alt_q['accessible_name'] == 'Bar chart of quarterly revenue' and alt_q['src'] == '/img/chart.png'
@@ -77,7 +78,7 @@ for q in r['questions']:
     assert set(q) >= {'question_id', 'rule', 'criterion', 'signal', 'selector', 'question'}
 ids = {q['signal'] + q['selector'] for q in r['questions']}
 assert len(ids) == len(r['questions'])
-assert len({q['question_id'] for q in r['questions']}) == 4     # la misma imagen, dos reglas: dos ids
+assert len({q['question_id'] for q in r['questions']}) == 5     # la misma imagen, dos reglas: dos ids
 # estable: otra pasada y otro idioma dan los mismos ids; el texto sale del catálogo
 r_es = audit_html(PAGINA, lang='es')
 assert [q['question_id'] for q in r_es['questions']] == [q['question_id'] for q in r['questions']]
@@ -163,7 +164,40 @@ assert criterion('1.4.5')['toolkit_signals'] == ['image_no_text', 'images_of_tex
 assert 'a11y_oracle' in criterion('1.1.1')['how_to_check']
 assert 'a11y_oracle' in criterion('2.4.2')['how_to_check']
 assert 'a11y_oracle' in criterion('1.4.5', 'es')['how_to_check']
-assert act_report.REGLAS_SEMIAUTO == {'qt1vmo', 'c4a8a4', '0va7u6'}
+assert act_report.REGLAS_SEMIAUTO == {'qt1vmo', 'c4a8a4', '0va7u6', 'b49b2e'}
+assert criterion(signal='heading_descriptive')['act_rules'][0]['url'].endswith('/b49b2e/proposed/')
+assert 'a11y_oracle' in criterion('2.4.6')['how_to_check']
+fragment = ('<h2>A</h2><h2>A</h2><h3 aria-hidden="true">Hidden</h3>'
+            '<h3 role="presentation">Removed</h3><span id="label">Schedule</span>'
+            '<div role="heading" aria-level="3" aria-labelledby="label" aria-label="Other">Hours</div>'
+            '<h4><img alt="Information" src="icon.png"></h4>')
+def heading_questions(html, lang='en'):
+    return [q for q in audit_html(html, lang=lang)['questions'] if q['rule'] == 'b49b2e']
+
+
+headings = heading_questions(fragment)
+assert [q['accessible_name'] for q in headings] == ['A', 'A', 'Schedule', 'Information']
+assert headings[1]['selector'] == 'h2:nth-of-type(2)'
+assert len({q['question_id'] for q in headings}) == 4
+assert [q['question_id'] for q in headings] == [q['question_id'] for q in heading_questions(fragment, 'es')]
+assert headings[0]['question'] != heading_questions(fragment, 'es')[0]['question']
+for attr in ('hidden', 'aria-hidden="true"', 'style="display:none"'):
+    html = f'<h1><span {attr}>Hidden</span></h1>'
+    assert not heading_questions(html)
+    assert audit_html(html)['score'] == audit_html('<h1></h1>')['score']
+    assert any(h['signal'] == 'empty_heading' for h in audit_html(html)['findings'])
+many = audit_html('<h2>Topic</h2><p>Content</p>' * 51)
+assert many['heading_questions_truncated'] == 1 and 'questions_truncated' not in many
+assert len(many['questions']) == 50
+answers = [dict(question_id=q['question_id'], answer='yes', observation='The following paragraph explains the topic.')
+           for q in many['questions']]
+record = oracle(many, answers)
+assert verify_record(record)['status'] == 'verified'
+assert act_report._outcome_oraculo(record, ['heading_descriptive'])[0] == 'earl:cantTell'
+assert act_report._omitted_questions(many, ['image_no_text']) == 0
+assert act_report._omitted_questions(rc, ['heading_descriptive']) == 0
+assert act_report._outcome_oraculo(oracle(many, [dict(answers[0], answer='no')]),
+                                   ['heading_descriptive'])[0] == 'earl:failed'
 print('3. mapa señal→criterio→regla ACT publicada; el criterio dice que el motor pregunta ✓')
 
 # ── 4. oracle(): el registro sellado ────────────────────────────────────────
@@ -176,7 +210,7 @@ respuestas = [
 ]
 rec = oracle(r, respuestas, lang='en', answered_by='agent')
 assert rec['format'] == 'a11y-oracle/1' and rec['mode'] == 'semiAuto' and rec['answered_by'] == 'agent'
-assert rec['summary'] == {'passed': 1, 'failed': 2, 'cantTell': 1}
+assert rec['summary'] == {'passed': 1, 'failed': 2, 'cantTell': 2}
 por_id = {x['question_id']: x for x in rec['results']}
 assert por_id[A_ID]['result'] == 'passed' and por_id[A_ID]['reason'] == 'answered'
 assert por_id[T_ID]['result'] == 'failed' and por_id[T_ID]['answer'] == 'no'
@@ -197,7 +231,7 @@ print('4. oracle(): passed/failed con observación, sin respuesta cantTell, es/e
 def resultado(respuesta):
     rec = oracle(r, [dict(respuesta, question_id=A_ID)])
     x = rec['results'][0]
-    assert len(rec['results']) == 4 and x['question_id'] == A_ID
+    assert len(rec['results']) == 5 and x['question_id'] == A_ID
     return x['result'], x['reason'], rec
 sin_respuesta = oracle(r, [])['results'][0]                                     # pregunta sin respuesta
 assert (sin_respuesta['result'], sin_respuesta['reason']) == ('cantTell', 'no_answer')
@@ -216,7 +250,7 @@ rec_t = oracle(r, [{'question_id': T_ID, 'answer': 'yes', 'observation': 'Sales 
 assert rec_t['results'][1]['reason'] == 'observation_repeats_name'
 # un id que el informe no contiene no cuenta como respuesta
 rec_u = oracle(r, [{'question_id': 'noexiste123', 'answer': 'yes', 'observation': 'x'}])
-assert rec_u['unmatched_answers'] == ['noexiste123'] and rec_u['summary']['cantTell'] == 4
+assert rec_u['unmatched_answers'] == ['noexiste123'] and rec_u['summary']['cantTell'] == 5
 # dos respuestas contradictorias sobre la misma pregunta
 rec_c = oracle(r, [{'question_id': A_ID, 'answer': 'yes', 'observation': 'Vi cuatro barras'},
                    {'question_id': A_ID, 'answer': 'no', 'observation': 'Vi un pastel'}])
@@ -267,7 +301,7 @@ assert rec_mcp['format'] == 'a11y-oracle/1' and rec_mcp['summary'] == rec['summa
 assert {x['answered_by'] for x in rec_mcp['results']} == {'agent'}
 assert verify_record(rec_mcp)['status'] == 'verified'
 sin_respuestas = json.loads(server.invoke('a11y_oracle', {'report': r})['content'][0]['text'])
-assert sin_respuestas['summary'] == {'passed': 0, 'failed': 0, 'cantTell': 4}
+assert sin_respuestas['summary'] == {'passed': 0, 'failed': 0, 'cantTell': 5}
 assert sin_respuestas['answered_by'] == 'human'
 falla = server.invoke('a11y_oracle', {'report': {'findings': []}, 'lang': 'es'})
 assert falla.get('isError') is True and 'no trae preguntas' in falla['content'][0]['text']
@@ -347,12 +381,12 @@ if clon:
     for c in oficiales:
         with open(os.path.join(raiz, c['relativePath']), 'rb') as f:
             c['html'] = f.read().decode('utf-8', 'replace')
-    assert len(oficiales) == 38, len(oficiales)
+    assert len(oficiales) == 50, len(oficiales)
     oficiales_directos = registros(oficiales)
     assert registros(invertir(oficiales)) == oficiales_directos
     assert copian_esperado(oficiales) == copian_esperado(invertir(oficiales))
     preguntados = sum(1 for d in oficiales_directos if d['summary']['passed'])
-    print(f'   casos oficiales de las tres reglas: {len(oficiales)} (con preguntas respondidas: '
+    print(f'   casos oficiales de las cuatro reglas: {len(oficiales)} (con preguntas respondidas: '
           f'{preguntados}); expected invertido: resultados idénticos ✓')
 else:
     print('   casos oficiales: OMITIDO (sin clon local; fija A11Y_ACT_REPO para correrlos)')

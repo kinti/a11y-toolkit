@@ -100,15 +100,34 @@ with tempfile.TemporaryDirectory(prefix='a11y-gate-') as salida:
         else:
             # W3C consistency permits swapping passed and inapplicable. For
             # deterministic targets protect the distinction as well.
-            protected = act_report._STATIC_RULES | {'ff89c9', 'bc4a75', 'kb1m8s', 'd0f69e'}
+            protected = act_report._STATIC_RULES | {'a1b64e', 'ff89c9', 'bc4a75', 'kb1m8s', 'd0f69e'}
             mismatches = [(c['ruleId'], c['url']) for c in casos if c['ruleId'] in protected
                           and observed[c['ruleId'], c['url']] != c['expected']]
             assert not mismatches, 'ACT outcome regressions: %s' % mismatches[:6]
+            records, rejected = act_report._cargar_respuestas(
+                os.path.join(ROOT, 'docs', 'act-oracle-review-records.json'))
+            assert not rejected, rejected
+            used = set()
             for case in casos:
                 rid = case['ruleId']
                 if rid in act_report.REGLAS_SEMIAUTO:
                     expected = 'inapplicable' if case['expected'] == 'inapplicable' else 'cantTell'
                     assert observed[rid, case['url']] == expected, ('ACT question scope', rid, case['url'])
+                    if expected == 'inapplicable':
+                        continue
+                    path = os.path.join(CLON, 'content-assets', 'wcag-act-rules', case['relativePath'])
+                    with open(path, 'rb') as fixture:
+                        report = act_report.audit_html(fixture.read().decode('utf-8', 'replace'),
+                                                       url=case['url'], lang='en')
+                    signals = act_report.REGLA_SEÑALES[rid]
+                    record = act_report._current_record(records, report, signals)
+                    assert record, ('Missing or ambiguous review', rid, case['url'])
+                    result, _, mode = act_report._outcome_oraculo(
+                        record, signals, act_report._omitted_questions(report, signals))
+                    assert mode == 'earl:semiAuto' and result == 'earl:' + case['expected'], case['url']
+                    used.add(record['sha256'])
+            assert used == {sha for group in records.values() for sha in group}
+            print('Verified assisted reviews (separate from automatic results):', len(used))
             sensibles = cierre.get('environment_sensitive', [])
             en_cierre = [p for p in cierre.get('pairs', []) if p[0] not in sensibles]
             perdidos_cerrados = [p for p in en_cierre if tuple(p) not in detectados]
@@ -123,6 +142,9 @@ with tempfile.TemporaryDirectory(prefix='a11y-gate-') as salida:
                   % (len(en_cierre), saltadas, ', '.join(sensibles)))
     else:
         print('aviso: sin tests/act_failures_locked.json; genéralo con scripts/act_lock_update.py')
-    print('puerta de precisión: 0 falsos positivos en %d pares (regla, caso) | '
-          'fallos esperados perdidos: %d (cobertura, no precisión)' % (evaluados, perdidos))
+    counts = act_report.failure_breakdown(informe, casos)
+    assert counts['assisted'] == 0 and counts['awaiting'] + counts['missed'] == perdidos
+    print(f'Precision gate: {evaluados} pairs, {len(saltados)} excluded alerts. '
+          'Automatic detections {automatic}, awaiting content review {awaiting}, '
+          'other missed failures {missed}'.format(**counts))
 print('OK test_precision_gate')

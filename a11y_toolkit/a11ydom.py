@@ -24,6 +24,7 @@ import sys
 
 from .a11yaudit import (CRIT, T, _ARIA_GLOBAL, _NAME_PROHIBITED_ROLES, _GRAPHICS_ROLES, _IMPLICIT_ROLE,
                         _IMPLICIT_ROLE_FIXED, _INPUT_ROLE, _INPUT_TEXTUAL, _ROLES_ARIA,
+                        _css_matrix_deg, _css_rotate_prop_deg, _ORIENTATION_TOLERANCE_DEG,
                         _refresh_delay, compute_score)
 from .contrast import parse_color, decode_png, sample_rgb, hexs, luminance, ratio
 
@@ -623,7 +624,7 @@ _JS_NAMEOF = r'''
     // 2. aria-label
     return n || (el.getAttribute('aria-label') || '').trim();
   };
-  const nameOf = (el, noPlaceholder, seen = new Set()) => {
+  const nameOf = (el, noPlaceholder, seen = new Set(), semanticRole = roleOf(el)) => {
     let n = authorNameOf(el, seen);
     let imgAltCloses = false;
     // 3. implicit <label>
@@ -640,7 +641,7 @@ _JS_NAMEOF = r'''
     if (!n && (el.matches('a, button, summary, h1, h2, h3, h4, h5, h6, th, td, option')
                || ['button', 'link', 'heading', 'tab', 'menuitem', 'menuitemcheckbox',
                    'menuitemradio', 'checkbox', 'radio', 'switch', 'treeitem', 'option',
-                   'cell', 'columnheader', 'gridcell', 'rowheader'].includes(roleOf(el)))) {
+                   'cell', 'columnheader', 'gridcell', 'rowheader'].includes(semanticRole))) {
       n = textOf(el, el, false, seen);
       // accname: a descendant image's alt contributes to the link's name
       // (bajo aria-hidden no: mismo name-from-content que el texto)
@@ -694,9 +695,7 @@ _JS_NAMEOF = r'''
     if (!n && !imgAltCloses) n = (el.getAttribute('title') || '').trim();
     // 6. placeholder para inputs de texto (último recurso): Chromium lo
     // expone como nombre de reserva en el árbol; el cuarto caso conforme
-    // del corpus ACT (revisión externa 8-dic). El hallazgo field_label
-    // usa la variante estricta sin placeholder (3.3.2 sigue exigiendo
-    // etiqueta de verdad)
+    // del corpus ACT. El pase estático revisa por separado la etiqueta.
     if (!n && !noPlaceholder) {
       const t = ((el.tagName === 'INPUT' ? el.type : 'textarea') || '').toLowerCase();
       if (el.tagName === 'TEXTAREA'
@@ -996,6 +995,8 @@ _JS_ACT_STRUCTURE = r'''
       out[key + 'Total']++;
       if (out[key].length < 20) out[key].push(path(el) + ' (' + detail + ')');
     };
+    const fieldRoles = new Set(['checkbox', 'combobox', 'listbox', 'menuitemcheckbox',
+      'menuitemradio', 'radio', 'searchbox', 'slider', 'spinbutton', 'switch', 'textbox']);
     const nodes = deepQ('*');
     const included = new Set(), roles = new Map(), owners = new Map(), children = new Map();
     const flatParent = el => el.assignedSlot || el.parentElement || hostOf(el);
@@ -1032,6 +1033,22 @@ _JS_ACT_STRUCTURE = r'''
           && !el.matches('div, span, a:not([href]), area:not([href]), b, i, bdi, bdo, small'))) continue;
       const invalid = attrs.filter(a => nameAttrs.includes(a) || (role === 'generic' && roleAttrs.includes(a)));
       if (invalid.length) record('badGlobals', el, role + ' / ' + invalid.join(', '));
+    }
+    // Field coverage has its own budget. A page with many unrelated
+    // nodes must still reach a form at the end of the document.
+    for (const el of deepQ('input, select, textarea, [role]')) {
+      if (!exposed(el) || el.matches('input[type="hidden" i]')) continue;
+      const role = roles.get(el) || computedRoleOf(el);
+      const nativeField = el.matches('input, textarea, select')
+        && !['submit', 'button', 'reset', 'hidden'].includes(el.type);
+      if (role === 'none' || (!fieldRoles.has(role) && !nativeField)) continue;
+      // label[for] does not label a div with role=textbox. Its contents
+      // represent the field value, not its name.
+      const name = nameOf(el, false, new Set(), role);
+      fieldNames.set(el, name);
+      if (name) continue;
+      out.fieldsTotal++;
+      if (out.fields.length < 30) out.fields.push(path(el));
     }
     // ID references never cross a shadow boundary. Ambiguous ownership,
     // cycles and excessive depth cannot prove a missing relationship.
@@ -1811,6 +1828,7 @@ _JS = r'''(maxEj, maskNodes = []) => {
   // ---- nombres accesibles renderizados ----
   /*__NAMEOF__*/
   /*__ROLEOF__*/
+  const fieldNames = new Map();
   /*__ACT_STRUCTURE__*/
   const nameTarget = /*__NAME_TARGET__*/;
   // 2.5.3 compara la etiqueta pintada, incluidos los textos visibles con
@@ -1862,10 +1880,11 @@ _JS = r'''(maxEj, maskNodes = []) => {
   for (const el of deepQ('a[href], button, summary, [role="button"], [role="link"], [role]')) {
     if (hiddenStatic(el) || paintedHidden(el)) continue;
     const rv = roleOf(el);
-    const esControl = el.matches('a[href], button, summary, [role="button"], [role="link"]');
+    const esControl = el.matches('a[href], button, summary, [role="button"], [role="link"]')
+      && !fieldNames.has(el);
     // role=presentation/none y sin rol: fuera del escáner histórico
     if (!esControl && (rv === 'presentation' || rv === 'none' || !rv)) continue;
-    const nm = nameOf(el);
+    const nm = fieldNames.get(el) ?? nameOf(el);
     recordName(el, nm);
     if (!nm) {
       // «sin nombre» solo para CONTROLES: un div role=alert/status vacío es
@@ -1879,15 +1898,8 @@ _JS = r'''(maxEj, maskNodes = []) => {
   }
   for (const el of deepQ('input, select, textarea')) {
     if (el.type === 'hidden' || hiddenStatic(el) || paintedHidden(el)) continue;
-    const nm = nameOf(el);
+    const nm = fieldNames.get(el) ?? nameOf(el);
     if (!namedSeen.has(el)) recordName(el, nm);
-    // placeholder nombra de verdad en el árbol (Chromium lo expone como
-    // reserva): el cuarto caso conforme del corpus ACT. El hueco 3.3.2 de
-    // placeholder-only lo cubre placeholder_only del pase estático
-    if (!nm && !['submit', 'button', 'reset'].includes(el.type)) {
-      out.fieldsTotal++;
-      if (out.fields.length < 30) out.fields.push(path(el));
-    }
   }
   // El resto de nombres visibles es diagnóstico, sin generar hallazgos.
   for (const el of deepQ('body, body *', '*')) {
@@ -2895,9 +2907,12 @@ def audit_dom(data, url='(rendered)', lang='en', color_scheme='light'):
                 examples=data['unnamed'],
                 n=data.get('unnamedTotal') or len(data['unnamed']), tag='control')
     if data.get('fields'):
-        _add(findings, lang, 'high', '3.3.2', 'field_label',
+        _add(findings, lang, 'high', '4.1.2', 'field_name_missing',
                 examples=data['fields'],
-                n=data.get('fieldsTotal') or len(data['fields']))
+                n=data.get('fieldsTotal') or len(data['fields']), example=', '.join(data['fields'][:3]))
+    if data.get('orientationRotation'):
+        _add(findings, lang, 'medium', '1.3.4', 'orientation_rotation',
+             examples=data['orientationRotation'], n=1, example=data['orientationRotation'][0])
     if data.get('imgs'):
         _add(findings, lang, 'high', '1.1.1', 'img_no_alt',
                 examples=data['imgs'],
@@ -3796,6 +3811,106 @@ _JS_TEXT_CLIP = r'''() => {
   return {findings: out, targets};
 }'''
 
+# Only resize for a readable orientation-dependent rule on the document
+# roots. The browser resolves the cascade, units, variables and !important.
+_JS_ORIENTATION_CANDIDATE = r'''() => {
+  const roots = [document.documentElement, document.body].filter(Boolean);
+  const stack = [];
+  const conditional = value => /\borientation\s*:\s*(portrait|landscape)\b/i.test(value || '');
+  for (const sheet of [...document.styleSheets, ...(document.adoptedStyleSheets || [])]) {
+    if (!sheet.disabled) stack.push([sheet, conditional(sheet.media?.mediaText)]);
+  }
+  let budget = 6000;
+  while (stack.length) {
+    const [group, inherited] = stack.pop();
+    let rules;
+    try { rules = group.cssRules; } catch { continue; }
+    for (const rule of rules || []) {
+      if (--budget < 0) return false;
+      const active = inherited || conditional(rule.media?.mediaText);
+      if (rule.cssRules?.length) stack.push([rule, active]);
+      if (!active || !(rule.style?.transform || rule.style?.rotate) || !rule.selectorText) continue;
+      try { if (roots.some(el => el.matches(rule.selectorText))) return true; } catch {}
+    }
+  }
+  return false;
+}'''
+
+_JS_ORIENTATION_SAMPLE = r'''() => {
+  if (!document.body || !document.body.innerText.trim()) return null;
+  const roots = [document.documentElement, document.body];
+  const values = [];
+  for (const el of roots) {
+    const s = getComputedStyle(el);
+    if (s.display === 'none' || s.visibility !== 'visible' || s.contentVisibility === 'hidden'
+        || Number(s.opacity) === 0 || !el.getClientRects().length || el.getAnimations().length
+        || (s.scale && s.scale !== 'none') || s.perspective !== 'none') return null;
+    const m = s.transform === 'none' ? new DOMMatrixReadOnly() : new DOMMatrixReadOnly(s.transform);
+    if (!m.is2D) return null;
+    values.push({matrix: [m.a, m.b, m.c, m.d], rotate: s.rotate || 'none'});
+  }
+  return {portrait: matchMedia('(orientation: portrait)').matches, values};
+}'''
+
+
+def _page_rotation(sample):
+    if not sample:
+        return None
+    angle = 0.0
+    for root in sample['values']:
+        transform = _css_matrix_deg(*root['matrix'])
+        rotate = _css_rotate_prop_deg(root['rotate'])
+        if transform is None or rotate is None:
+            return None
+        angle += transform + rotate
+    return angle % 360
+
+
+def _probe_orientation(page, data):
+    """Compare net page rotation and require the starting state to return."""
+    size = page.viewport_size
+    if not size or size['width'] == size['height'] or not page.evaluate(_JS_ORIENTATION_CANDIDATE):
+        return
+    initial = page.evaluate(_JS_ORIENTATION_SAMPLE)
+    first = _page_rotation(initial)
+    if first is None:
+        return
+    original_url = page.url
+    other = {'width': size['height'], 'height': size['width']}
+    try:
+        page.set_viewport_size(other)
+        page.wait_for_timeout(100)
+        changed = page.evaluate(_JS_ORIENTATION_SAMPLE)
+        second = _page_rotation(changed)
+        if second is None or initial['portrait'] == changed['portrait']:
+            return
+        delta = (second - first) % 360
+        if min(abs(delta - 90), abs(delta - 270)) > _ORIENTATION_TOLERANCE_DEG:
+            return
+        # A width breakpoint can coincide with a viewport swap. Recheck
+        # the same orientations with width and height held fixed in turn.
+        for axis in ('width', 'height'):
+            probe = dict(other)
+            probe[axis] = size[axis]
+            if axis == 'width':
+                probe['height'] = round(size[axis] * (1.25 if changed['portrait'] else 0.8))
+            else:
+                probe['width'] = round(size[axis] * (0.8 if changed['portrait'] else 1.25))
+            page.set_viewport_size(probe)
+            measured = page.evaluate(_JS_ORIENTATION_SAMPLE)
+            angle = _page_rotation(measured)
+            if angle is None or measured['portrait'] != changed['portrait'] or (
+                    abs((angle - second + 180) % 360 - 180) > _ORIENTATION_TOLERANCE_DEG):
+                return
+    finally:
+        page.set_viewport_size(size)
+    page.wait_for_timeout(100)
+    if page.url != original_url or page.evaluate(_JS_ORIENTATION_SAMPLE) != initial:
+        return
+    data['orientationRotation'] = [
+        f"{size['width']}×{size['height']} {first:.2f}° → {other['width']}×{other['height']} {second:.2f}°"]
+
+
 _ZOOM_VIEWPORT = {'width': 640, 'height': 512}   # 1280×1024 al 200 % (ACT 59br37)
 
 
@@ -4409,14 +4524,55 @@ _JS_SKIP_AFTER = r"""(id) => {
 }"""
 
 
-def audit_keyboard(url, max_steps=60, lang='en', timeout=45, auth_state=None, browser='auto'):
-    """Detección de TRAMPAS DE TECLADO (2.1.2) con Tab real.
+def _keyboard_exit(page, cycle, offset, key, limit):
+    """Require a browser boundary or two stable laps. Other traces are unresolved."""
+    stops = set(cycle)
+    trace = []
+    for step in range(limit):
+        page.keyboard.press(key)
+        page.wait_for_timeout(75)
+        stop = page.evaluate(_JS_STOP, offset + step)
+        if stop is None:
+            return True if not page.evaluate('document.hasFocus()') else None
+        if not isinstance(stop, int):
+            return None
+        trace.append(stop)
+        if len(trace) == 2 * len(cycle) and set(trace) == stops:
+            return False if trace[:len(cycle)] == trace[len(cycle):] else None
+    return None
 
-    Recorre hasta max_pasos tabulaciones reales en Chromium, registra la
-    secuencia de paradas, detecta ciclos (el patrón de un modal) y comprueba si
-    ESCAPE libera el ciclo. Un modal que cicla y suelta con Escape es correcto;
-    uno que no suelta es trampa — hallazgo 'high'.
-    """
+
+def _programmatic_targets(page, limit):
+    """Check negative tabindex candidates when Tab reached no document stop."""
+    # Some browser settings skip links and buttons during Tab navigation.
+    # An empty trace cannot prove inapplicability when such controls exist.
+    if page.evaluate("""() => [...document.querySelectorAll(
+            'a[href],area[href],button,input,select,textarea,summary,iframe,[tabindex],[contenteditable]'
+        )].some(el => (el.tabIndex >= 0 || el.isContentEditable)
+            && !el.matches(':disabled') && !el.closest('[inert]')
+            && el.getClientRects().length && getComputedStyle(el).visibility === 'visible')"""):
+        return 0, False
+    candidates = page.locator('[tabindex^="-"]')
+    count = candidates.count()
+    if count > limit:
+        return 0, False
+    tested = 0
+    for i in range(count):
+        focused = candidates.nth(i).evaluate(
+            'el => { el.focus({preventScroll:true}); return document.activeElement === el; }',
+            timeout=1000)
+        if not focused:
+            continue
+        tested += 1
+        page.keyboard.press('Tab')
+        page.wait_for_timeout(75)
+        if page.evaluate('document.hasFocus()'):
+            return tested, False
+    return tested, True
+
+
+def audit_keyboard(url, max_steps=60, lang='en', timeout=45, auth_state=None, browser='auto'):
+    """Walk Tab and confirm a suspected cycle in both directions around Escape."""
     nav = _get_browser(preferred=browser)
     page, close_page = _pooled_page(nav, auth_state)
     try:
@@ -4431,15 +4587,22 @@ def audit_keyboard(url, max_steps=60, lang='en', timeout=45, auth_state=None, br
         page.evaluate("window.__a11yHiddenStops = []")
         url_before = page.url
         seq = []
+        reached_boundary = False
         paths = {}
         for i in range(max_steps):
-            page.keyboard.press('Tab')
             try:
+                page.keyboard.press('Tab')
+                # A blur handler may asynchronously send focus back.
+                page.wait_for_timeout(75)
                 stop = page.evaluate(_JS_STOP, i)
             except Exception:  # noqa: BLE001
                 # execution context destroyed = LA NAVEGACIÓN OCURRIÓ al enfocar (3.2.1)
                 break
             if stop is None:
+                try:
+                    reached_boundary = not page.evaluate('document.hasFocus()')
+                except Exception:
+                    reached_boundary = False
                 break
             seq.append(stop)
             if stop not in paths:
@@ -4476,6 +4639,40 @@ def audit_keyboard(url, max_steps=60, lang='en', timeout=45, auth_state=None, br
                 focus_navigated = page.url
         except Exception:
             focus_navigated = url_before + ' → (navigated away)'
+
+        # Verify exits before unrelated select and skip-link probes move focus.
+        targets = len(set(seq))
+        reverse_releases = esc_releases = reverse_after_escape = None
+        resolved = reached_boundary and not budget_exhausted
+        if any(not isinstance(stop, int) for stop in seq) or focus_navigated or (not cycle and not resolved):
+            resolved = False
+        elif cycle:
+            try:
+                reverse_releases = _keyboard_exit(page, cycle, len(seq), 'Shift+Tab', max_steps)
+                if reverse_releases is False:
+                    page.keyboard.press('Escape')
+                    page.wait_for_timeout(150)
+                    esc_releases = _keyboard_exit(page, cycle, len(seq), 'Tab', max_steps)
+                    if esc_releases is False:
+                        reverse_after_escape = _keyboard_exit(page, cycle, len(seq), 'Shift+Tab', max_steps)
+                resolved = (reverse_releases is True or esc_releases is True
+                            or reverse_after_escape is not None)
+                # Activating a dialog control may close it. Do not click
+                # arbitrary buttons to settle this question.
+                if reverse_after_escape is False and page.evaluate(
+                        """() => !!document.activeElement?.closest(
+                          'dialog,[role="dialog"],[role="alertdialog"],[aria-modal="true"]')"""):
+                    resolved = False
+            except Exception:
+                resolved = False
+        elif not seq and reached_boundary:
+            try:
+                targets, resolved = _programmatic_targets(page, max_steps)
+            except Exception:
+                resolved = False
+        if not page.is_closed() and page.url != url_before:
+            focus_navigated = page.url
+            resolved = False
 
         # 3.2.2: ¿un select provoca navegación al cambiar? (6a pasada) TODOS
         # los selects (hasta 3), y el AVISO PREVIO se juzga aparte de la
@@ -4522,23 +4719,6 @@ def audit_keyboard(url, max_steps=60, lang='en', timeout=45, auth_state=None, br
             except Exception:  # noqa: BLE001
                 pass
 
-        esc_releases = None
-        if cycle and not focus_navigated:
-            try:
-                in_cycle = set(cycle)
-                page.keyboard.press('Escape')
-                page.wait_for_timeout(150)
-                for _ in range(3):
-                    page.keyboard.press('Tab')
-                    page.wait_for_timeout(80)
-                    stop = page.evaluate(_JS_STOP, len(seq))
-                    if stop is None or stop not in in_cycle:
-                        esc_releases = True
-                        break
-                else:
-                    esc_releases = False
-            except Exception:
-                esc_releases = None
         # 2.4.1 rendered: un skip link real debe llevar a contenido expuesto
         skip = {'checked': 0, 'label': None, 'target_exposed': None,
                 'focus_after': None, 'broken': []}
@@ -4580,7 +4760,7 @@ def audit_keyboard(url, max_steps=60, lang='en', timeout=45, auth_state=None, br
             'signal': 'input_navigates',
             'issue': _t(lang, 'input_navigates').format(example=input_elem, url=input_navigated[:60]),
             'remediation': _t(lang, 'input_navigates_rem')})
-    if cycle and esc_releases is False:
+    if resolved and reverse_after_escape is False:
         elems = [paths.get(i, _stop_label(lang, i)) for i in cycle]
         findings.append({
             'severity': 'high', 'criterion': CRIT.get(lang, CRIT['es']).get('2.1.2', '2.1.2'),
@@ -4608,6 +4788,9 @@ def audit_keyboard(url, max_steps=60, lang='en', timeout=45, auth_state=None, br
     return {
         'url': url,
         'mode': 'keyboard',
+        'browser': nav.kind if isinstance(nav, _NoPoolBrowser) else _POOL['type'],
+        'act_targets': {'a1b64e': targets},
+        'act_skipped': {} if resolved else {'a1b64e': 1},
         'score': compute_score(findings),
         'summary': {s_: sum(1 for h in findings if h['severity'] == s_)
                     for s_ in ('high', 'medium', 'low')},
@@ -4617,27 +4800,14 @@ def audit_keyboard(url, max_steps=60, lang='en', timeout=45, auth_state=None, br
         'cycle': {'detected': bool(cycle),
                   'budget_exhausted': budget_exhausted,
                   'elements': [paths.get(i, _stop_label(lang, i)) for i in cycle] if cycle else [],
+                  'reverse_releases': reverse_releases,
+                  'reverse_after_escape': reverse_after_escape,
                   'escape_releases': esc_releases},
         'skip_link': {'checked': skip['checked'], 'label': skip.get('label'),
                       'target_exposed': skip.get('target_exposed'),
                       'focus_after': skip.get('focus_after')},
         'findings': findings,
-        'limits': (('Real Tab walk in Chromium (max {n} steps). Focus inside cross-origin '
-                    'iframes is not trackable and is marked as such. A cycle that Escape '
-                    'releases (a correct modal) is NOT reported as a finding. The first '
-                    'real skip link is activated once: a target still hidden after '
-                    'activation is reported (2.4.1), but focus not landing on it is not '
-                    'measured (modern browsers move the sequential-focus start regardless '
-                    'of tabindex).'
-                    ).format(n=max_steps) if lang == 'en' else
-                   ('Recorrido con Tab real en Chromium (tope {n} pasos). El foco dentro de '
-                    'iframes entre dominios no es rastreable y se marca como tal. Un ciclo '
-                    'con Escape operativo (modal correcto) NO se reporta como hallazgo. Se '
-                    'activa una vez el primer skip link real: si el destino sigue oculto '
-                    'tras activarlo se reporta (2.4.1), pero que el foco no caiga en él no '
-                    'se mide (los navegadores modernos mueven el inicio del recorrido '
-                    'secuencial con o sin tabindex).'
-                    ).format(n=max_steps)),
+        'limits': _t(lang, 'keyboard_limits').format(n=max_steps),
     }
 
 
@@ -5092,6 +5262,10 @@ def _audit_dom_url(url, timeout=45, lang='en', auth_state=None, browser='auto',
         for source, nodes in mask_sources:
             _probe_masks(page, source, nodes)
         page_url_final = page.url
+        try:
+            _probe_orientation(page, data)
+        except Exception:  # noqa: BLE001 — no measurement, no rotation finding
+            pass
         # 59br37 (1.4.4): texto cortado al 200 % — el ÚLTIMO (cambia el viewport)
         try:
             _text_clipped_at_zoom(page, data)

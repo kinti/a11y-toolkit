@@ -4,12 +4,12 @@
  "website": "https://github.com/kinti/achander",
  "@graph": [
   {
-   "@id": "https://github.com/kinti/achander/releases/tag/v5.62.0",
+   "@id": "https://github.com/kinti/achander",
    "@type": "Assertor",
    "name": "a11y-toolkit",
    "release": {
     "@type": "Version",
-    "revision": "5.62.0"
+    "revision": "5.62.0+dev"
    }
   },
   {
@@ -14561,6 +14561,237 @@
   },
   {
    "@type": "TestSubject",
+   "source": "https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases/a1b64e/96eb4b26010e8c598cb659108dbc34ca0abd82f9.html",
+   "assertions": [
+    {
+     "@type": "Assertion",
+     "mode": "earl:automatic",
+     "result": {
+      "@type": "TestResult",
+      "outcome": "earl:passed",
+      "info": "applicable, no violation"
+     },
+     "test": {
+      "@type": "TestCase",
+      "title": "kbd_trap",
+      "identifier": "a1b64e",
+      "isPartOf": []
+     }
+    }
+   ]
+  },
+  {
+   "@type": "TestSubject",
+   "source": "https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases/a1b64e/d26e3cbd39acb781e77c93ea99cc37b4c886c0c5.html",
+   "assertions": [
+    {
+     "@type": "Assertion",
+     "mode": "earl:automatic",
+     "result": {
+      "@type": "TestResult",
+      "outcome": "earl:passed",
+      "info": "applicable, no violation"
+     },
+     "test": {
+      "@type": "TestCase",
+      "title": "kbd_trap",
+      "identifier": "a1b64e",
+      "isPartOf": []
+     }
+    }
+   ]
+  },
+  {
+   "@type": "TestSubject",
+   "source": "https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases/a1b64e/4b93a866e14ad4c9ed8efa13c080a1e05350fa2f.html",
+   "assertions": [
+    {
+     "@type": "Assertion",
+     "mode": "earl:automatic",
+     "result": {
+      "@type": "TestResult",
+      "outcome": "earl:passed",
+      "info": "applicable, no violation"
+     },
+     "test": {
+      "@type": "TestCase",
+      "title": "kbd_trap",
+      "identifier": "a1b64e",
+      "isPartOf": []
+     }
+    }
+   ]
+  },
+  {
+   "@type": "TestSubject",
+   "source": "https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases/a1b64e/dcf917e0b17ba9ddbd9fe01239a94519b5bc0458.html",
+   "assertions": [
+    {
+     "@type": "Assertion",
+     "mode": "earl:automatic",
+     "result": {
+      "@type": "TestResult",
+      "outcome": "earl:passed",
+      "info": "applicable, no violation"
+     },
+     "test": {
+      "@type": "TestCase",
+      "title": "kbd_trap",
+      "identifier": "a1b64e",
+      "isPartOf": []
+     }
+    }
+   ]
+  },
+  {
+   "@type": "TestSubject",
+   "source": "https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases/a1b64e/f5ea9fd3b681971b2af4953fae9bb2d319a203c6.html",
+   "assertions": [
+    {
+     "@type": "Assertion",
+     "mode": "earl:automatic",
+     "result": {
+      "@type": "TestResult",
+      "outcome": "earl:failed",
+      "info": "signal fired: kbd_trap"
+     },
+     "test": {
+      "@type": "TestCase",
+      "title": "kbd_trap",
+      "identifier": "a1b64e",
+      "isPartOf": []
+     }
+    }
+   ]
+  },
+  {
+   "@type": "TestSubject",
+   "source": "https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases/a1b64e/d2f5325f3fd5ddde38cd677a5ca36ba0d762fb84.html",
+   "assertions": [
+    {
+     "@type": "Assertion",
+     "mode": "earl:automatic",
+     "result": {
+      "@type": "TestResult",
+      "outcome": "earl:failed",
+      "info": "signal fired: kbd_trap"
+     },
+     "test": {
+      "@type": "TestCase",
+      "title": "kbd_trap",
+      "identifier": "a1b64e",
+      "isPartOf": []
+     }
+    }
+   ]
+  },
+  {
+   "@type": "TestSubject",
+   "source": "https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases/a1b64e/0ec0e93e7f8ffca39e1eb58a4a8503f1bd4cb145.html",
+   "assertions": [
+    {
+     "@type": "Assertion",
+     "mode": "earl:automatic",
+     "result": {
+      "@type": "TestResult",
+      "outcome": "earl:failed",
+      "info": "signal fired: kbd_trap"
+     },
+     "test": {
+      "@type": "TestCase",
+      "title": "kbd_trap",
+      "identifier": "a1b64e",
+      "isPartOf": []
+     }
+    }
+   ]
+  },
+  {
+   "@type": "TestSubject",
+   "source": "https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases/a1b64e/16dddd8ac5c419caba2c709b1b1f49cc5759e63c.html",
+   "assertions": [
+    {
+     "@type": "Assertion",
+     "mode": "earl:automatic",
+     "result": {
+      "@type": "TestResult",
+      "outcome": "earl:inapplicable",
+      "info": "construct absent"
+     },
+     "test": {
+      "@type": "TestCase",
+      "title": "kbd_trap",
+      "identifier": "a1b64e",
+      "isPartOf": []
+     }
+    }
+   ]
+  },
+  {
+   "@type": "TestSubject",
+   "source": "https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases/a1b64e/6e3dcc2f3612826dd3d8589c4e2951ad7a3e4dd7.html",
+   "assertions": [
+    {
+     "@type": "Assertion",
+     "mode": "earl:automatic",
+     "result": {
+      "@type": "TestResult",
+      "outcome": "earl:inapplicable",
+      "info": "construct absent"
+     },
+     "test": {
+      "@type": "TestCase",
+      "title": "kbd_trap",
+      "identifier": "a1b64e",
+      "isPartOf": []
+     }
+    }
+   ]
+  },
+  {
+   "@type": "TestSubject",
+   "source": "https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases/a1b64e/9d47dcc67abbcb177876ce082ae073947cc7135d.html",
+   "assertions": [
+    {
+     "@type": "Assertion",
+     "mode": "earl:automatic",
+     "result": {
+      "@type": "TestResult",
+      "outcome": "earl:inapplicable",
+      "info": "construct absent"
+     },
+     "test": {
+      "@type": "TestCase",
+      "title": "kbd_trap",
+      "identifier": "a1b64e",
+      "isPartOf": []
+     }
+    }
+   ]
+  },
+  {
+   "@type": "TestSubject",
+   "source": "https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases/a1b64e/30ffb2991af4d1727223409c9f1235e44acc1c13.html",
+   "assertions": [
+    {
+     "@type": "Assertion",
+     "mode": "earl:automatic",
+     "result": {
+      "@type": "TestResult",
+      "outcome": "earl:inapplicable",
+      "info": "construct absent"
+     },
+     "test": {
+      "@type": "TestCase",
+      "title": "kbd_trap",
+      "identifier": "a1b64e",
+      "isPartOf": []
+     }
+    }
+   ]
+  },
+  {
+   "@type": "TestSubject",
    "source": "https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases/e086e5/cfb1790405bb1ff793ed15a73372d53e79d2d7e0.html",
    "assertions": [
     {
@@ -14623,6 +14854,282 @@
       "identifier": "e086e5",
       "isPartOf": [
        "WCAG2:name-role-value"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "@type": "TestSubject",
+   "source": "https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases/b49b2e/25cb1d68473c174a3f3e464704de6826b7aabdd4.html",
+   "assertions": [
+    {
+     "@type": "Assertion",
+     "mode": "earl:automatic",
+     "result": {
+      "@type": "TestResult",
+      "outcome": "earl:cantTell",
+      "info": "1 question(s) asked, nobody answered"
+     },
+     "test": {
+      "@type": "TestCase",
+      "title": "heading_descriptive",
+      "identifier": "b49b2e",
+      "isPartOf": [
+       "WCAG2:headings-and-labels"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "@type": "TestSubject",
+   "source": "https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases/b49b2e/8a83ca44601cb4ab173c388413df9649c8aac11f.html",
+   "assertions": [
+    {
+     "@type": "Assertion",
+     "mode": "earl:automatic",
+     "result": {
+      "@type": "TestResult",
+      "outcome": "earl:cantTell",
+      "info": "1 question(s) asked, nobody answered"
+     },
+     "test": {
+      "@type": "TestCase",
+      "title": "heading_descriptive",
+      "identifier": "b49b2e",
+      "isPartOf": [
+       "WCAG2:headings-and-labels"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "@type": "TestSubject",
+   "source": "https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases/b49b2e/14faa79c92b5e281d8694f8a18ec00ba0c11da6b.html",
+   "assertions": [
+    {
+     "@type": "Assertion",
+     "mode": "earl:automatic",
+     "result": {
+      "@type": "TestResult",
+      "outcome": "earl:cantTell",
+      "info": "1 question(s) asked, nobody answered"
+     },
+     "test": {
+      "@type": "TestCase",
+      "title": "heading_descriptive",
+      "identifier": "b49b2e",
+      "isPartOf": [
+       "WCAG2:headings-and-labels"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "@type": "TestSubject",
+   "source": "https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases/b49b2e/14ecbd9d655c833f5f9c5ee9563c472faee663c4.html",
+   "assertions": [
+    {
+     "@type": "Assertion",
+     "mode": "earl:automatic",
+     "result": {
+      "@type": "TestResult",
+      "outcome": "earl:cantTell",
+      "info": "1 question(s) asked, nobody answered"
+     },
+     "test": {
+      "@type": "TestCase",
+      "title": "heading_descriptive",
+      "identifier": "b49b2e",
+      "isPartOf": [
+       "WCAG2:headings-and-labels"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "@type": "TestSubject",
+   "source": "https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases/b49b2e/910c8881245425846a502b38758fff7db5c213ef.html",
+   "assertions": [
+    {
+     "@type": "Assertion",
+     "mode": "earl:automatic",
+     "result": {
+      "@type": "TestResult",
+      "outcome": "earl:cantTell",
+      "info": "1 question(s) asked, nobody answered"
+     },
+     "test": {
+      "@type": "TestCase",
+      "title": "heading_descriptive",
+      "identifier": "b49b2e",
+      "isPartOf": [
+       "WCAG2:headings-and-labels"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "@type": "TestSubject",
+   "source": "https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases/b49b2e/fd12fb78f149251c49409189ee65a041c7d03ec5.html",
+   "assertions": [
+    {
+     "@type": "Assertion",
+     "mode": "earl:automatic",
+     "result": {
+      "@type": "TestResult",
+      "outcome": "earl:cantTell",
+      "info": "1 question(s) asked, nobody answered"
+     },
+     "test": {
+      "@type": "TestCase",
+      "title": "heading_descriptive",
+      "identifier": "b49b2e",
+      "isPartOf": [
+       "WCAG2:headings-and-labels"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "@type": "TestSubject",
+   "source": "https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases/b49b2e/79cce8d89309bea03e122d2917d340a525db4de0.html",
+   "assertions": [
+    {
+     "@type": "Assertion",
+     "mode": "earl:automatic",
+     "result": {
+      "@type": "TestResult",
+      "outcome": "earl:cantTell",
+      "info": "1 question(s) asked, nobody answered"
+     },
+     "test": {
+      "@type": "TestCase",
+      "title": "heading_descriptive",
+      "identifier": "b49b2e",
+      "isPartOf": [
+       "WCAG2:headings-and-labels"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "@type": "TestSubject",
+   "source": "https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases/b49b2e/acae544ba63bf9c71988fb67d491c7d404164f52.html",
+   "assertions": [
+    {
+     "@type": "Assertion",
+     "mode": "earl:automatic",
+     "result": {
+      "@type": "TestResult",
+      "outcome": "earl:cantTell",
+      "info": "1 question(s) asked, nobody answered"
+     },
+     "test": {
+      "@type": "TestCase",
+      "title": "heading_descriptive",
+      "identifier": "b49b2e",
+      "isPartOf": [
+       "WCAG2:headings-and-labels"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "@type": "TestSubject",
+   "source": "https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases/b49b2e/6000a70ba2da9a828fa9c817ae6a0d2c092522fb.html",
+   "assertions": [
+    {
+     "@type": "Assertion",
+     "mode": "earl:automatic",
+     "result": {
+      "@type": "TestResult",
+      "outcome": "earl:cantTell",
+      "info": "1 question(s) asked, nobody answered"
+     },
+     "test": {
+      "@type": "TestCase",
+      "title": "heading_descriptive",
+      "identifier": "b49b2e",
+      "isPartOf": [
+       "WCAG2:headings-and-labels"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "@type": "TestSubject",
+   "source": "https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases/b49b2e/d76e8834b616356b2803586a8fbd0825a84e3fc8.html",
+   "assertions": [
+    {
+     "@type": "Assertion",
+     "mode": "earl:automatic",
+     "result": {
+      "@type": "TestResult",
+      "outcome": "earl:cantTell",
+      "info": "1 question(s) asked, nobody answered"
+     },
+     "test": {
+      "@type": "TestCase",
+      "title": "heading_descriptive",
+      "identifier": "b49b2e",
+      "isPartOf": [
+       "WCAG2:headings-and-labels"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "@type": "TestSubject",
+   "source": "https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases/b49b2e/69658c922aa926b0b8e4e1f113620c1dff5d64a9.html",
+   "assertions": [
+    {
+     "@type": "Assertion",
+     "mode": "earl:automatic",
+     "result": {
+      "@type": "TestResult",
+      "outcome": "earl:inapplicable",
+      "info": "nothing to ask"
+     },
+     "test": {
+      "@type": "TestCase",
+      "title": "heading_descriptive",
+      "identifier": "b49b2e",
+      "isPartOf": [
+       "WCAG2:headings-and-labels"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "@type": "TestSubject",
+   "source": "https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases/b49b2e/6b63f3bcb8cfa7d388c35ebe82cedf6111e3c8f6.html",
+   "assertions": [
+    {
+     "@type": "Assertion",
+     "mode": "earl:automatic",
+     "result": {
+      "@type": "TestResult",
+      "outcome": "earl:inapplicable",
+      "info": "nothing to ask"
+     },
+     "test": {
+      "@type": "TestCase",
+      "title": "heading_descriptive",
+      "identifier": "b49b2e",
+      "isPartOf": [
+       "WCAG2:headings-and-labels"
       ]
      }
     }
