@@ -4,12 +4,12 @@
  "website": "https://github.com/kinti/achander",
  "@graph": [
   {
-   "@id": "https://github.com/kinti/achander",
+   "@id": "https://github.com/kinti/achander/releases/tag/v5.63.0",
    "@type": "Assertor",
    "name": "a11y-toolkit",
    "release": {
     "@type": "Version",
-    "revision": "5.62.0+dev"
+    "revision": "5.63.0"
    }
   },
   {

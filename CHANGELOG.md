@@ -2,6 +2,10 @@
 
 ## main — pendiente
 
+(nada pendiente)
+
+## 5.63.0 — 2026-12-12
+
 - Keyboard audits now check for delayed focus returns and test a suspected
   cycle with Shift+Tab, Escape and both directions after Escape (ACT
   proposal a1b64e). A confirmed cycle still costs 12 points. Reverse exits
