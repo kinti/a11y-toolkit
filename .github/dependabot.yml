@@ -4,6 +4,13 @@ updates:
     directory: /
     schedule:
       interval: weekly
+    groups:
+      # codeql-action steps must move TOGETHER: a PR bumping only init (or
+      # only analyze) makes the workflow load a config from another action
+      # version and every CodeQL run on the PR fails
+      codeql:
+        patterns:
+          - github/codeql-action
   - package-ecosystem: pip
     directory: /
     schedule:
