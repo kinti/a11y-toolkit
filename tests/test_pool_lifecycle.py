@@ -90,8 +90,9 @@ for flag in ('0', '1'):
         assert asyncio._get_running_loop() is None
         try:
             a11ydom.audit_dom_url(URL, auth_state=_state + '.missing')
-        except FileNotFoundError:
-            pass
+        except Exception as err:  # noqa: BLE001 — the class depends on the Playwright version
+            # 1.59 raises FileNotFoundError; newer releases wrap it in a playwright Error
+            assert isinstance(err, FileNotFoundError) or '.missing' in str(err), err
         else:
             raise AssertionError('missing session accepted')
         if flag == '0':
