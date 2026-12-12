@@ -2,6 +2,10 @@
 
 ## main — pendiente
 
+(nada pendiente)
+
+## 5.61.0 — 2026-12-12
+
 - A focusable control that paints nothing where it sits is now reported
   (2.4.11, external review 2026-12-11 third part): when a CSS mask or
   clip-path on an ancestor covers a focusable element, the rendered pass
