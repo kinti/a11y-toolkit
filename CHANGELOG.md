@@ -2,6 +2,10 @@
 
 ## main — pendiente
 
+(nada pendiente)
+
+## 5.62.0 — 2026-12-12
+
 - Four proposed W3C ACT rules now run against the rendered document.
   They cover required role context (`ff89c9`), owned roles (`bc4a75`),
   prohibited global properties (`kb1m8s`) and headers without assigned
