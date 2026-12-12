@@ -994,6 +994,12 @@ _JS = r'''(maxEj) => {
                 ariaHiddenTotal: 0, iframesTotal: 0, canvasNoNameTotal: 0,
                 chartsNoEquivTotal: 0, tabindexTotal: 0,
                 dlBad: [], dlBadTotal: 0,
+                // 2.4.11 (revisión externa 12-dic): enfocables dentro de un
+                // ancestro con mask/clip-path — la verdad de píxeles la mide Python
+                maskCandidates: [],
+                // 1.3.2: contenedores con reading-flow (el orden visual se
+                // separa del DOM; Chromium 147 lo soporta en grid)
+                readingFlow: [],
                 // Cobertura por selector: {selector, found, examined, budget,
                 // truncated, reason}. deepQ la rellena.
                 coverage: [], coverageTruncated: false };
@@ -1958,6 +1964,37 @@ _JS = r'''(maxEj) => {
     }
   }
 
+  // 2.4.11: enfocables bajo mask/clip-path de un ancestro. SOLO el
+  // prefiltro de estilos: un degradado que desvanece una lista deja sin
+  // evidencia visual al control que cae en la zona transparente; la verdad
+  // la decide Python con los píxeles (captura uniforme = ocultación total)
+  {
+    const FOCUSABLE = 'a[href],button,input,select,textarea,[tabindex]:not([tabindex="-1"])';
+    for (const el of deepQ(FOCUSABLE)) {
+      if (out.maskCandidates.length >= 8) break;
+      if (hiddenStatic(el) || notRendered(el)) continue;
+      let under = false;
+      for (let a = el; a && a.nodeType === 1; a = a.parentElement) {
+        const cs = getComputedStyle(a);
+        const mask = (cs.maskImage && cs.maskImage !== 'none')
+          || (cs.webkitMaskImage && cs.webkitMaskImage !== 'none')
+          || (cs.clipPath && cs.clipPath !== 'none');
+        if (mask) { under = true; break; }
+      }
+      if (under) out.maskCandidates.push(path(el));
+    }
+    // 1.3.2: reading-flow separa el orden VISUAL del DOM. No medimos el
+    // orden aquí: el dato es que el autor lo declaró y la revisión debe
+    // comprobar que el recorrido por teclado siga el visual
+    for (const el of deepQ('*')) {
+      if (out.readingFlow.length >= 5) break;
+      const rf = getComputedStyle(el).getPropertyValue('reading-flow');
+      if (!rf || rf === 'none' || rf === 'normal') continue;   // 'normal' es el valor inicial
+      const n = el.querySelectorAll(FOCUSABLE).length;
+      if (n >= 2) out.readingFlow.push({ selector: path(el), flow: rf.trim(), focusables: n });
+    }
+  }
+
   // ---- estructura ----
   for (const h of deepQ('h1,h2,h3,h4,h5,h6')) {
     out.headings.push({ lvl: +h.tagName[1], text: (h.innerText || '').trim().slice(0, 80) });
@@ -2545,6 +2582,28 @@ def audit_dom(data, url='(rendered)', lang='en', color_scheme='light'):
              examples=data['scrollNativeFocus'],
              n=data.get('scrollNativeFocusTotal') or len(data['scrollNativeFocus']),
              det=', '.join(data['scrollNativeFocus'][:3]))
+    # 2.4.11: enfocable bajo mask/clip-path con píxeles medidos. Completa =
+    # el componente no pinta NADA (captura de un color); parcial = una banda
+    # al borde se lo llevó el degradado. El estilo solo prefiltra.
+    _mask_total = [p2 for p2 in (data.get('maskProbes') or []) if p2.get('verdict') != 'visible']
+    _mask_complete = [p2['path'] for p2 in _mask_total if p2['verdict'] == 'complete']
+    _mask_partial = [p2['path'] for p2 in _mask_total if p2['verdict'] == 'partial']
+    if _mask_complete:
+        _add(findings, lang, 'high', '2.4.11', 'focus_masked_out',
+             examples=_mask_complete[:5], n=len(_mask_complete),
+             det=', '.join(_mask_complete[:3]))
+    if _mask_partial:
+        _add(findings, lang, 'medium', '2.4.11', 'focus_masked_partial',
+             examples=_mask_partial[:5], n=len(_mask_partial),
+             det=', '.join(_mask_partial[:3]))
+    # 1.3.2: reading-flow declarado — el orden visual se separa del DOM y la
+    # revisión debe comprobar que el recorrido por teclado siga el visual
+    if data.get('readingFlow'):
+        _rf = data['readingFlow']
+        _add(findings, lang, 'low', '1.3.2', 'reading_flow_reorder',
+             examples=[r.get('selector') for r in _rf[:5]],
+             n=len(_rf),
+             det=', '.join('%s (%s)' % (r.get('selector'), r.get('focusables')) for r in _rf[:3]))
     # caret oculto (2.4.7): quien teclea no ve el indicador de escritura
     if data.get('caretHidden'):
         _add(findings, lang, 'medium', '2.4.7', 'caret_hidden',
@@ -3760,7 +3819,8 @@ _IFRAME_LISTS = ('contrast', 'contrastEnhanced', 'targets', 'unnamed', 'fields',
                   'caretHidden', 'tableStripped', 'baseSelectUnnamed',
                   'caretContrast', 'unnamedDialogs', 'cssContentNoAlt', 'letterSplit',
                   'lineClampTrunc', 'labelInName', 'dlBad', 'colorOnly',
-                  'placeholderContrast', 'canvasNoName', 'chartsNoEquiv')
+                  'placeholderContrast', 'canvasNoName', 'chartsNoEquiv',
+                  'maskCandidates', 'maskProbes', 'readingFlow')
 _IFRAME_COUNTERS = ('blank', 'videos', 'videoSubs', 'tables', 'tableTh',
                     'elements', 'contrastReview', 'lineClampCount',
                     'contrastTotal', 'contrastEnhancedTotal', 'placeholderTotal',
@@ -4332,7 +4392,25 @@ def audit_forced_colors(url, timeout=45, lang='en', auth_state=None, browser='au
       // oscurece; si el PNG es oscuro, desaparece. Señal de revisión si hay
       // PNG con clase de icono (heurística humilde)
       const icons = document.querySelectorAll('img[class*=icon i], svg[class*=icon i]').length;
-      return { coloredSvgs: invisible_els.slice(0, 8), icons };
+      // 2.4.7 (revisión externa 12-dic): estilos de :focus de los primeros
+      // enfocables, LEÍDOS con el elemento enfocado. Se llama DOS veces (modo
+      // normal y emulación): la comparación la hace Python. Bajo forced-colors
+      // el estilo computado de la sombra del autor cae a none (medido en
+      // Chromium 147): un indicador que SOLO era box-shadow desaparece.
+      const focusStyles = [];
+      const FOCUSABLE = 'a[href],button,input,select,textarea,[tabindex]:not([tabindex="-1"])';
+      let k = 0;
+      for (const el of document.querySelectorAll(FOCUSABLE)) {
+        if (k >= 8) break;
+        k++;
+        try { el.focus({ preventScroll: true }); } catch (e) { continue; }
+        const cs = getComputedStyle(el);
+        focusStyles.push({ selector: el.id ? '#' + el.id : el.tagName.toLowerCase(),
+                           outline: cs.outlineStyle, outlineWidth: cs.outlineWidth,
+                           shadow: cs.boxShadow });
+        try { el.blur(); } catch (e) {}
+      }
+      return { coloredSvgs: invisible_els.slice(0, 8), icons, focusStyles };
     }'''
     from .a11yaudit import _t as _t_audit, CRIT, compute_score
 
@@ -4352,6 +4430,24 @@ def audit_forced_colors(url, timeout=45, lang='en', auth_state=None, browser='au
         close_page()
 
     findings = []
+    # 2.4.7: indicador de foco que SOLO era box-shadow y la emulación lo tira
+    shadow_only = []
+    forced_styles = {f.get('selector'): f for f in forced.get('focusStyles') or []}
+    for f in normal.get('focusStyles') or []:
+        g = forced_styles.get(f.get('selector'))
+        if not g:
+            continue
+        if (f.get('outline') == 'none' and f.get('shadow') not in (None, '', 'none')
+                and g.get('outline') == 'none' and g.get('shadow') in (None, '', 'none')):
+            shadow_only.append(f.get('selector'))
+    if shadow_only:
+        findings.append({
+            'severity': 'medium', 'criterion': CRIT.get(lang, CRIT['es']).get('2.4.7', '2.4.7'),
+            'signal': 'forced_colors_focus_shadow',
+            'issue': _t_audit(lang, 'forced_colors_focus_shadow').format(
+                n=len(shadow_only), det=', '.join(shadow_only[:3])),
+            'remediation': _t_audit(lang, 'forced_colors_focus_shadow_rem'),
+            'examples': shadow_only[:5]})
     if forced['coloredSvgs']:
         findings.append({
             'severity': 'low', 'criterion': CRIT.get(lang, CRIT['es']).get('1.4.3', '1.4.3'),
@@ -4562,6 +4658,32 @@ def _audit_dom_url(url, timeout=45, lang='en', auth_state=None, browser='auto',
             _probe_focus_pixels(nav, page, data)
         except Exception:  # noqa: BLE001 — sin sondeo manda el estilo computado
             pass
+        # 2.4.11: píxeles de los enfocables bajo mask/clip-path. El prefiltro
+        # del recolector dijo ESTILO; esto decide VISIBILIDAD: captura de un
+        # solo color = el componente no pinta nada (ocultación completa), una
+        # banda uniforme al borde = parcial (revisión externa 12-dic)
+        for _sel in (data.get('maskCandidates') or [])[:6]:
+            try:
+                _png = page.locator(_sel).first.screenshot(timeout=2000)
+                _w, _h, _rgb = decode_png(_png)
+            except Exception:  # noqa: BLE001 — sin captura no se afirma nada
+                continue
+            if _w < 4 or _h < 4:
+                continue
+            _bands = []
+            for _frac0, _frac1 in ((0.0, 0.25), (0.25, 0.75), (0.75, 1.0)):
+                _cols = set()
+                _y0, _y1 = int(_h * _frac0), max(int(_h * _frac1), int(_h * _frac0) + 1)
+                for _y in range(_y0, _y1, 2):
+                    for _x in range(0, _w, 2):
+                        _o = (_y * _w + _x) * 3
+                        _cols.add(_rgb[_o:_o + 3])
+                _bands.append(len(_cols) <= 1)
+            data.setdefault('maskProbes', []).append({
+                'path': _sel,
+                'verdict': 'complete' if all(_bands)
+                           else ('partial' if (_bands[0] or _bands[2]) and not _bands[1]
+                                 else 'visible')})
         page_url_final = page.url
         # 59br37 (1.4.4): texto cortado al 200 % — el ÚLTIMO (cambia el viewport)
         try:

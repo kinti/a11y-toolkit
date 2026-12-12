@@ -479,7 +479,7 @@ aceptan `lang` (`en` o `es`) y devuelven JSON. [Referencia MCP](docs/tools.md)
 | [`a11y_scroll`](docs/tools.md#a11y_scroll) | Interacciones | Auditoría de desplazamiento infinito (pasiva por defecto; con interactive=true pulsa solo el control que indiques) |
 | [`a11y_sr_transcript`](docs/tools.md#a11y_sr_transcript) | Interacciones | Transcripción del árbol de accesibilidad del navegador |
 | [`a11y_reduced_motion`](docs/tools.md#a11y_reduced_motion) | Interacciones | Comprueba la preferencia `prefers-reduced-motion` |
-| [`a11y_forced_colors`](docs/tools.md#a11y_forced_colors) | Interacciones | Detecta posibles problemas con los colores forzados |
+| [`a11y_forced_colors`](docs/tools.md#a11y_forced_colors) | Interacciones | Supervivencia en forced-colors e indicadores de foco que solo viven en una sombra |
 | [`a11y_vtt_check`](docs/tools.md#a11y_vtt_check) | Interacciones | Calidad de subtítulos WebVTT |
 | [`a11y_evidence`](docs/tools.md#a11y_evidence) | Cobertura y evidencia | Paquete de evidencias verificable |
 | [`a11y_disprove`](docs/tools.md#a11y_disprove) | Cobertura y evidencia | Vuelve a comprobar los hallazgos de una auditoría |

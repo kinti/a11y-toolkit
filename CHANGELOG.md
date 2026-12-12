@@ -2,6 +2,21 @@
 
 ## main — pendiente
 
+- A focusable control that paints nothing where it sits is now reported
+  (2.4.11, external review 2026-12-11 third part): when a CSS mask or
+  clip-path on an ancestor covers a focusable element, the rendered pass
+  measures the component's pixels — one uniform color is complete occlusion
+  (high), a faded edge band is partial (medium). A mask that does not reach
+  the control stays silent (negative control pinned).
+- A focus indicator that lives only in a `box-shadow` disappears under
+  forced-colors: measured — Chromium leaves the author shadow at `none`
+  under emulation. `a11y_forced_colors` now reports it (medium, 2.4.7); an
+  outline-based indicator stays clean.
+- Containers declaring `reading-flow` get a review finding (1.3.2): the
+  visual reading order deliberately separates from the DOM order and the
+  keyboard walk must be checked against what sighted users follow. Plain
+  grids without the property stay silent.
+
 - Pinned synchronization with the W3C ARIA sources (the ACT-corpus pattern
   applied to the specs): `corpus/aria/` freezes the official `roleInfo.js`
   (100 roles, hierarchy and required/disallowed properties) and the

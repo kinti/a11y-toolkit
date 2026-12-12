@@ -601,7 +601,7 @@ TOOLS = [
                         'counts looping CSS animations (>0.15s infinite), then reloads emulating '
                         'prefers-reduced-motion: reduce and counts again. If the number does not '
                         'drop, the site ignores the user\'s preference (2.2.2; 2.3.3 AAA). '
-                        'Nobody else automates this — axe leaves it as manual review. Covers CSS '
+                        'Nobody else automates this — axe leaves it as manual review. Also reports focus indicators that live only in a box-shadow: measured, Chromium drops the author shadow to none under forced-colors (2.4.7). Covers CSS '
                         'animations and video[autoplay]; JS/WebGL/scroll-parallax remain manual. '
                         'Returns JSON: {mode, normal, reduced, respects, score, findings, limits}.'),
         'inputSchema': {'type': 'object', 'properties': {
@@ -1019,7 +1019,7 @@ _ANN = {
     'a11y_audit_pdf':        ('PDF accessibility screening', True, False),
     'a11y_docx_screen':      ('DOCX accessibility screening', True, False),
     'a11y_reduced_motion':   ('prefers-reduced-motion honored?', True, True),
-    'a11y_forced_colors':    ('forced-colors survival heuristic', True, True),
+    'a11y_forced_colors':    ('forced-colors survival + shadow-only focus', True, True),
     'a11y_wcag3_preview':    ('WCAG 3 draft preview (no score)', True, False),
     'a11y_route':            ('Tool router (goal or page to steps)', True, True),
     'a11y_scope':            ('Applicability scope (semi-automatic)', True, False),
