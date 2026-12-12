@@ -1,0 +1,605 @@
+{
+ "elements": {
+  "a (a-href)": {
+   "allowed_raw": "Roles: «`button`», «`checkbox`», «`menuitem`», «`menuitemcheckbox`», «`menuitemradio`», «`option`», «`radio`», «`switch`», «`tab`» or «`treeitem`». («link» is also allowed, but NOT RECOMMENDED.) DPub Roles: «`doc-backlink`», «`doc-biblioref`», «`doc-glossref`» or «`doc-noteref`» «Global `aria-*` attributes» and any `aria-*` attributes applicable to the allowed roles. It is NOT RECOMMENDED to use `aria-disabled=\"true\"` on an `a` element with an `href` attribute. If a link needs to be programmatically communicated as \"disabled\", «remove the `href` attribute».",
+   "implicit": "link",
+   "spec": "[^a^] with [^a/href^]"
+  },
+  "a (out-a-href)": {
+   "allowed_raw": "«Any `role`», though «generic» SHOULD NOT be used. «Naming Prohibited» Otherwise, «global `aria-*` attributes» and any `aria-*` attributes applicable to the allowed roles.",
+   "implicit": "generic",
+   "spec": "[^a^] without [^a/href^]"
+  },
+  "abbr": {
+   "allowed_raw": "«Any `role`» «Naming Prohibited» Otherwise, «global `aria-*` attributes »and any `aria-*` attributes applicable to the allowed roles.",
+   "implicit": null,
+   "spec": "[^abbr^]"
+  },
+  "address": {
+   "allowed_raw": "«Any `role`», though «`group`» is NOT RECOMMENDED. Otherwise, «global `aria-*` attributes» and any `aria-*` attributes applicable to the allowed roles.",
+   "implicit": "group",
+   "spec": "[^address^]"
+  },
+  "area (area-href)": {
+   "allowed_raw": "«No `role`» other than «link», which is NOT RECOMMENDED. «Global `aria-*` attributes» and any `aria-*` attributes applicable to the «`link`» role.",
+   "implicit": "link",
+   "spec": "[^area^] with [^area/href^]"
+  },
+  "area (out-area-href)": {
+   "allowed_raw": "Roles: «`button`» or «`link`». («generic» is also allowed, but SHOULD NOT be used.) «Naming Prohibited» Otherwise, «global `aria-*` attributes» and any `aria-*` attributes applicable to the allowed roles.",
+   "implicit": "generic",
+   "spec": "[^area^] without [^area/href^]"
+  },
+  "article": {
+   "allowed_raw": "Roles: «`application`», «`document`», «`feed`», «`main`», «`none`», «`presentation`» or «`region`». («article» is also allowed, but NOT RECOMMENDED.) «Global `aria-*` attributes» and any `aria-*` attributes applicable to the allowed roles.",
+   "implicit": "article",
+   "spec": "[^article^]"
+  },
+  "aside": {
+   "allowed_raw": "Roles: «`feed`», «`none`», «`note`», «`presentation`», «`region`» or «`search`». («complementary» is also allowed, but NOT RECOMMENDED.) DPub Roles: «`doc-dedication`», «`doc-example`», «`doc-footnote`», «`doc-glossary`», «`doc-pullquote`» or «`doc-tip`» «Global `aria-*` attributes» and any `aria-*` attributes applicable to the allowed roles.",
+   "implicit": "complementary",
+   "spec": "[^aside^]"
+  },
+  "audio": {
+   "allowed_raw": "Role: «`application`» «Global `aria-*` attributes» and any `aria-*` attributes applicable to the «`application`» role.",
+   "implicit": null,
+   "spec": "[^audio^]"
+  },
+  "b": {
+   "allowed_raw": "«Any `role`», though «generic» SHOULD NOT be used. «Naming Prohibited» Otherwise, «global `aria-*` attributes» and any `aria-*` attributes applicable to the allowed roles.",
+   "implicit": "generic",
+   "spec": "[^b^]"
+  },
+  "base": {
+   "allowed_raw": "«No `role`» or `aria-*` attributes",
+   "implicit": null,
+   "spec": "[^base^]"
+  },
+  "bdi": {
+   "allowed_raw": "«Any `role`», though «generic» SHOULD NOT be used. «Naming Prohibited» Otherwise, «global `aria-*` attributes» and any `aria-*` attributes applicable to the allowed roles.",
+   "implicit": "generic",
+   "spec": "[^bdi^]"
+  },
+  "bdo": {
+   "allowed_raw": "«Any `role`», though «generic» SHOULD NOT be used. «Naming Prohibited» Otherwise, «global `aria-*` attributes» and any `aria-*` attributes applicable to the allowed roles.",
+   "implicit": "generic",
+   "spec": "[^bdo^]"
+  },
+  "blockquote": {
+   "allowed_raw": "«Any `role`», though «`blockquote`» is NOT RECOMMENDED. «Global `aria-*` attributes» and any `aria-*` attributes applicable to the allowed roles.",
+   "implicit": "blockquote",
+   "spec": "[^blockquote^]"
+  },
+  "body": {
+   "allowed_raw": "«No `role`» other than «generic», which SHOULD NOT be used. «Naming Prohibited» Otherwise, «global `aria-*` attributes» allowed for the `generic` role, with the exception that authors MUST NOT specify `aria-hidden=true` on the `body` element.",
+   "implicit": "generic",
+   "spec": "[^body^]"
+  },
+  "br": {
+   "allowed_raw": "Roles: «`none`» or «`presentation`» Authors MAY specify the «`aria-hidden`» attribute on the `br` element. Otherwise, no other allowed `aria-*` attributes.",
+   "implicit": null,
+   "spec": "[^br^]"
+  },
+  "button": {
+   "allowed_raw": "Roles: «`checkbox`», «`combobox`», «`gridcell`», «`link`», «`menuitem`», «`menuitemcheckbox`», «`menuitemradio`», «`option`», «`radio`», «`separator`», «`slider`», «`switch`», «`tab`», or «`treeitem`». («button» is also allowed, but NOT RECOMMENDED.) «Global `aria-*` attributes» and any `aria-*` attributes applicable to the allowed roles. If the `button` is the first child of a `select` element: «No `role`» or `aria-*` attributes",
+   "implicit": "button",
+   "spec": "[^button^]"
+  },
+  "canvas": {
+   "allowed_raw": "«Any `role`» «Global `aria-*` attributes» and any `aria-*` attributes applicable to the allowed roles.",
+   "implicit": null,
+   "spec": "[^canvas^]"
+  },
+  "caption": {
+   "allowed_raw": "«No `role`» other than «`caption`», which is NOT RECOMMENDED. «Naming Prohibited» Otherwise, «global `aria-*` attributes».",
+   "implicit": "caption",
+   "spec": "[^caption^]"
+  },
+  "cite": {
+   "allowed_raw": "«Any `role`» «Naming Prohibited» Otherwise, «global `aria-*` attributes» and any `aria-*` attributes applicable to the allowed roles.",
+   "implicit": null,
+   "spec": "[^cite^]"
+  },
+  "code": {
+   "allowed_raw": "«Any `role`», though «`code`» is NOT RECOMMENDED. «Naming Prohibited» Otherwise, «global `aria-*` attributes» and any `aria-*` attributes applicable to the allowed roles.",
+   "implicit": "code",
+   "spec": "[^code^]"
+  },
+  "col": {
+   "allowed_raw": "«No `role`» or `aria-*` attributes",
+   "implicit": null,
+   "spec": "[^col^]"
+  },
+  "colgroup": {
+   "allowed_raw": "«No `role`» or `aria-*` attributes",
+   "implicit": null,
+   "spec": "[^colgroup^]"
+  },
+  "data": {
+   "allowed_raw": "«Any `role`», though «generic» SHOULD NOT be used. «Naming Prohibited» Otherwise, «global `aria-*` attributes» and any `aria-*` attributes applicable to the allowed roles.",
+   "implicit": "generic",
+   "spec": "[^data^]"
+  },
+  "datalist": {
+   "allowed_raw": "«No `role`» other than «listbox», which is NOT RECOMMENDED. No `aria-*` attributes.",
+   "implicit": "listbox",
+   "spec": "[^datalist^]"
+  },
+  "dd": {
+   "allowed_raw": "«No `role`» «Global `aria-*` attributes» and any `aria-*` attributes applicable to the `definition` role.",
+   "implicit": null,
+   "spec": "[^dd^]"
+  },
+  "del": {
+   "allowed_raw": "«Any `role`», though «`deletion`» is NOT RECOMMENDED. «Naming Prohibited» Otherwise, «global `aria-*` attributes» and any `aria-*` attributes applicable to the allowed roles.",
+   "implicit": "deletion",
+   "spec": "[^del^]"
+  },
+  "details": {
+   "allowed_raw": "«No `role`» other than «group», which is NOT RECOMMENDED. «Global `aria-*` attributes» and any `aria-*` attributes applicable to the `group` role.",
+   "implicit": "group",
+   "spec": "[^details^]"
+  },
+  "dfn": {
+   "allowed_raw": "«Any `role`», though «term» is NOT RECOMMENDED. «Global `aria-*` attributes» and any `aria-*` attributes applicable to the allowed roles.",
+   "implicit": "term",
+   "spec": "[^dfn^]"
+  },
+  "dialog": {
+   "allowed_raw": "Role: «`alertdialog`». («dialog» is also allowed, but NOT RECOMMENDED.) «Global `aria-*` attributes» and any `aria-*` attributes applicable to the `dialog` role.",
+   "implicit": "dialog",
+   "spec": "[^dialog^]"
+  },
+  "div": {
+   "allowed_raw": "If a direct child of a [^dl^] element, only «`presentation`» or «`none`». Otherwise, «any `role`», though «generic» SHOULD NOT be used. «Naming Prohibited» Otherwise, «global `aria-*` attributes» and any `aria-*` attributes applicable to the allowed roles.",
+   "implicit": "generic",
+   "spec": "[^div^]"
+  },
+  "dl": {
+   "allowed_raw": "Roles: «`group`», «`list`», «`none`» or «`presentation`» «Global `aria-*` attributes» and any `aria-*` attributes applicable to the allowed roles.",
+   "implicit": null,
+   "spec": "[^dl^]"
+  },
+  "dt": {
+   "allowed_raw": "Role: «`listitem`» «Global `aria-*` attributes» and any `aria-*` attributes applicable to the allowed roles.",
+   "implicit": null,
+   "spec": "[^dt^]"
+  },
+  "em": {
+   "allowed_raw": "«Any `role`», though «`emphasis`» is NOT RECOMMENDED. «Naming Prohibited» Otherwise, «global `aria-*` attributes» and any `aria-*` attributes applicable to the allowed roles.",
+   "implicit": "emphasis",
+   "spec": "[^em^]"
+  },
+  "embed": {
+   "allowed_raw": "Roles: «`application`», «`document`», «`img`», «`image`», «`none`» or «`presentation`». «Global `aria-*` attributes» and any `aria-*` attributes applicable to the allowed roles.",
+   "implicit": null,
+   "spec": "[^embed^]"
+  },
+  "equivalent (a-contenteditable-attribute-)": {
+   "allowed_raw": "Authors MUST NOT set `aria-readonly=\"true\"` on an element that has `isContentEditable=\"true\"`.",
+   "implicit": null,
+   "spec": "Element with [^html-global/contenteditable^]`=true` or element without `contenteditable` attribute whose closest ancestor with a `contenteditable` attribute has `contenteditable=\"true\"`. This is equivalent to the «`isContentEditable`» IDL attribute."
+  },
+  "fieldset": {
+   "allowed_raw": "Roles: «`none`», «`presentation`» or «`radiogroup`». («group» is also allowed, but NOT RECOMMENDED.) «Global `aria-*` attributes» and any `aria-*` attributes applicable to the allowed roles.",
+   "implicit": "group",
+   "spec": "[^fieldset^]"
+  },
+  "figcaption": {
+   "allowed_raw": "Roles: «`group`», «`none`» or «`presentation`» «Naming Prohibited» Otherwise, «global `aria-*` attributes» and any `aria-*` attributes applicable to the allowed roles.",
+   "implicit": null,
+   "spec": "[^figcaption^]"
+  },
+  "figure": {
+   "allowed_raw": "If the `figure` has a valid `figcaption` descendant: «No `role`» other than «figure», which is NOT RECOMMENDED. DPub Role: «`doc-example`». Otherwise, if the `figure` has no `figcaption` descendant: «Any `role`», though «figure» is NOT RECOMMENDED. «Global `aria-*` attributes» and any `aria-*` attributes applicable to the allowed roles.",
+   "implicit": "figure",
+   "spec": "[^figure^]"
+  },
+  "footer": {
+   "allowed_raw": "Roles: «`group`», «`presentation`» or «`none`». (If not a descendant of an `article`, `aside`, `main`, `nav` or `section` element, or an element with `role=article`, `complementary`, `main`, `navigation` or `region`, then role=«contentinfo» is also allowed, but NOT RECOMMENDED. Otherwise, role=«generic» is also allowed, but SHOULD NOT be used.) DPub Role: «`doc-footnote`» «Naming Prohibited» if exposed as `generic`. Otherwise, «global `aria-*` attributes» and any `aria-*` attributes applicable to the allowed roles.",
+   "implicit": "contentinfo",
+   "spec": "[^footer^]"
+  },
+  "form": {
+   "allowed_raw": "Roles: «`none`», «`presentation`» or «`search`». («form» is also allowed, but NOT RECOMMENDED.) «Global `aria-*` attributes» and any `aria-*` attributes applicable to the allowed roles. A `form` is not exposed as a landmark region unless it has been provided an «accessible name».",
+   "implicit": "form",
+   "spec": "[^form^]"
+  },
+  "h1": {
+   "allowed_raw": "Roles: «`none`», «`presentation`» or «`tab`». («heading» is also allowed, but NOT RECOMMENDED.) DPub Role: «`doc-subtitle`» «Global `aria-*` attributes» and any `aria-*` attributes applicable to the allowed roles.",
+   "implicit": "heading",
+   "spec": "«`h1 to h6`»"
+  },
+  "h2": {
+   "allowed_raw": "Roles: «`none`», «`presentation`» or «`tab`». («heading» is also allowed, but NOT RECOMMENDED.) DPub Role: «`doc-subtitle`» «Global `aria-*` attributes» and any `aria-*` attributes applicable to the allowed roles.",
+   "implicit": "heading",
+   "spec": "«`h1 to h6`»"
+  },
+  "h3": {
+   "allowed_raw": "Roles: «`none`», «`presentation`» or «`tab`». («heading» is also allowed, but NOT RECOMMENDED.) DPub Role: «`doc-subtitle`» «Global `aria-*` attributes» and any `aria-*` attributes applicable to the allowed roles.",
+   "implicit": "heading",
+   "spec": "«`h1 to h6`»"
+  },
+  "h4": {
+   "allowed_raw": "Roles: «`none`», «`presentation`» or «`tab`». («heading» is also allowed, but NOT RECOMMENDED.) DPub Role: «`doc-subtitle`» «Global `aria-*` attributes» and any `aria-*` attributes applicable to the allowed roles.",
+   "implicit": "heading",
+   "spec": "«`h1 to h6`»"
+  },
+  "h5": {
+   "allowed_raw": "Roles: «`none`», «`presentation`» or «`tab`». («heading» is also allowed, but NOT RECOMMENDED.) DPub Role: «`doc-subtitle`» «Global `aria-*` attributes» and any `aria-*` attributes applicable to the allowed roles.",
+   "implicit": "heading",
+   "spec": "«`h1 to h6`»"
+  },
+  "h6": {
+   "allowed_raw": "Roles: «`none`», «`presentation`» or «`tab`». («heading» is also allowed, but NOT RECOMMENDED.) DPub Role: «`doc-subtitle`» «Global `aria-*` attributes» and any `aria-*` attributes applicable to the allowed roles.",
+   "implicit": "heading",
+   "spec": "«`h1 to h6`»"
+  },
+  "h7": {
+   "allowed_raw": "Roles: «`none`», «`presentation`» or «`tab`». («heading» is also allowed, but NOT RECOMMENDED.) DPub Role: «`doc-subtitle`» «Global `aria-*` attributes» and any `aria-*` attributes applicable to the allowed roles.",
+   "implicit": "heading",
+   "spec": "«`h1 to h6`»"
+  },
+  "h8": {
+   "allowed_raw": "Roles: «`none`», «`presentation`» or «`tab`». («heading» is also allowed, but NOT RECOMMENDED.) DPub Role: «`doc-subtitle`» «Global `aria-*` attributes» and any `aria-*` attributes applicable to the allowed roles.",
+   "implicit": "heading",
+   "spec": "«`h1 to h6`»"
+  },
+  "h9": {
+   "allowed_raw": "Roles: «`none`», «`presentation`» or «`tab`». («heading» is also allowed, but NOT RECOMMENDED.) DPub Role: «`doc-subtitle`» «Global `aria-*` attributes» and any `aria-*` attributes applicable to the allowed roles.",
+   "implicit": "heading",
+   "spec": "«`h1 to h6`»"
+  },
+  "head": {
+   "allowed_raw": "«No `role`» or `aria-*` attributes",
+   "implicit": null,
+   "spec": "[^head^]"
+  },
+  "header": {
+   "allowed_raw": "Roles: «`group`», «`none`» or «`presentation`». (If not a descendant of an `article`, `aside`, `main`, `nav` or `section` element, or an element with `role=article`, `complementary`, `main`, `navigation` or `region`, then role=«banner» is also allowed, but NOT RECOMMENDED. Otherwise, role=«generic» is also allowed, but SHOULD NOT be used.) «Naming Prohibited» if exposed as `generic`. Otherwise, «global `aria-*` attributes» and any `aria-*` attributes applicable to the allowed roles.",
+   "implicit": "banner",
+   "spec": "[^header^]"
+  },
+  "hgroup": {
+   "allowed_raw": "«Any `role`», though «`group`» is NOT RECOMMENDED. Otherwise, «global `aria-*` attributes» and any `aria-*` attributes applicable to the allowed roles.",
+   "implicit": "group",
+   "spec": "[^hgroup^]"
+  },
+  "hr": {
+   "allowed_raw": "Roles: «`none`» or «`presentation`». («separator» is also allowed, but NOT RECOMMENDED.) DPub Role: «`doc-pagebreak`» «Global `aria-*` attributes» and any `aria-*` attributes applicable to the `separator` role.",
+   "implicit": "separator",
+   "spec": "[^hr^]"
+  },
+  "html": {
+   "allowed_raw": "«No `role`» other than «document» or «generic», which are NOT RECOMMENDED. No `aria-*` attributes.",
+   "implicit": "generic",
+   "spec": "[^html^]"
+  },
+  "i": {
+   "allowed_raw": "«Any `role`», though «generic» SHOULD NOT be used. «Naming Prohibited» Otherwise, «global `aria-*` attributes» and any `aria-*` attributes applicable to the allowed roles.",
+   "implicit": "generic",
+   "spec": "[^i^]"
+  },
+  "iframe": {
+   "allowed_raw": "Roles: «`application`», «`document`», «`img`», «`image`», «`none`» or «`presentation`». «Global `aria-*` attributes» and any `aria-*` attributes applicable to the allowed roles.",
+   "implicit": null,
+   "spec": "[^iframe^]"
+  },
+  "img": {
+   "allowed_raw": "Roles: «`button`», «`checkbox`», «`link`», «`math`», «`menuitem`», «`menuitemcheckbox`», «`menuitemradio`», «`meter`», «`option`», «`progressbar`», «`radio`», «`scrollbar`», «`separator`», «`slider`», «`switch`», «`tab`» or «`treeitem`». («img or image» is also allowed, but NOT RECOMMENDED.) DPub Role: «`doc-cover`» «Global `aria-*` attributes» and any `aria-*` attributes applicable to the allowed roles. If the `img` has no `alt` attribute or no accessible name: «No `role`» other than the role=«none» or «presentation» roles. (role=«img or image» is also allowed, but NOT RECOMMENDED.)",
+   "implicit": "img",
+   "spec": "[^img^]"
+  },
+  "img (empty-alt-and-no-accessible-)": {
+   "allowed_raw": "«No `role`» other than the role=«none» or «presentation» roles, which are NOT RECOMMENDED. No `aria-*` attributes except «`aria-hidden=\"true\"`».",
+   "implicit": "none",
+   "spec": "[^img^] with empty `alt` and no accessible name"
+  },
+  "ins": {
+   "allowed_raw": "«Any `role`», though «`insertion`» is NOT RECOMMENDED. «Naming Prohibited» Otherwise, «global `aria-*` attributes» and any `aria-*` attributes applicable to the allowed roles.",
+   "implicit": "insertion",
+   "spec": "[^ins^]"
+  },
+  "kbd": {
+   "allowed_raw": "«Any `role`» «Naming Prohibited» Otherwise, «global `aria-*` attributes» and any `aria-*` attributes applicable to the allowed roles.",
+   "implicit": null,
+   "spec": "[^kbd^]"
+  },
+  "label": {
+   "allowed_raw": "If a `label` element is implicitly or explicitly associated with a «labelable element» then «no `role`» Otherwise, if the `label` is not associated with an element then «any `role`», though «generic» SHOULD NOT be used. «Naming Prohibited» if exposed as the `generic` role, or if exposed as another role which prohibits naming. Otherwise, «global `aria-*` attributes».",
+   "implicit": null,
+   "spec": "[^label^]"
+  },
+  "legend": {
+   "allowed_raw": "«No `role`» «Naming Prohibited» Otherwise, «global `aria-*` attributes».",
+   "implicit": null,
+   "spec": "[^legend^]"
+  },
+  "li": {
+   "allowed_raw": "«No `role`» other than «listitem», which is NOT RECOMMENDED, if the parent list element has an implicit or explicit `list` role. Otherwise, «any `role`» if the parent list element does not expose an implicit or explicit `list` role. See «`ul`», «`ol`», or «`menu`» for allowed roles for list elements. «Global`aria-*` attributes» and any `aria-*` attributes applicable to the allowed roles. Authors SHOULD NOT use the following «deprecated» DPub Roles: «`doc-biblioentry`», «`doc-endnote`».",
+   "implicit": "listitem",
+   "spec": "[^li^]"
+  },
+  "link": {
+   "allowed_raw": "«No `role`» or `aria-*` attributes",
+   "implicit": null,
+   "spec": "[^link^]"
+  },
+  "main": {
+   "allowed_raw": "«No `role`» other than «main», which is NOT RECOMMENDED. «Global `aria-*` attributes» and any `aria-*` attributes applicable to the `main` role.",
+   "implicit": "main",
+   "spec": "[^main^]"
+  },
+  "map": {
+   "allowed_raw": "«No `role`» or `aria-*` attributes",
+   "implicit": null,
+   "spec": "[^map^]"
+  },
+  "mark": {
+   "allowed_raw": "«Any `role`» «Naming Prohibited» Otherwise, «global `aria-*` attributes» and any `aria-*` attributes applicable to the allowed roles.",
+   "implicit": null,
+   "spec": "[^mark^]"
+  },
+  "menu": {
+   "allowed_raw": "Roles: «`group`», «`listbox`», «`menu`», «`menubar`», «`none`», «`presentation`», «`radiogroup`», «`tablist`», «`toolbar`» or «`tree`». («list» is also allowed, but NOT RECOMMENDED.) «Global `aria-*` attributes» and any `aria-*` attributes applicable to the allowed roles. Authors SHOULD NOT use «deprecated» «`directory`» role.",
+   "implicit": "list",
+   "spec": "[^menu^]"
+  },
+  "meta": {
+   "allowed_raw": "«No `role`» or `aria-*` attributes",
+   "implicit": null,
+   "spec": "[^meta^]"
+  },
+  "meter": {
+   "allowed_raw": "«No `role`» other than «`meter`», which is NOT RECOMMENDED. Authors SHOULD NOT use the «`aria-valuemax`» or «`aria-valuemin`» attributes on `meter` elements. Otherwise, any «global `aria-*` attributes» and any other `aria-*` attributes applicable to the `meter` role.",
+   "implicit": "meter",
+   "spec": "[^meter^]"
+  },
+  "nav": {
+   "allowed_raw": "Roles: «`menu`», «`menubar`», «`none`», «`presentation`» or «`tablist`». («navigation» is also allowed, but NOT RECOMMENDED.) DPub Roles: «`doc-index`», «`doc-pagelist`» or «`doc-toc`» «Global `aria-*` attributes» and any `aria-*` attributes applicable to the allowed roles.",
+   "implicit": "navigation",
+   "spec": "[^nav^]"
+  },
+  "noscript": {
+   "allowed_raw": "«No `role`» or `aria-*` attributes",
+   "implicit": null,
+   "spec": "[^noscript^]"
+  },
+  "object": {
+   "allowed_raw": "Roles: «`application`», «`document`», «`img`» or «`image`». «Global `aria-*` attributes» and any `aria-*` attributes applicable to the allowed roles.",
+   "implicit": null,
+   "spec": "[^object^]"
+  },
+  "ol": {
+   "allowed_raw": "Roles: «`group`», «`listbox`», «`menu`», «`menubar`», «`none`», «`presentation`», «`radiogroup`», «`tablist`», «`toolbar`» or «`tree`». («list» is also allowed, but NOT RECOMMENDED.) «Global `aria-*` attributes» and any `aria-*` attributes applicable to the allowed roles. Authors SHOULD NOT use «deprecated» «`directory`» role.",
+   "implicit": "list",
+   "spec": "[^ol^]"
+  },
+  "optgroup": {
+   "allowed_raw": "«No `role`» other than «group», which is NOT RECOMMENDED. «Global `aria-*` attributes» and any `aria-*` attributes applicable to the `group` role.",
+   "implicit": "group",
+   "spec": "[^optgroup^]"
+  },
+  "option": {
+   "allowed_raw": "«No `role`» other than «option», which is NOT RECOMMENDED. Authors SHOULD NOT use the `aria-selected` attribute on the `option` element. «Global `aria-*` attributes» and any other `aria-*` attributes applicable to the `option` role.",
+   "implicit": "option",
+   "spec": "[^option^] element that is in a «list of options» or that represents a suggestion in a [^datalist^]"
+  },
+  "output": {
+   "allowed_raw": "«Any `role`», though «status» is NOT RECOMMENDED. «Global `aria-*` attributes» and any `aria-*` attributes applicable to the allowed roles.",
+   "implicit": "status",
+   "spec": "[^output^]"
+  },
+  "p": {
+   "allowed_raw": "«Any `role`», though «`paragraph`» is NOT RECOMMENDED. «Naming Prohibited» Otherwise, «global `aria-*` attributes» and any `aria-*` attributes applicable to the allowed roles.",
+   "implicit": "paragraph",
+   "spec": "[^p^]"
+  },
+  "param": {
+   "allowed_raw": "«No `role`» or `aria-*` attributes",
+   "implicit": null,
+   "spec": "[^param^]"
+  },
+  "picture": {
+   "allowed_raw": "«No `role`» Authors MAY specify the «`aria-hidden`» attribute on the `picture` element. Otherwise, no other allowed `aria-*` attributes.",
+   "implicit": null,
+   "spec": "[^picture^]"
+  },
+  "pre": {
+   "allowed_raw": "«Any `role`», though «generic» SHOULD NOT be used. «Naming Prohibited» Otherwise, «global `aria-*` attributes» and any `aria-*` attributes applicable to the allowed roles.",
+   "implicit": "generic",
+   "spec": "[^pre^]"
+  },
+  "progress": {
+   "allowed_raw": "«No `role`» other than «progressbar», which is NOT RECOMMENDED. Authors SHOULD NOT use the «`aria-valuemax`» attribute on `progress` elements. Otherwise, any «global `aria-*` attributes» and any other `aria-*` attributes applicable to the `progressbar` role.",
+   "implicit": "progressbar",
+   "spec": "[^progress^]"
+  },
+  "q": {
+   "allowed_raw": "«Any `role`», though «generic» SHOULD NOT be used. «Naming Prohibited» Otherwise, «global `aria-*` attributes» and any `aria-*` attributes applicable to the allowed roles.",
+   "implicit": "generic",
+   "spec": "[^q^]"
+  },
+  "rp": {
+   "allowed_raw": "«Any `role`» «Naming Prohibited» «Global `aria-*` attributes» and any `aria-*` attributes applicable to the allowed roles.",
+   "implicit": null,
+   "spec": "[^rp^]"
+  },
+  "rt": {
+   "allowed_raw": "«Any `role`» «Naming Prohibited» Otherwise, «global `aria-*` attributes» and any `aria-*` attributes applicable to the allowed roles.",
+   "implicit": null,
+   "spec": "[^rt^]"
+  },
+  "ruby": {
+   "allowed_raw": "«Any `role`» «Global `aria-*` attributes» and any `aria-*` attributes applicable to the allowed roles.",
+   "implicit": null,
+   "spec": "[^ruby^]"
+  },
+  "s": {
+   "allowed_raw": "«Any `role`», though «`deletion`» is NOT RECOMMENDED. «Naming Prohibited» Otherwise, «global `aria-*` attributes» and any `aria-*` attributes applicable to the allowed roles.",
+   "implicit": "deletion",
+   "spec": "[^s^]"
+  },
+  "samp": {
+   "allowed_raw": "«Any `role`», though «generic» SHOULD NOT be used. «Naming Prohibited» Otherwise, «global `aria-*` attributes» and any `aria-*` attributes applicable to the allowed roles.",
+   "implicit": "generic",
+   "spec": "[^samp^]"
+  },
+  "script": {
+   "allowed_raw": "«No `role`» or `aria-*` attributes",
+   "implicit": null,
+   "spec": "[^script^]"
+  },
+  "search": {
+   "allowed_raw": "Roles: «`form`», «`group`», «`none`», «`presentation`» or «`region`». («search» is also allowed, but NOT RECOMMENDED.) «Global `aria-*` attributes» and any `aria-*` attributes applicable to the allowed roles.",
+   "implicit": "search",
+   "spec": "[^search^]"
+  },
+  "section": {
+   "allowed_raw": "Roles: «`alert`», «`alertdialog`», «`application`», «`banner`», «`complementary`», «`contentinfo`», «`dialog`», «`document`», «`feed`», «`group`», «`log`», «`main`», «`marquee`», «`navigation`», «`none`», «`note`», «`presentation`», «`search`», «`status`» or «`tabpanel`». (role=«region» is also allowed, but NOT RECOMMENDED. role=«generic» SHOULD NOT be used.) DPub Roles: «`doc-abstract`», «`doc-acknowledgments`», «`doc-afterword`», «`doc-appendix`», «`doc-bibliography`», «`doc-chapter`», «`doc-colophon`», «`doc-conclusion`», «`doc-credit`», «`doc-credits`», «`doc-dedication`», «`doc-endnotes`», «`doc-epigraph`», «`doc-epilogue`», «`doc-errata`», «`doc-example`», «`doc-foreword`», «`doc-glossary`», «`doc-index`», «`doc-introduction`», «`doc-notice`», «`doc-pagelist`», «`doc-part`», «`doc-preface`», «`doc-prologue`», «`doc-pullquote`», «`doc-qna`», «`doc-toc`» «Global `aria-*` attributes» and any `aria-*` attributes applicable to the allowed roles.",
+   "implicit": "region",
+   "spec": "[^section^]"
+  },
+  "select": {
+   "allowed_raw": "«No `role`» other than «listbox», which is NOT RECOMMENDED. Authors SHOULD NOT use the `aria-multiselectable` attribute on a `select` element. Otherwise, any «global `aria-*` attributes» and any other `aria-*` attributes applicable to the `listbox` role.",
+   "implicit": "listbox",
+   "spec": "[^select^] (rendered as a «list box»)"
+  },
+  "selectedcontent": {
+   "allowed_raw": "If used as a valid descendant of a `select` element: «no `role`» or `aria-*` attributes Otherwise, «any `role`» if the element is used outside of its intended context as a child of the `button` part of a customizable `select` element, though «generic» is NOT RECOMMENDED. «Naming Prohibited» Otherwise, «global `aria-*` attributes» and any `aria-*` attributes applicable to the allowed roles.",
+   "implicit": "generic",
+   "spec": "[^selectedcontent^]"
+  },
+  "slot": {
+   "allowed_raw": "«No `role`» or `aria-*` attributes",
+   "implicit": null,
+   "spec": "[^slot^]"
+  },
+  "small": {
+   "allowed_raw": "«Any `role`», though «generic» SHOULD NOT be used. «Naming Prohibited» Otherwise, «global `aria-*` attributes» and any `aria-*` attributes applicable to the allowed roles.",
+   "implicit": "generic",
+   "spec": "[^small^]"
+  },
+  "source": {
+   "allowed_raw": "«No `role`» or `aria-*` attributes",
+   "implicit": null,
+   "spec": "[^source^]"
+  },
+  "span": {
+   "allowed_raw": "«Any `role`», though «generic» SHOULD NOT be used. «Naming Prohibited» Otherwise, «global `aria-*` attributes» and any `aria-*` attributes applicable to the allowed roles.",
+   "implicit": "generic",
+   "spec": "[^span^]"
+  },
+  "strong": {
+   "allowed_raw": "«Any `role`», though «`strong`» is NOT RECOMMENDED. «Naming Prohibited» Otherwise, «global `aria-*` attributes» and any `aria-*` attributes applicable to the allowed roles.",
+   "implicit": "strong",
+   "spec": "[^strong^]"
+  },
+  "style": {
+   "allowed_raw": "«No `role`» or `aria-*` attributes",
+   "implicit": null,
+   "spec": "[^style^]"
+  },
+  "sub": {
+   "allowed_raw": "«Any `role`», though «`subscript`» is NOT RECOMMENDED. «Naming Prohibited» Otherwise, «global `aria-*` attributes» and any `aria-*` attributes applicable to the allowed roles.",
+   "implicit": "subscript",
+   "spec": "[^sub^]"
+  },
+  "summary": {
+   "allowed_raw": "«No `role`» if the `summary` element is a «summary for its parent details» element. «Global `aria-*` attributes», `aria-disabled`, and `aria-haspopup` attributes. Otherwise, if the `summary` element is not a «summary for its parent details» element, authors MAY specify «any `role`», and any «Global `aria-*` attributes» and any `aria-*` attributes applicable to the allowed roles.",
+   "implicit": null,
+   "spec": "[^summary^]"
+  },
+  "sup": {
+   "allowed_raw": "«Any `role`», though «superscript» is NOT RECOMMENDED. «Naming Prohibited» Otherwise, «global `aria-*` attributes» and any `aria-*` attributes applicable to the allowed roles.",
+   "implicit": "superscript",
+   "spec": "[^sup^]"
+  },
+  "table": {
+   "allowed_raw": "«Any `role`», though «table» is NOT RECOMMENDED. «Global `aria-*` attributes» and any `aria-*` attributes applicable to the allowed roles.",
+   "implicit": "table",
+   "spec": "[^table^]"
+  },
+  "tbody": {
+   "allowed_raw": "«Any `role`», though «rowgroup» is NOT RECOMMENDED. «Global `aria-*` attributes» and any `aria-*` attributes applicable to the allowed roles.",
+   "implicit": "rowgroup",
+   "spec": "[^tbody^]"
+  },
+  "td": {
+   "allowed_raw": "If the ancestor `table` element has `role=table`, `grid`, or `treegrid`, «no `role`» other than the following: If the ancestor `table` element is exposed as a `role=table`, then «cell» is allowed, but NOT RECOMMENDED. If the ancestor `table` element is exposed as a `role=grid` or `treegrid`, then «gridcell» is allowed, but NOT RECOMMENDED. Otherwise, if the ancestor `table` element is not exposed as a `role=table`, `grid` or `treegrid`, «any `role`». «Global `aria-*` attributes» and any `aria-*` attributes applicable to the allowed roles.",
+   "implicit": "cell",
+   "spec": "[^td^]"
+  },
+  "template": {
+   "allowed_raw": "«No `role`» or `aria-*` attributes",
+   "implicit": null,
+   "spec": "[^template^]"
+  },
+  "textarea": {
+   "allowed_raw": "«No `role`» other than «textbox», which is NOT RECOMMENDED. «Global `aria-*` attributes» and any `aria-*` attributes applicable to the `textbox` role.",
+   "implicit": "textbox",
+   "spec": "[^textarea^]"
+  },
+  "tfoot": {
+   "allowed_raw": "«Any `role`», though «rowgroup» is NOT RECOMMENDED. «Global `aria-*` attributes» and any `aria-*` attributes applicable to the allowed roles.",
+   "implicit": "rowgroup",
+   "spec": "[^tfoot^]"
+  },
+  "th": {
+   "allowed_raw": "If the ancestor `table` element has `role=table`, `grid`, or `treegrid`, «no `role`» other than the following: If the ancestor `table` element is exposed as a `role=table`, then «columnheader», «`rowheader`» and «`cell`» are allowed, but NOT RECOMMENDED. If the ancestor `table` element is exposed as a `role=grid` or `treegrid`, then «columnheader», «`rowheader`» or «`gridcell`» are allowed, but NOT RECOMMENDED. Otherwise, if the ancestor `table` element is not exposed as a `role=table`, `grid` or `treegrid`, «any `role`». «Global `aria-*` attributes» and any `aria-*` attributes applicable to the allowed roles.",
+   "implicit": "columnheader",
+   "spec": "[^th^]"
+  },
+  "thead": {
+   "allowed_raw": "«Any `role`», though «rowgroup» is NOT RECOMMENDED. «Global `aria-*` attributes» and any `aria-*` attributes applicable to the allowed roles.",
+   "implicit": "rowgroup",
+   "spec": "[^thead^]"
+  },
+  "time": {
+   "allowed_raw": "«Any `role`», though «time» is NOT RECOMMENDED. «Naming Prohibited» Otherwise, «global `aria-*` attributes» and any `aria-*` attributes applicable to the allowed roles.",
+   "implicit": "time",
+   "spec": "[^time^]"
+  },
+  "title": {
+   "allowed_raw": "«No `role`» or `aria-*` attributes",
+   "implicit": null,
+   "spec": "[^title^]"
+  },
+  "tr": {
+   "allowed_raw": "If the ancestor `table` element has `role=table`, `grid`, or `treegrid`, «no `role`» other than «row», which is NOT RECOMMENDED; otherwise «any `role`», though «row» is NOT RECOMMENDED. «Global `aria-*` attributes» and any `aria-*` attributes applicable to the allowed roles.",
+   "implicit": "row",
+   "spec": "[^tr^]"
+  },
+  "track": {
+   "allowed_raw": "«No `role`» or `aria-*` attributes",
+   "implicit": null,
+   "spec": "[^track^]"
+  },
+  "u": {
+   "allowed_raw": "«Any `role`», though «generic» SHOULD NOT be used. «Naming Prohibited» Otherwise, «global `aria-*` attributes» and any `aria-*` attributes applicable to the allowed roles.",
+   "implicit": "generic",
+   "spec": "[^u^]"
+  },
+  "ul": {
+   "allowed_raw": "Roles: «`group`», «`listbox`», «`menu`», «`menubar`», «`none`», «`presentation`», «`radiogroup`», «`tablist`», «`toolbar`» or «`tree`». («list» is also allowed, but NOT RECOMMENDED.) «Global `aria-*` attributes» and any `aria-*` attributes applicable to the allowed roles. Authors SHOULD NOT use the «deprecated» «`directory`» role.",
+   "implicit": "list",
+   "spec": "[^ul^]"
+  },
+  "var": {
+   "allowed_raw": "«Any `role`» «Naming Prohibited» Otherwise, «global `aria-*` attributes» and any `aria-*` attributes applicable to the allowed roles.",
+   "implicit": null,
+   "spec": "[^var^]"
+  },
+  "video": {
+   "allowed_raw": "Role: «`application`» «Global `aria-*` attributes» and any `aria-*` attributes applicable to the `application` role.",
+   "implicit": null,
+   "spec": "[^video^]"
+  },
+  "wbr": {
+   "allowed_raw": "Roles: «`none`» or «`presentation`» Authors MAY specify the «`aria-hidden`» attribute on the `wbr` element. Otherwise, no other allowed `aria-*` attributes.",
+   "implicit": null,
+   "spec": "[^wbr^]"
+  }
+ },
+ "format": "aria-sync/1"
+}

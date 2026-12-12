@@ -1,0 +1,643 @@
+{
+ "format": "aria-sync/1",
+ "roles": {
+  "alert": {
+   "parents": [
+    "section"
+   ]
+  },
+  "alertdialog": {
+   "parents": [
+    "alert",
+    "dialog"
+   ]
+  },
+  "application": {
+   "parents": [
+    "structure"
+   ]
+  },
+  "article": {
+   "parents": [
+    "document"
+   ]
+  },
+  "banner": {
+   "parents": [
+    "landmark"
+   ]
+  },
+  "blockquote": {
+   "parents": [
+    "section"
+   ]
+  },
+  "button": {
+   "parents": [
+    "command"
+   ]
+  },
+  "caption": {
+   "disallowed": [
+    "aria-braillelabel",
+    "aria-label",
+    "aria-labelledby"
+   ],
+   "parents": [
+    "section"
+   ]
+  },
+  "cell": {
+   "parents": [
+    "section"
+   ]
+  },
+  "checkbox": {
+   "parents": [
+    "input"
+   ],
+   "required": [
+    "aria-checked"
+   ]
+  },
+  "code": {
+   "disallowed": [
+    "aria-braillelabel",
+    "aria-label",
+    "aria-labelledby"
+   ],
+   "parents": [
+    "section"
+   ]
+  },
+  "columnheader": {
+   "parents": [
+    "cell",
+    "gridcell",
+    "sectionhead"
+   ]
+  },
+  "combobox": {
+   "parents": [
+    "input"
+   ],
+   "required": [
+    "aria-expanded"
+   ]
+  },
+  "command": {
+   "parents": [
+    "widget"
+   ]
+  },
+  "comment": {
+   "parents": [
+    "article"
+   ]
+  },
+  "complementary": {
+   "parents": [
+    "landmark"
+   ]
+  },
+  "composite": {
+   "parents": [
+    "widget"
+   ]
+  },
+  "contentinfo": {
+   "parents": [
+    "landmark"
+   ]
+  },
+  "definition": {
+   "disallowed": [
+    "aria-braillelabel",
+    "aria-label",
+    "aria-labelledby"
+   ],
+   "parents": [
+    "section"
+   ]
+  },
+  "deletion": {
+   "disallowed": [
+    "aria-braillelabel",
+    "aria-label",
+    "aria-labelledby"
+   ],
+   "parents": [
+    "section"
+   ]
+  },
+  "dialog": {
+   "parents": [
+    "window"
+   ]
+  },
+  "directory": {
+   "parents": [
+    "list"
+   ]
+  },
+  "document": {
+   "parents": [
+    "structure"
+   ]
+  },
+  "emphasis": {
+   "disallowed": [
+    "aria-braillelabel",
+    "aria-label",
+    "aria-labelledby"
+   ],
+   "parents": [
+    "section"
+   ]
+  },
+  "feed": {
+   "parents": [
+    "list"
+   ]
+  },
+  "figure": {
+   "parents": [
+    "section"
+   ]
+  },
+  "form": {
+   "parents": [
+    "landmark"
+   ]
+  },
+  "generic": {
+   "disallowed": [
+    "aria-braillelabel",
+    "aria-brailleroledescription",
+    "aria-label",
+    "aria-labelledby",
+    "aria-roledescription"
+   ],
+   "parents": [
+    "structure"
+   ]
+  },
+  "grid": {
+   "parents": [
+    "composite",
+    "table"
+   ]
+  },
+  "gridcell": {
+   "parents": [
+    "cell",
+    "widget"
+   ]
+  },
+  "group": {
+   "parents": [
+    "section"
+   ]
+  },
+  "heading": {
+   "parents": [
+    "sectionhead"
+   ],
+   "required": [
+    "aria-level"
+   ]
+  },
+  "image": {
+   "parents": [
+    "section"
+   ],
+   "synonyms": [
+    "img"
+   ]
+  },
+  "img": {
+   "parents": []
+  },
+  "input": {
+   "parents": [
+    "widget"
+   ]
+  },
+  "insertion": {
+   "disallowed": [
+    "aria-braillelabel",
+    "aria-label",
+    "aria-labelledby"
+   ],
+   "parents": [
+    "section"
+   ]
+  },
+  "landmark": {
+   "parents": [
+    "section"
+   ]
+  },
+  "link": {
+   "parents": [
+    "command"
+   ]
+  },
+  "list": {
+   "parents": [
+    "section"
+   ]
+  },
+  "listbox": {
+   "parents": [
+    "select"
+   ]
+  },
+  "listitem": {
+   "parents": [
+    "section"
+   ]
+  },
+  "log": {
+   "parents": [
+    "section"
+   ]
+  },
+  "main": {
+   "parents": [
+    "landmark"
+   ]
+  },
+  "mark": {
+   "disallowed": [
+    "aria-braillelabel",
+    "aria-label",
+    "aria-labelledby"
+   ],
+   "parents": [
+    "section"
+   ]
+  },
+  "marquee": {
+   "parents": [
+    "section"
+   ]
+  },
+  "math": {
+   "parents": [
+    "section"
+   ]
+  },
+  "menu": {
+   "parents": [
+    "select"
+   ]
+  },
+  "menubar": {
+   "parents": [
+    "menu"
+   ]
+  },
+  "menuitem": {
+   "parents": [
+    "command"
+   ]
+  },
+  "menuitemcheckbox": {
+   "parents": [
+    "menuitem"
+   ],
+   "required": [
+    "aria-checked"
+   ]
+  },
+  "menuitemradio": {
+   "parents": [
+    "menuitem"
+   ],
+   "required": [
+    "aria-checked"
+   ]
+  },
+  "meter": {
+   "parents": [
+    "range"
+   ],
+   "required": [
+    "aria-valuenow"
+   ]
+  },
+  "navigation": {
+   "parents": [
+    "landmark"
+   ]
+  },
+  "none": {
+   "disallowed": [
+    "aria-braillelabel",
+    "aria-label",
+    "aria-labelledby"
+   ],
+   "parents": [
+    "structure"
+   ],
+   "synonyms": [
+    "presentation"
+   ]
+  },
+  "note": {
+   "parents": [
+    "section"
+   ]
+  },
+  "option": {
+   "parents": [
+    "input"
+   ]
+  },
+  "paragraph": {
+   "disallowed": [
+    "aria-braillelabel",
+    "aria-label",
+    "aria-labelledby"
+   ],
+   "parents": [
+    "section"
+   ]
+  },
+  "presentation": {
+   "parents": []
+  },
+  "progressbar": {
+   "parents": [
+    "range",
+    "widget"
+   ]
+  },
+  "radio": {
+   "parents": [
+    "input"
+   ],
+   "required": [
+    "aria-checked"
+   ]
+  },
+  "radiogroup": {
+   "parents": [
+    "select"
+   ]
+  },
+  "range": {
+   "parents": [
+    "structure"
+   ]
+  },
+  "region": {
+   "parents": [
+    "landmark"
+   ]
+  },
+  "roletype": {
+   "parents": []
+  },
+  "row": {
+   "parents": [
+    "group",
+    "widget"
+   ]
+  },
+  "rowgroup": {
+   "parents": [
+    "structure"
+   ]
+  },
+  "rowheader": {
+   "parents": [
+    "cell",
+    "gridcell",
+    "sectionhead"
+   ]
+  },
+  "scrollbar": {
+   "parents": [
+    "range",
+    "widget"
+   ],
+   "required": [
+    "aria-valuenow"
+   ]
+  },
+  "search": {
+   "parents": [
+    "landmark"
+   ]
+  },
+  "searchbox": {
+   "parents": [
+    "textbox"
+   ]
+  },
+  "section": {
+   "parents": [
+    "structure"
+   ]
+  },
+  "sectionfooter": {
+   "parents": [
+    "section"
+   ]
+  },
+  "sectionhead": {
+   "parents": [
+    "structure"
+   ]
+  },
+  "sectionheader": {
+   "parents": [
+    "section"
+   ]
+  },
+  "select": {
+   "parents": [
+    "composite",
+    "group"
+   ]
+  },
+  "separator": {
+   "parents": [
+    "structure",
+    "widget"
+   ],
+   "required": [
+    "aria-valuenow"
+   ]
+  },
+  "slider": {
+   "parents": [
+    "input",
+    "range"
+   ],
+   "required": [
+    "aria-valuenow"
+   ]
+  },
+  "spinbutton": {
+   "parents": [
+    "composite",
+    "input",
+    "range"
+   ]
+  },
+  "status": {
+   "parents": [
+    "section"
+   ]
+  },
+  "strong": {
+   "disallowed": [
+    "aria-braillelabel",
+    "aria-label",
+    "aria-labelledby"
+   ],
+   "parents": [
+    "section"
+   ]
+  },
+  "structure": {
+   "parents": [
+    "roletype"
+   ]
+  },
+  "subscript": {
+   "disallowed": [
+    "aria-braillelabel",
+    "aria-label",
+    "aria-labelledby"
+   ],
+   "parents": [
+    "section"
+   ]
+  },
+  "suggestion": {
+   "disallowed": [
+    "aria-braillelabel",
+    "aria-label",
+    "aria-labelledby"
+   ],
+   "parents": [
+    "section"
+   ]
+  },
+  "superscript": {
+   "disallowed": [
+    "aria-braillelabel",
+    "aria-label",
+    "aria-labelledby"
+   ],
+   "parents": [
+    "section"
+   ]
+  },
+  "switch": {
+   "parents": [
+    "checkbox"
+   ],
+   "required": [
+    "aria-checked"
+   ]
+  },
+  "tab": {
+   "parents": [
+    "sectionhead",
+    "widget"
+   ]
+  },
+  "table": {
+   "parents": [
+    "section"
+   ]
+  },
+  "tablist": {
+   "parents": [
+    "composite"
+   ]
+  },
+  "tabpanel": {
+   "parents": [
+    "section"
+   ]
+  },
+  "term": {
+   "disallowed": [
+    "aria-braillelabel",
+    "aria-label",
+    "aria-labelledby"
+   ],
+   "parents": [
+    "section"
+   ]
+  },
+  "textbox": {
+   "parents": [
+    "input"
+   ]
+  },
+  "time": {
+   "disallowed": [
+    "aria-braillelabel",
+    "aria-label",
+    "aria-labelledby"
+   ],
+   "parents": [
+    "section"
+   ]
+  },
+  "timer": {
+   "parents": [
+    "status"
+   ]
+  },
+  "toolbar": {
+   "parents": [
+    "group"
+   ]
+  },
+  "tooltip": {
+   "disallowed": [
+    "aria-braillelabel",
+    "aria-label",
+    "aria-labelledby"
+   ],
+   "parents": [
+    "section"
+   ]
+  },
+  "tree": {
+   "parents": [
+    "select"
+   ]
+  },
+  "treegrid": {
+   "parents": [
+    "grid",
+    "tree"
+   ]
+  },
+  "treeitem": {
+   "parents": [
+    "listitem",
+    "option"
+   ]
+  },
+  "widget": {
+   "parents": [
+    "roletype"
+   ]
+  },
+  "window": {
+   "parents": [
+    "roletype"
+   ]
+  }
+ }
+}

@@ -2,6 +2,19 @@
 
 ## main — pendiente
 
+- Pinned synchronization with the W3C ARIA sources (the ACT-corpus pattern
+  applied to the specs): `corpus/aria/` freezes the official `roleInfo.js`
+  (100 roles, hierarchy and required/disallowed properties) and the
+  `html-aria` implicit-semantics tables at exact commits, with a MANIFEST;
+  `scripts/aria_sync.py --update` moves the pin on purpose and
+  `tests/test_aria_sync.py` checks parity against the engine's
+  hand-transcribed tables (roles, exact abstract set, required attributes,
+  implicit roles) with every intentional divergence documented. A weekly
+  workflow fails when upstream moves, so spec changes arrive as a red with
+  a diff instead of silent drift. Measured at the pin: the engine matches
+  the specs except two ARIA 1.3 draft roles it deliberately accepts and
+  three attributes it deliberately requires.
+
 ## 5.60.0 — 2026-12-12
 
 - `a11y_trace` expectation verdicts match by node identity, not selector

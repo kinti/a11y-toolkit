@@ -1,0 +1,18 @@
+{
+ "date": "2026-12-12",
+ "files": {
+  "html-aria.json": "5eaf82c55820166325f1e8b2de36979e59931875faa37c5482d3cc3033721a14",
+  "roleinfo.json": "71da59ea5438fd126e25352912130036a8e451afc8aee18d98206b7283283dbb"
+ },
+ "format": "aria-sync/1",
+ "sources": {
+  "aria": {
+   "commit": "87f1e2212568c238f2dbf5fde866185cdb9d3e9a",
+   "repo": "https://github.com/w3c/aria"
+  },
+  "html-aria": {
+   "commit": "9fd6a745b6be74dc17d24197ba3cf9c056f12e81",
+   "repo": "https://github.com/w3c/html-aria"
+  }
+ }
+}

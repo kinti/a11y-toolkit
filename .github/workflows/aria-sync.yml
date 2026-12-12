@@ -1,0 +1,37 @@
+# ARIA sync watch (the ACT-corpus pattern applied to the specs): the engine's
+# hand-transcribed ARIA tables are pinned against w3c/aria roleInfo.js and
+# w3c/html-aria in corpus/aria/MANIFEST.json. When upstream moves, this job
+# fails so the movement is an EVENT with a diff, not silent drift; nothing
+# updates by itself. Re-sync on purpose with scripts/aria_sync.py --update and
+# review the snapshot diff in the same commit.
+name: aria sync watch
+on:
+  schedule:
+    - cron: '23 4 * * 1'   # Mondays, after the weekly ACT corpus check
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  watch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Upstream moved since the pin?
+        run: |
+          set -eu
+          for fuente in aria html-aria; do
+            repo="w3c/$fuente"
+            if [ "$fuente" = "aria" ]; then repo_path="w3c/aria"; else repo_path="w3c/html-aria"; fi
+            PIN=$(python3 -c "import json;print(json.load(open('corpus/aria/MANIFEST.json'))['sources']['$fuente']['commit'])")
+            HEAD=$(git ls-remote "https://github.com/$repo_path" HEAD | cut -f1)
+            echo "$fuente: pin $PIN · upstream $HEAD"
+            if [ "$PIN" != "$HEAD" ]; then
+              echo "::error::$repo_path moved since the pin. Decide: re-run scripts/aria_sync.py --update, review the corpus/aria diff and update tests/test_aria_sync.py exceptions in the same commit, or keep the pin and accept the drift knowingly."
+              DRIFT=1
+            fi
+          done
+          if [ "${DRIFT:-0}" = "1" ]; then exit 1; fi
+          echo "sin deriva: ambos pins al HEAD upstream"
