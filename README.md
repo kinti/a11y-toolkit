@@ -125,9 +125,22 @@ pixel-based contrast checks.
 python -m pip install a11y-toolkit playwright pillow
 python -m playwright install chromium
 # Checks keyboard scrolling and captures focus evidence with background animations paused.
-achander dom https://example.com > rendered.json  # visible labels vs accessible names, frame coverage, and focus evidence
+achander dom https://example.com > rendered.json  # includes keyboard focus under CSS masks
+achander dom https://example.com/catalog > catalog.json  # ACT checks for ARIA roles and table headers
+achander earl --from-audit catalog.json -o findings.json  # links to the ACT proposals
+achander evidence rendered.json -o pack.json      # check report_status before using the score
+achander snapshot https://example.com --out before.json
+# Repeat after the change with --out after.json
+achander diff before.json after.json             # exit 1 if the focus walk was incomplete
+achander audit --url https://example.com/docs/ --pages 5 --no-sitemap
 achander audit --url https://example.com/schedule  # includes multilevel header review
 ```
+
+The browser audit checks required ARIA parents and children, prohibited
+global ARIA properties and table headers with no associated cell.
+`act_targets` counts candidates for selected checks. `act_skipped` identifies
+unresolved structural checks.
+[Scope, examples and limitations](docs/PRECISION.md#16-act-target-selection-and-structural-rules)
 
 The CLI has no browser option and uses the first engine it finds. Choose the
 engine with the `browser` argument of the MCP tools. If your MCP client uses
@@ -144,8 +157,24 @@ rendered page and lists it in `page_errors`; raise `timeout` for slow sites.
 Same-origin iframes beyond the frame budget (or unreachable ones) are listed
 there too: findings stand, and budgets, evidence packs and `a11y_disprove`
 treat the measurement as not complete.
-Rendered findings carry `count`, the total number of instances (examples are
-capped at 6).
+When `coverage_truncated` is true, the score describes only what was
+measured. Budgets, the ledger, SARIF and rechecks reject incomplete
+reports, including pages inside a batch. Evidence packs mark them
+`partial`. Showing up to six examples is safe when `count` covers the
+full measurement.
+
+The rendered audit checks up to eight masked controls per scanned
+document at keyboard focus. It compares their pixels with and without
+the mask. Complete loss is high severity. Partial loss prompts a low
+severity review. Skipped or unstable probes appear in `coverage`.
+The MCP tool `a11y_forced_colors` compares up to eight controls by node
+identity. Verify focus indicators with a keyboard in Windows High Contrast.
+
+Snapshots include interactive elements in open shadow roots. Check
+`focus_coverage` for `identity-incomplete` or `limit-incomplete`. In
+either case the diff returns `ok=false` and `focus_inconclusive=true`.
+Recapture both sides after upgrading if an old snapshot omitted shadow
+controls. [Measurement details and regression tests](docs/PRECISION.md#15-stability-checks)
 
 `scroll_region_native_focus` flags scroll regions that rely on the current
 browser to supply focus. The low-severity finding asks for a Tab and arrow-key
@@ -246,7 +275,11 @@ achander trace https://mysite --script publish.json   # with expect_announcement
 `--capture-dialog-state` records, after each step, whether a dialog is open
 and whether focus is inside it. Capture both runs with the same script and
 test inputs. `trace diff` exits 1 when the recorded action sequences differ
-or a requested dialog check lacks evidence. In a valid comparison, a
+or a requested dialog check lacks evidence. Keep the same
+`expect_announcement` selectors on the same steps in both scripts.
+Only eligible updates with exposed content or eligible nonempty
+notifications count. A pass records browser evidence and cannot confirm
+what a screen reader spoke. In a valid comparison, a
 measured focus or dialog regression exits 2. The JSON keeps the focus
 details. Add `--lang es` for Spanish diagnostics.
 
@@ -257,7 +290,9 @@ updates by the actual region within its document.
 Budgets match instances by `stable_paths` (id, `data-testid`, ARIA name)
 before positional paths. In a crawl, failed URLs do not spend the page
 quota; the crawl stops after failures reach twice the quota and the report
-says so with `failed_pages_capped`.
+says so with `failed_pages_capped`. Paths such as `/shop` and `/shop/`
+stay distinct. Redirects are deduplicated by destination. Malformed
+links are recorded in `page_errors` while valid siblings are still audited.
 
 `achander init` also installs a write-time gate in `.claude/settings.json`.
 `guard` fails closed: a save the engine cannot audit (over 3 MB,
@@ -360,12 +395,12 @@ shows those distinctions criterion by criterion. [Manual review checklist](skill
 
 | Evidence | What it measures |
 | --- | --- |
-| [Automatic ACT implementation report](docs/act-report-summary.md) | 34 of 37 approved rules and 6 of 42 proposed rules complete by the W3C consistency algorithm, with 213 of 224 expected failures detected across 694 fixtures at `1255390`. Scroll-region keyboard access uses WebKit. The other rendered rules use Chromium. |
+| [Automatic ACT implementation report](docs/act-report-summary.md) | 34 of 37 approved rules and 10 of 42 proposed rules complete by the W3C consistency algorithm. The development build detected 235 of 246 expected failures and matched 733 of 758 outcomes exactly at `1255390`. All 25 unresolved outcomes need content review. Scroll-region keyboard access uses WebKit. The other rendered rules use Chromium. |
 | [Precision against axe-core](docs/PRECISION.md) | Behavioral comparisons with axe-core 4.14.1: on three public pages (candidate coverage, real totals, description lists, target size geometry, focus occlusion), and against its 93 published rule suites, where audits now report 334 of 748 expected failures on the same element (227 before) and 231 by the rule's criterion (124 before). |
-| [Assisted ACT review](docs/act-oracle-review.md) | 37 of 37 approved rules complete with 23 verified oracle records. The assisted run detected 224 of 224 expected failures and matched 520 of 694 outcomes exactly. The page title exposed the expected outcome in the 11 images-of-text cases. |
+| [Assisted ACT review](docs/act-oracle-review.md) | 37 of 37 approved rules complete with 23 verified oracle records. The assisted run detected 246 of 246 expected failures and matched 756 of 758 outcomes exactly. Two embedded images still need review. The page title exposed the expected outcome in the 11 images-of-text cases. |
 | [WPT role mapping](docs/PRECISION.md#11-computed-roles-from-html-aam-and-core-aam) | The engine matched 219 of 219 HTML-AAM role subtests in WebKit, 212 in Chromium, and all 8 Core-AAM role subtests in both. The rendered audit includes a `computed_roles` sample. |
 | [ARIA spec sync](corpus/aria/README.md) | The engine's ARIA tables are pinned against the official `roleInfo.js` and `html-aria` at exact commits; a weekly workflow fails when the W3C sources move. Measured divergences are documented exceptions (2 draft-1.3 roles accepted, 3 deliberately stricter required attributes). |
-| [Precision gate](.github/workflows/precision.yml) | The official W3C ACT cases run on every change to main and weekly. The gate rejects false positives on 692 of the 694 rule-case pairs (matched by ACT rule id; the other two are layout-fragile fixtures, documented in the gate and printed each run) and enforces 212 confirmed detections from `tests/act_failures_locked.json`, including the 2 WebKit scroll-region ones. Browser regressions exercise the focus rule separately. The job also detects changes to the pinned W3C corpus. |
+| [Precision gate](.github/workflows/precision.yml) | The official W3C ACT cases run on every change to main and weekly. The gate requires exactly one automatic result for each of the 758 rule-case pairs. It rejects false positives on 756 pairs (two documented exceptions depend on layout) and enforces 234 confirmed detections from `tests/act_failures_locked.json`, including the 2 WebKit scroll-region ones. Browser regressions exercise the focus rule separately. The job also detects changes to the pinned W3C corpus. |
 | [Frozen corpus](corpus/README.md) | The engine detected all 18 injected faults and flagged none of the three controls. These cases come from the engine's own mutation bank. Other engines can submit results to the same scorer. |
 | [Live axe-core benchmark](bench/README.md) | Four public pages compared across static, rendered and axe passes. Differences identify cases for manual review. Raw results and the validation procedure are public. |
 
@@ -380,14 +415,15 @@ comes out as a question; `a11y_oracle` records the answer with its evidence.
 
 ```sh
 achander audit --url https://example.com > audit.json
-python3 scripts/act_report.py --repo /path/to/wcag-act-rules --scroll-browser webkit \
+python3 scripts/act_report.py --repo /path/to/wcag-act-rules --lang en --development --scroll-browser webkit \
   --answers docs/act-oracle-review-records.json --out-dir /tmp/act-assisted
 ```
 
 Pass the static report to the MCP tool `a11y_oracle` with `answers` containing
 `question_id`, `answer` (`yes` or `no`) and an `observation` of the content.
-Image questions cover images with `src`, image buttons and URLs in inline
-CSS backgrounds. Visual inspection remains the reviewer's job.
+Image questions cover images with `src`, image buttons, inline CSS background
+URLs, SVG `image` references and HTML `object` resources identified as images.
+They stay outside the score. Visual inspection remains the reviewer's job.
 
 `scripts/act_report.py --answers` imports sealed answers for the same URL,
 source hash and questions. Unanswered or omitted image questions keep a

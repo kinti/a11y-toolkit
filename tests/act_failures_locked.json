@@ -1,7 +1,7 @@
 {
  "corpus_commit": "1255390731136befaf5935642af5e53d778739df",
- "engine_version": "5.58.1",
- "generated": "2026-12-11",
+ "engine_version": "5.61.0",
+ "generated": "2026-12-12",
  "environment_sensitive": [
   "oj04fd"
  ],
@@ -639,6 +639,46 @@
    "https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases/b5c3f8/98681b2a7949e49b2da1b353f70e688528fe7ddc.html"
   ],
   [
+   "bc4a75",
+   "https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases/bc4a75/0763ce51664b522eb3ed2c5479e11f4ed91e871c.html"
+  ],
+  [
+   "bc4a75",
+   "https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases/bc4a75/0fd4574e8dd585f4cb14c20f9966bf94f2139ea9.html"
+  ],
+  [
+   "bc4a75",
+   "https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases/bc4a75/497cd2bb724541d56e49a57e38d5a7e2fabffc6a.html"
+  ],
+  [
+   "bc4a75",
+   "https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases/bc4a75/52c725e462af074a3559cf4bf4d4dd2386168938.html"
+  ],
+  [
+   "bc4a75",
+   "https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases/bc4a75/5e0e88f9ed776c89735d7db606c1381a7a1fb877.html"
+  ],
+  [
+   "bc4a75",
+   "https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases/bc4a75/874032cb82216878366f02dd2d98e6c8047a1612.html"
+  ],
+  [
+   "bc4a75",
+   "https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases/bc4a75/8b65672c9aefc4957b09a338eb85ad7dff6e53de.html"
+  ],
+  [
+   "bc4a75",
+   "https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases/bc4a75/a50706ecd9b49e0f16b022668895c5e12cb2eeb5.html"
+  ],
+  [
+   "bc4a75",
+   "https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases/bc4a75/dd4d60acdda2a92253d4fc09cff248e9e0e3eb74.html"
+  ],
+  [
+   "bc4a75",
+   "https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases/bc4a75/f656ec33b2faf9fa804c61d09102fc70e1b916d2.html"
+  ],
+  [
    "bc659a",
    "https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases/bc659a/56857820788db21498e95a5cbba65d59a9a2b892.html"
   ],
@@ -743,6 +783,18 @@
    "https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases/cae760/c7e0fce611f126d32f7e10200fdffd4cb5b5ceec.html"
   ],
   [
+   "d0f69e",
+   "https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases/d0f69e/1a0ee1b5549d2f1eebd337e85cae8487331ab723.html"
+  ],
+  [
+   "d0f69e",
+   "https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases/d0f69e/664972feaac1097f9365d73aac844c81fa927fa2.html"
+  ],
+  [
+   "d0f69e",
+   "https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases/d0f69e/6bb6ca5dcdbd1fef063561f61de88740db24bd5d.html"
+  ],
+  [
    "de46e4",
    "https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases/de46e4/49b66676ed867c75368e31c1e06b28255df8089e.html"
   ],
@@ -815,6 +867,22 @@
    "https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases/e086e5/bd816c3ef10b8982f18411e1623887d2444d7311.html"
   ],
   [
+   "ff89c9",
+   "https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases/ff89c9/2fb70cb7f44a01a2d75f4ef7ca7992cf3fb4fe1d.html"
+  ],
+  [
+   "ff89c9",
+   "https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases/ff89c9/52508dc0ac389108301d7cbd7f931be45a45741f.html"
+  ],
+  [
+   "ff89c9",
+   "https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases/ff89c9/cd55d1d52c286ac6b342155dde8fcfa49c82ae4a.html"
+  ],
+  [
+   "ff89c9",
+   "https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases/ff89c9/f8e3dbe601969ab54954447e04ae384eb52d7082.html"
+  ],
+  [
    "ffd0e9",
    "https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases/ffd0e9/0bf7d49ddf99066b816fe42e5cd827a15c7ad24d.html"
   ],
@@ -845,6 +913,26 @@
   [
    "ffd0e9",
    "https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases/ffd0e9/d37f6335303b2a57c3f81d1d602287952f27ab8e.html"
+  ],
+  [
+   "kb1m8s",
+   "https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases/kb1m8s/1345bf067f66f2ee893f75e43d72121a0119d6b1.html"
+  ],
+  [
+   "kb1m8s",
+   "https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases/kb1m8s/17a785ed25669522866f98997f76d69150243c8b.html"
+  ],
+  [
+   "kb1m8s",
+   "https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases/kb1m8s/358fa0b821c3118de63adfbe37bd0e85a3bd6f8c.html"
+  ],
+  [
+   "kb1m8s",
+   "https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases/kb1m8s/7cddc927da518cc9b170051a9010e256068c875b.html"
+  ],
+  [
+   "kb1m8s",
+   "https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases/kb1m8s/d2abba923939b3ef37ff7900eb9d1d3f37993e53.html"
   ],
   [
    "m6b1q3",

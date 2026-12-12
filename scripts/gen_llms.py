@@ -45,6 +45,13 @@ def _cifras_act():
     casos = re.search(r'Casos corridos: (\d+)', texto)
     sello = re.search(r'Generado el (\d{4}-\d{2}-\d{2}) contra w3c/wcag-act-rules (\S+)\.',
                       texto)
+    if '**Approved rules**' in texto:
+        form = r'\*\*%s rules\*\* · (\d+) complete, (\d+) partial, (\d+) inconsistent out of (\d+)'
+        apr = re.search(form % 'Approved', texto)
+        pro = re.search(form % 'Proposed', texto)
+        fallos = re.search(r'\*\*Expected failures detected\*\* · (\d+)/(\d+)', texto)
+        casos = re.search(r'(\d+) cases across ', texto)
+        sello = re.search(r'Generated on (\d{4}-\d{2}-\d{2}) against w3c/wcag-act-rules (\S+)\.', texto)
     if not (apr and pro and fallos and casos):
         return []
     comp, parc, inc, total = (int(x) for x in apr.groups())

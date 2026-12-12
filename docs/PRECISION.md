@@ -241,7 +241,8 @@ Additions are backward compatible for consumers that ignore unknown keys.
   beyond the six examples. Never derive it from `examples.length`.
 - `coverage` is an array of per selector objects:
   `{selector, found, examined, budget, truncated, reason?}`.
-- `coverage_truncated` is true when at least one rule input hit its budget.
+- `coverage_truncated` is true when at least one rule input hit its budget
+  or a required frame or focus probe could not be measured reliably.
   The diagnostic `body *` selector is excluded.
 - `focus_obscured` examples carry `{example, cover, overlap}`.
 - `focus_obscured_review` is a low review finding, not a failure.
@@ -611,8 +612,8 @@ cleaner than it was. Each case was reproduced before any code changed.
    incomplete coverage: what it did not look at stays unreviewed.
 2. **The crawler dropped the directory slash.** From `/docs/`,
    `href="intro"` was resolved against `/docs` and audited `/intro`. The
-   final URL keeps its slash, and deduplication goes through page identity,
-   which now ignores the trailing slash.
+   final URL keeps its slash. The initial fix also ignored the trailing
+   slash in page identity. Section 15 explains why that part changed.
 3. **The precision gate under-protected what it published.** Assertions
    were matched by case title, and the generator joins several signals per
    title: 98 pairs of 4 rules (b4f0c3, afw4f7, 09o5cg, bisz58) were never
@@ -632,3 +633,168 @@ cleaner than it was. Each case was reproduced before any code changed.
 Reproduce with `tests/test_false_greens.py` (crawler, rule-id matching,
 scope) and `tests/test_rendered_fixes.py H` (iframes, both languages,
 budget, evidence, disprove).
+
+## 15. Stability checks
+
+The 5.61.0 review found that a complete-looking score could conceal an
+unmeasured control. Insert 8,000 hidden elements with `role="note"` before
+an unnamed button. The button falls outside the selector budget. The
+score still describes the observed sample, so inspect coverage before
+using that number. The same rule applies to nested reports. The engine
+keeps positive evidence and withholds resolutions for the whole incomplete
+measurement. It cannot yet attribute every gap to individual findings.
+
+The crawler distinguishes `/shop` from `/shop/` even when both return 200.
+An observed redirect can establish a shared destination, consistent with
+[RFC 3986 section 6.2.4](https://www.rfc-editor.org/rfc/rfc3986#section-6.2.4).
+Resolving links against that destination preserves directory semantics.
+Invalid URL entries produce a diagnostic per source and leave valid links
+available. An exhausted sitemap remains the source of the sample.
+
+### Keyboard and visual evidence
+
+The snapshot records interactive elements in open shadow roots. A real
+Tab walk uses browser node identity so repeated button names do not end
+the walk. A verified wrap or document boundary allows completion.
+Repeated ambiguous stops and an exhausted allowance produce separate
+incomplete states. The allowance is twice the inventory size plus ten,
+capped at 10,000 recorded stops. Rebuild stale baselines after checking
+newly inventoried elements.
+
+For CSS masks and clips, the rendered audit keeps node handles in each
+scanned frame. It attempts up to eight candidates per document. After
+returning to the control by keyboard it captures the bounding box with
+the control painted and transparent, then repeats the pair with the mask
+or clip removed. It restores inline styles and checks focus, geometry
+and repeat captures. Repeat captures allow a one-level RGB rounding
+difference only on pixels that remain distinct from the background.
+Complete loss requires zero pixels attributable to
+the control in the original pair and a positive contribution in the
+unmasked pair. This works over patterned backgrounds and preserves solid
+swatches. If focus removes the mask, the mask check stops there.
+
+The low review threshold is a loss of at least one quarter of the
+contributing pixels. This is a sampling heuristic. The
+[WCAG 2.2 minimum criterion](https://www.w3.org/WAI/WCAG22/Understanding/focus-not-obscured-minimum.html)
+concerns a completely hidden component at keyboard focus. A partial clip
+alone does not establish failure. The probe measures the component box,
+excludes boxes above 500,000 CSS pixels or outside the viewport, and
+records unavailable captures as gaps. External focus indicators need
+[a separate visibility check](https://www.w3.org/WAI/WCAG22/Understanding/focus-visible.html).
+Forced-color emulation pairs the same nodes in both modes and compares
+focus styles against rest. Verify the result on a keyboard with Windows
+High Contrast, especially for custom indicators and pseudo-elements.
+
+### Reproduction
+
+Run `make test` with local Playwright and Chromium installed. The focused
+checks below are also independently executable with `python3`.
+
+| Test | Regression and control |
+| --- | --- |
+| `tests/test_measurement_integrity.py` | Partial pages and batches, unchanged ledger, comparable example caps, refresh boundary and CLI JSON |
+| `tests/test_precision_axe.py` | 8,001 selector candidates and the fifth frame |
+| `tests/test_false_greens.py` | Directory redirect, distinct pages, malformed entries and sitemap exhaustion |
+| `tests/test_round4.py` and `tests/test_pool_lifecycle.py` | Exact cleanup counts, launch failure and recovery after missing storage state |
+| `tests/test_walk.py` and `tests/test_budget_structural.py` | Loss of shadow stop 16, one button, repeated labels and ambiguous generated stops |
+| `tests/test_focus_visual_evidence.py` | Seventh and ninth controls, frame, failed capture, patterned background, swatch, partial clip, visible skip link and button permutations |
+| `tests/test_trace_expect.py` | Removed live role, hidden descendants, empty notification, busy region, eligible update and changed script expectations |
+
+These are local regression cases. They neither expand the published ACT
+corpus nor establish what a screen reader actually spoke.
+
+## 16. ACT target selection and structural rules
+
+The 12 December 2026 development build used the same
+[W3C corpus revision](https://github.com/w3c/wcag-act-rules/tree/1255390731136befaf5935642af5e53d778739df)
+as the earlier measurement. The corpus contains 1,211 cases. Achander
+mapped 758 of them to 47 active atomic rules. The retired duplicate-ID
+mapping has no fixture in this revision. Playwright 1.59.0 ran
+`0ssw9k` in WebKit and the other rendered checks in Chromium.
+
+| Measurement | Previous automatic | Current automatic, same cases | Current automatic, all mapped | Assisted, all mapped |
+| --- | ---: | ---: | ---: | ---: |
+| Exact outcomes | 497/694 | 669/694 | 733/758 | 756/758 |
+| Expected failures detected | 213/224 | 213/224 | 235/246 | 246/246 |
+| False positives observed | 0 | 0 | 0 | 0 |
+| Differences between passed and inapplicable | 174 | 0 | 0 | 0 |
+| Unanswered content judgments | 23 | 25 | 25 | 2 |
+
+The automatic run retains every previous exact match. Of the 174 prior
+differences in applicability, 172 now match exactly. Two embedded images
+now trigger a question. The 25 automatic `cantTell` results comprise 14
+expected passes and 11 expected failures. The 23 earlier answers are used
+only in the [assisted review](act-oracle-review.md), which documents how
+fixture titles exposed the expected result in 11 cases. The two additional
+images still need independent review. There were no capture errors.
+
+### What the four proposals measure
+
+| W3C proposal | Signal | Exact outcomes | Expected failures detected |
+| --- | --- | ---: | ---: |
+| [Required context role](https://www.w3.org/WAI/standards-guidelines/act/rules/ff89c9/proposed/) | `role_orphan` | 15/15 | 4/4 |
+| [Required owned elements](https://www.w3.org/WAI/standards-guidelines/act/rules/bc4a75/proposed/) | `aria_owned_invalid` | 24/24 | 10/10 |
+| [Prohibited global properties](https://www.w3.org/WAI/standards-guidelines/act/rules/kb1m8s/proposed/) | `aria_global_prohibited` | 9/9 | 5/5 |
+| [Header cell associations](https://www.w3.org/WAI/standards-guidelines/act/rules/d0f69e/proposed/) | `table_header_unassigned` | 16/16 | 3/3 |
+
+A separate WebKit replay of these same four rules matched all 64
+outcomes, including the 22 expected failures. The table counts each
+case once, using Chromium for the published automatic measurement.
+
+A tab inside a list has the wrong context and the list owns an unexpected
+role. A table with two column headers and one data cell spanning both
+columns has an association for each header. If two data cells explicitly
+reference only the first header through `headers`, the second header can
+be unassigned. A menu marked `aria-busy="true"` may still be loading.
+The owned-role check waits for a subsequent audit of the settled state.
+
+The rendered model follows computed roles, slots, open shadow roots,
+presentational wrappers and same-root `aria-owns`. It approximates the
+accessibility tree. Browser and assistive technology behavior can differ.
+The context, owned-role and header findings have medium severity. A
+prohibited property such as `aria-label` on a paragraph triggers low
+severity review. The [ARIA rule](https://www.w3.org/WAI/standards-guidelines/act/rules/kb1m8s/proposed/)
+can fail even when WCAG 1.3.1 is satisfied. The implementation report
+scores that ARIA condition directly. The general EARL export keeps its
+usual `cantTell` for low-severity findings.
+
+The header check handles regular table and grid rows, column spans,
+ordinary row spans and explicit references. It defers group scopes,
+spanning row headers, virtual row or column indexes and tables exceeding
+32,000 occupied positions. `act_skipped` records unresolved structures
+including ownership cycles. The implementation runner rejects a skipped
+structure for the rule under test. `act_targets` records candidate counts
+by rule, independently of capped finding examples. A count alone cannot
+establish WCAG conformance.
+
+### How to reproduce the measurements
+
+Check out the revision above including `test-assets`, install Playwright
+1.59.0 with Chromium and WebKit, then run the following from the engine
+checkout.
+
+```sh
+export A11Y_ACT_REPO=/path/to/wcag-act-rules
+python3 scripts/act_report.py --repo "$A11Y_ACT_REPO" --scroll-browser webkit --lang en --development --out-dir /tmp/act-auto
+python3 scripts/act_report.py --repo "$A11Y_ACT_REPO" --scroll-browser webkit --lang en --development --answers docs/act-oracle-review-records.json --out-dir /tmp/act-assisted
+python3 tests/test_act_structure.py
+python3 tests/test_precision_gate.py
+```
+
+The [automatic report](act-report-summary.md) uses rule-specific parsing
+for 27 static rules. It uses measured targets for nine browser rules.
+Other checks retain their earlier applicability heuristics. The static
+parser cannot resolve every CSS rule, resource load or script change.
+Recognizing an applicable ARIA attribute does not expand the set of
+invalid attributes a detector can flag. For example, `5c01ea` still
+checks only `aria-sort` and `aria-orientation`. A complete result in this
+corpus does not guarantee complete coverage of the specification.
+
+The gate requires exactly one automatic assertion per mapped pair. It
+checks exact outcomes on the 474 cases under those 27 static rules and
+all 64 new cases. For the 38 cases under the three content rules it checks
+whether review is required. The existing two layout-sensitive exceptions
+apply to the false-positive check. The detection lock now contains 235
+pairs. It enforces 234 and leaves the pixel-dependent focus case to its
+dedicated browser tests. Regeneration refuses to discard confirmed
+detections on the same corpus revision.

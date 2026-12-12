@@ -18,8 +18,8 @@ w3.org (es la IDENTIDAD del caso), pero el HTML se lee del clon. El modo
 pasada, sin reintentos que re-armen el limitador).
 
 Outcome por regla: alguna señal mapeada disparó → earl:failed; si no →
-earl:passed si la página tiene el constructo que la regla mira (tabla
-_APLICA), earl:inapplicable si no. Las reglas semiautomáticas (qt1vmo,
+earl:passed si hay un objetivo en el DOM o en el parser estático (las demás
+reglas usan _APLICA), earl:inapplicable si no. Las reglas semiautomáticas (qt1vmo,
 c4a8a4, 0va7u6: exigen juzgar el contenido) nunca salen earl:passed por sí
 solas: el motor pregunta (questions del informe estático) y el caso sale
 earl:cantTell si preguntó, earl:inapplicable si no tenía nada que preguntar.
@@ -46,6 +46,7 @@ from collections import defaultdict
 AQUI = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, AQUI)
 
+from a11y_toolkit import a11yaudit as audit  # noqa: E402
 from a11y_toolkit.a11yaudit import audit_html, completed_report_pages, QUESTION_RULES  # noqa: E402
 from a11y_toolkit.a11yact import ACT_MAP  # noqa: E402
 from a11y_toolkit.a11yoracle import ORACLE_FORMAT, verify_record  # noqa: E402
@@ -108,12 +109,193 @@ _APLICA = {
 _POR_DEFECTO = rb'<html'
 
 
-def _outcome(señales, disparadas, html_bytes):
+# Reuse the static parser's visibility, role, CSS, language and media logic.
+# This layer selects targets only. Findings still come from the normal audit.
+_SPACING_RULES = {'letter-spacing': '24afc2', 'line-height': '78fd32', 'word-spacing': '9e45ec'}
+_ROLE_RULES = {'button': '97a4e1', 'link': 'c487ae', 'heading': 'ffd0e9',
+               'menuitem': 'm6b1q3', 'menuitemcheckbox': 'm6b1q3', 'menuitemradio': 'm6b1q3'}
+_FIELD_ROLES = {'checkbox', 'combobox', 'listbox', 'menuitemcheckbox', 'menuitemradio',
+                'radio', 'searchbox', 'slider', 'spinbutton', 'switch', 'textbox'}
+_STATIC_RULES = set(_ROLE_RULES.values()) | set(_SPACING_RULES.values()) | {
+    'e086e5', '2t702h', '73f2c2', '59796f', '23a2a8', '7d6734', '8fc3b6', 'cae760',
+    '674b10', '4e8ab6', '6a7281', '5c01ea', '6cfa84', 'bc659a', 'bisz58', 'b4f0c3',
+    'a25f45', 'de46e4', 'b33eff', '2ee8b8',
+}
+
+
+class _ActTargets(audit._Auditor):
+    """Recognize candidate constructs without consulting fixture metadata."""
+
+    def __init__(self):
+        super().__init__()
+        self.targets = set()
+        self.summaries = set()
+        self.label_candidates = set()
+
+    def _effective_lang_check(self):
+        for tag, attrs, *_ in reversed(self._el_stack):
+            if tag in ('html', 'head'):
+                break
+            if 'lang' in attrs:
+                if attrs['lang']:
+                    self.targets.add('de46e4')
+                break
+        super()._effective_lang_check()
+
+    def handle_starttag(self, tag, attrs):
+        parent = self._el_stack[-1] if self._el_stack else None
+        a = dict(reversed(attrs))  # HTML keeps the first duplicate
+        inherited = self._hidden_stack[-1][0] or self._in_template
+        super().handle_starttag(tag, attrs)
+        if self._in_template or tag == 'math' or any(t == 'math' for t, *_ in self._el_stack):
+            return
+        add = self.targets.add
+        kind = (a.get('type') or 'text').strip().lower() if tag == 'input' else ''
+        explicit = audit._explicit_role(a)
+        implicit = audit._implicit_role(tag, a) or audit._IMPLICIT_ROLE_FIXED.get(tag)
+        if tag in ('a', 'area') and 'href' in a:
+            implicit = 'link'
+        elif kind in audit._INPUT_TEXTUAL:
+            implicit = implicit or ('searchbox' if kind == 'search' else 'textbox')
+        role = explicit or implicit
+        aria = audit._ARIA_ATTRS.intersection(a)
+        if any(a[attr] for attr in aria):
+            add('6a7281')
+        if (a.get('aria-hidden') or '').strip().lower() == 'true':
+            add('6cfa84')
+        if tag == 'meta':
+            content = a.get('content') or ''
+            if (a.get('http-equiv') or '').lower() == 'refresh' and audit._refresh_delay(content):
+                self.targets.update(('bc659a', 'bisz58'))
+            if (a.get('name') or '').lower() == 'viewport' and re.search(
+                    r'(?:^|[,;\s])(?:maximum-scale|user-scalable)\s*=', content, re.I):
+                add('b4f0c3')
+        summary = tag == 'summary' and parent and parent[0] == 'details'
+        if summary:
+            key = id(parent[1])
+            summary = key not in self.summaries
+            self.summaries.add(key)
+        if (inherited or 'hidden' in a or 'inert' in a or kind == 'hidden'
+                or (a.get('aria-hidden') or '').strip().lower() == 'true'
+                or self._RE_RULE_DISPLAY.search((a.get('style') or '').lower())
+                or self._focus_hidden_class()):
+            return
+        if aria:
+            add('5c01ea')
+        if (a.get('role') or '').strip():
+            add('674b10')
+        if explicit and explicit != implicit:
+            add('4e8ab6')
+        if summary and explicit in (None, 'presentation', 'none'):
+            add('2t702h')
+        if role in {'button', 'link', 'tab', 'option', 'treeitem', 'switch', 'checkbox', 'radio',
+                    'menuitem', 'menuitemcheckbox', 'menuitemradio'} and (
+                'aria-label' in a or 'aria-labelledby' in a):
+            if tag == 'input' and kind in ('submit', 'button', 'reset') and a.get('value'):
+                add('2ee8b8')
+            elif tag not in audit.VOID_TAGS and self._el_stack:
+                self.label_candidates.add(id(self._el_stack[-1][1]))
+        if kind == 'image':
+            add('59796f')
+        elif role in _ROLE_RULES:
+            add(_ROLE_RULES[role])
+        if role in ('doc-biblioref', 'doc-glossref', 'doc-noteref', 'doc-backlink'):
+            add('c487ae')
+        if role in _FIELD_ROLES or (kind == 'color' and not explicit):
+            add('e086e5')
+        if tag in ('input', 'textarea', 'select') and (
+                (a.get('autocomplete') or '').strip().lower() not in ('', 'on', 'off')
+                and kind not in ('button', 'checkbox', 'file', 'image', 'radio', 'reset', 'submit')
+                and 'disabled' not in a and (a.get('aria-disabled') or '').lower() != 'true'
+                and not any(t == 'fieldset' and 'disabled' in at for t, at, *_ in self._el_stack)):
+            add('73f2c2')
+        if self._svg_depth:
+            if explicit in ('img', 'graphics-document', 'graphics-symbol'):
+                add('7d6734')
+        elif tag == 'img' or role == 'img':
+            add('23a2a8')
+        if tag == 'object' and not explicit and audit._object_renders_nontext(a):
+            add('8fc3b6')
+        if tag == 'iframe' and role not in ('presentation', 'none') and not re.match(
+                r'\s*-\d+', a.get('tabindex') or ''):
+            add('cae760')
+        if tag in ('th', 'td') and 'headers' in a:
+            for t, at, *_ in reversed(self._el_stack):
+                if t == 'table':
+                    if audit._explicit_role(at) in (None, 'table', 'grid', 'treegrid'):
+                        styles = [at.get('style') or '']
+                        classes = {'.' + cls for cls in (at.get('class') or '').split()}
+                        styles += [body for selector, body in self._RE_RULE.findall(self._styles_text)
+                                   if selector.strip() in classes]
+                        if not any(audit._CSS_OFFSCREEN_RX.search(x) and audit._CSS_FAR_RX.search(x)
+                                   for x in styles):
+                            add('a25f45')
+                    break
+
+    def handle_data(self, data):
+        super().handle_data(data)
+        if not data.strip() or getattr(self, '_in_script', False) or self._in_style or self._in_template:
+            return
+        if self._css_hidden_stack[-1] or self._svg_depth or self._focus_hidden_class():
+            return
+        if any(id(attrs) in self.label_candidates for _, attrs, *_ in self._el_stack):
+            self.targets.add('2ee8b8')
+        # A visible descendant can inherit the inline spacing. A nearer
+        # declaration wins even if the parent's declaration was important.
+        remaining = set(_SPACING_RULES)
+        inherited = set()
+        for i in range(len(self._el_stack) - 1, -1, -1):
+            style = self._el_stack[i][1].get('style') or ''
+            if audit._CSS_INVISIBLE_RX.search(style) or (audit._CSS_OFFSCREEN_RX.search(style)
+                                                        and audit._CSS_FAR_RX.search(style)):
+                return
+            declared = audit._css_declarations(style)
+            for prop in remaining.intersection(declared):
+                remaining.remove(prop)
+                if i < len(self._el_stack) - 1 and prop in audit._own_important_spacing(self._el_stack[:i + 1]):
+                    inherited.add(_SPACING_RULES[prop])
+        self.targets.update(inherited)
+
+    def close(self):
+        super().close()
+        for _, prop, _, chain, fixed in self._spacing_pending:
+            if fixed is not None:
+                font, *_ = audit._font_size_px(chain, [], bool(self._icon_links))
+                if font and fixed[0] * audit._TEXT_MIN_EM * font <= fixed[1]:
+                    continue
+            self.targets.add(_SPACING_RULES[prop])
+        for _, declaration, orientation, _ in audit._css_rules(self._styles_text):
+            if not orientation:
+                continue
+            props = audit._css_declarations(declaration)
+            transform = props.get('transform', ('',))[0]
+            if 'rotate' in props or (re.search(r'\b(?:rotate(?:z|3d)?|matrix(?:3d)?)\(', transform, re.I)
+                                     and audit._css_transform_deg(transform) is not None):
+                self.targets.add('b33eff')
+
+
+def _static_applies(rule_id, html_bytes):
+    parser = _ActTargets()
+    parser.feed(html_bytes.decode('utf-8', 'replace'))
+    parser.close()
+    return rule_id in parser.targets
+
+
+def _outcome(señales, disparadas, html_bytes, rule_id=None, targets=None):
+    if rule_id in REGLAS_RENDERIZADAS and rule_id != 'oj04fd':
+        count = (targets or {}).get(rule_id)
+        if type(count) is not int or count < 0:
+            raise ValueError(f'Missing rendered ACT measurement for {rule_id}')
     if any(s in disparadas for s in señales):
         fired = sorted(s for s in señales if s in disparadas)
         return 'earl:failed', 'signal fired: ' + ', '.join(fired)
-    aplica = any(re.search(_APLICA.get(s, _POR_DEFECTO), html_bytes, re.I)
-                 for s in señales)
+    if rule_id in (targets or {}):
+        aplica = targets[rule_id] > 0
+    elif rule_id in _STATIC_RULES:
+        aplica = _static_applies(rule_id, html_bytes)
+    else:
+        aplica = any(re.search(_APLICA.get(s, _POR_DEFECTO), html_bytes, re.I)
+                     for s in señales)
     return ('earl:passed', 'applicable, no violation') if aplica else \
            ('earl:inapplicable', 'construct absent')
 
@@ -224,6 +406,33 @@ def _test_case(rid, señales, isPartOf):
     proteger las reglas de varias señales (revisión externa 11-dic)."""
     return {'@type': 'TestCase', 'title': ', '.join(señales),
             'identifier': rid, 'isPartOf': isPartOf}
+
+
+def automatic_pairs(graph, cases):
+    """Require one automatic decision per mapped case before scoring a run."""
+    expected = {(c['ruleId'], c['url']) for c in cases if c['ruleId'] in REGLA_SEÑALES}
+    if not expected or not graph or graph[0].get('@type') != 'Assertor':
+        raise ValueError('Missing ACT cases or EARL assertor')
+    observed = {}
+    for subject in graph[1:]:
+        assertions = subject.get('assertions') or []
+        if len(assertions) != 1:
+            raise ValueError('Expected exactly one assertion per ACT subject')
+        assertion = assertions[0]
+        rid = (assertion.get('test') or {}).get('identifier')
+        pair = rid, subject.get('source')
+        if pair not in expected or pair in observed:
+            raise ValueError(f'Unexpected or duplicate ACT pair {pair}')
+        result = (assertion.get('result') or {}).get('outcome')
+        allowed = (('earl:cantTell', 'earl:inapplicable') if rid in REGLAS_SEMIAUTO
+                   else ('earl:passed', 'earl:failed', 'earl:inapplicable'))
+        if assertion.get('mode') != 'earl:automatic' or result not in allowed:
+            raise ValueError(f'Invalid automatic ACT result for {pair} ({result})')
+        observed[pair] = result.split(':')[1]
+    missing = expected.difference(observed)
+    if missing:
+        raise ValueError(f'Missing {len(missing)} ACT pairs including {min(missing)}')
+    return observed
 
 
 def evaluar_pares(informe, casos):
@@ -357,7 +566,8 @@ NIVEL_ES = {'complete': 'completa', 'partial': 'parcial',
 # caso que falla sale «passed» por error del banco, no del motor (29/11/2026).
 # 59br37 (texto recortado al 200 %) también se mide en este motor: reordena el
 # viewport a 640×512 dentro del mismo pase y lo restaura.
-REGLAS_RENDERIZADAS = {'afw4f7', 'oj04fd', 'akn7bn', '0ssw9k', '09o5cg', '59br37'}
+REGLAS_RENDERIZADAS = {'afw4f7', 'oj04fd', 'akn7bn', '0ssw9k', '09o5cg', '59br37',
+                        'ff89c9', 'bc4a75', 'kb1m8s', 'd0f69e'}
 
 _RECURSO_EXTERNO = re.compile(
     r"(<(?:img|script|iframe|embed|audio|video|source|track|link)\b[^>]*?"
@@ -468,6 +678,9 @@ def main():
                     'el informe se escribe con sufijo -semiauto')
     ap.add_argument('--scroll-browser', choices=('chromium', 'firefox', 'webkit'),
                     help='Use this browser for ACT 0ssw9k and Chromium for the other rendered rules')
+    ap.add_argument('--lang', choices=('en', 'es'), default='es', help='Summary language')
+    ap.add_argument('--development', action='store_true',
+                    help='Identify a working tree build without claiming a published release')
     ap.add_argument('--out-dir', help='directorio de salida (por defecto docs/)')
     a = ap.parse_args()
 
@@ -564,12 +777,16 @@ def main():
             if failure:
                 raise ValueError(failure['error'])
             if c['ruleId'] in REGLAS_RENDERIZADAS:
+                if rep.get('act_skipped', {}).get(c['ruleId']):
+                    raise ValueError(f'{c["ruleId"]} has unresolved structural candidates')
                 actual = rep['browser']
                 if required and actual != required:
                     raise ValueError(f'{c["ruleId"]} requires {required}; audit used {actual}')
                 browsers[c['ruleId']].add(actual)
             disparadas = {f.get('signal') for f in rep['findings']}
             disparadas.update(f.get('signal') for f in rep.get('aaa', []))
+            if not _semiauto(señales):
+                outcome, info = _outcome(señales, disparadas, html, c['ruleId'], rep.get('act_targets'))
         except Exception as e:  # noqa: BLE001
             errores.append({'testcase': c['testcaseId'], 'error': str(e)})
             # un caso que no se pudo correr se declara sin probar: nunca cuenta
@@ -581,7 +798,7 @@ def main():
                 'result': {'@type': 'TestResult', 'outcome': 'earl:untested', 'info': str(e)},
                 'test': prueba}]})
             continue
-        info, modo = None, 'earl:automatic'
+        modo = 'earl:automatic'
         if _semiauto(señales):
             registro = _current_record(respuestas, rep, señales)
             if registro:
@@ -594,8 +811,6 @@ def main():
                 semi_con_respuesta.add(c['ruleId'])
             else:
                 semi_stats['asked' if outcome == 'earl:cantTell' else 'no_question'] += 1
-        else:
-            outcome, info = _outcome(señales, disparadas, html)
         consist[c['ruleId']][f'{esperado}→{outcome}'] += 1
         resultados[c['ruleId']].append(
             {'expected': c['expected'], 'outcomes': [outcome.replace('earl:', '')],
@@ -616,6 +831,8 @@ def main():
     if servidor:
         servidor.cerrar()
 
+    version = _version() + ('+dev' if a.development else '')
+    project_url = 'https://github.com/kinti/achander'
     informe = {
         # contexto y forma oficiales (content/report/earl.md del clon): la
         # herramienta es un nodo Assertor y cada aserción nombra su
@@ -624,10 +841,10 @@ def main():
         'name': 'a11y-toolkit',
         'website': 'https://github.com/kinti/achander',
         '@graph': [{
-            '@id': f'https://github.com/kinti/achander/releases/tag/v{_version()}',
+            '@id': project_url if a.development else f'{project_url}/releases/tag/v{version}',
             '@type': 'Assertor',
             'name': 'a11y-toolkit',
-            'release': {'@type': 'Version', 'revision': _version()},
+            'release': {'@type': 'Version', 'revision': version},
         }] + grafo,
     }
     os.makedirs(carpeta, exist_ok=True)
@@ -648,6 +865,8 @@ def main():
 
     def estado(rid):
         m = metadatos.get(rid, {})
+        if a.lang == 'en':
+            return 'retired' if m.get('deprecated') else 'proposed' if m.get('proposed') else 'approved'
         if m.get('deprecated'):
             return 'retirada'
         return 'propuesta' if m.get('proposed') else 'aprobada'
@@ -713,7 +932,7 @@ def main():
             if esperado == 'failed':
                 fallos_esp += n
                 fallos_det += n if obtenido == 'failed' else 0
-    pct = round(100 * exactas / total) if total else 0
+    pct = f'{100 * exactas / total:.2f}' if total else '0.00'
     def frase(r):
         return (f'{r["complete"]} completas, {r["partial"]} parciales, '
                 f'{r["inconsistent"]} incoherentes, de {r["total"]}')
@@ -740,6 +959,45 @@ def main():
                f'{_commit_clon(a.repo)}.',
                '', 'Datos aportados por el proveedor; el W3C no los verifica',
                'ni respalda (alcance del listado oficial).', '']
+    if a.lang == 'en':
+        lineas = [
+            '# ACT implementation — Achander ' + version, '',
+            f'{len(grafo)} cases across {len(consist)} rules with {len(errores)} capture errors.', '',
+            'The W3C consistency algorithm groups passing and inapplicable outcomes for '
+            'its false-positive check. Exact agreement below distinguishes the two. '
+            'Complete describes the tested cases on this revision of the corpus. '
+            'See [scope and limitations](PRECISION.md#16-act-target-selection-and-structural-rules).', '',
+            f'**Approved rules** · {apr["complete"]} complete, {apr["partial"]} partial, '
+            f'{apr["inconsistent"]} inconsistent out of {apr["total"]}', '',
+            f'**Proposed rules** · {pro["complete"]} complete, {pro["partial"]} partial, '
+            f'{pro["inconsistent"]} inconsistent out of {pro["total"]}', '',
+            f'**Expected failures detected** · {fallos_det}/{fallos_esp}', '',
+            f'**Exact outcomes** · {exactas}/{total} ({pct}%). '
+            f'{applicability} differences between passed and inapplicable. '
+            f'{total - exactas - applicability} other differences.', '']
+        if browsers:
+            for engine, rules in sorted(groups.items()):
+                lineas += [f'- {engine} ran {", ".join(rules)}.']
+            lineas.append('')
+        if semis:
+            lineas += [
+                f'The content judgments for {", ".join(semis)} require evidence. '
+                f'{semi_stats["answered"]} cases used verified answers (earl:semiAuto). '
+                f'{semi_stats["asked"]} await answers (earl:cantTell). '
+                f'{semi_stats["no_question"]} had no question (earl:inapplicable). '
+                f'{rejected_count} records failed verification.', '']
+        lineas += ['| Rule | State | Consistency | Declared WCAG requirements | Expected → observed (count) |',
+                   '| --- | --- | --- | --- | --- |']
+        for rid in sorted(nivel):
+            url = 'https://www.w3.org/WAI/standards-guidelines/act/rules/' + rid + '/'
+            if estado(rid) != 'approved':
+                url += 'proposed/'
+            results = ', '.join(f'{key.replace("earl:", "")} ({n})' for key, n in sorted(consist[rid].items()))
+            criteria = ', '.join(declarado_por[rid]) or '—'
+            lineas.append(f'| [{rid}]({url}) | {estado(rid)} | {nivel[rid]} | {criteria} | {results} |')
+        lineas += ['', f'Generated on {time.strftime("%Y-%m-%d")} against w3c/wcag-act-rules '
+                   f'{_commit_clon(a.repo)}.', '',
+                   'Achander supplied these results. W3C has neither verified nor endorsed them.', '']
     with open(out_sum, 'w', encoding='utf-8') as f:
         f.write('\n'.join(lineas))
     # mapa procedimiento → regla ACT: lo que pide el W3C para inscribir una
@@ -748,7 +1006,7 @@ def main():
     # responde, y el registro sellado es la evidencia
     with open(out_map, 'w', encoding='utf-8') as f:
         json.dump({
-            'name': 'a11y-toolkit', 'version': _version(),
+            'name': 'a11y-toolkit', 'version': version,
             'report': f'docs/act-implementation-report{sufijo}.json',
             'actRuleMapping': [
                 {'ruleId': rid, 'ruleName': nombres.get(rid, ''),

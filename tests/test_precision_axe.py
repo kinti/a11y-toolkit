@@ -285,6 +285,14 @@ five += f'<iframe title="Last frame" srcdoc="{escape(child, quote=True)}"></ifra
 limited = audit_dom_url(_write(_tmp, 'frame_budget', five))
 assert limited['frame_coverage'] == {'found': 5, 'scanned': 4, 'skipped': 1, 'unavailable': 0, 'budget': 4}
 assert limited['coverage_truncated'] is True
+from a11y_toolkit.a11yaudit import completed_report_pages
+assert completed_report_pages({'reports': [limited]})[1]
+crowded = '<span hidden role="note"></span>' * 8000 + '<button style="width:40px;height:40px"></button>'
+cutoff = audit_dom_url(_write(_tmp, 'selector_budget', crowded))
+assert cutoff['coverage_truncated'] and not cutoff.get('page_errors')
+assert any(row['found'] == 8001 and row['examined'] == 8000 and row['truncated']
+           for row in cutoff['coverage'])
+assert completed_report_pages(cutoff)[1] and completed_report_pages({'reports': [cutoff]})[1]
 
 scroll_text = 'Scrollable text that does not fit in the viewport of this preformatted block.'
 scrollers = f'<pre tabindex="-1">{scroll_text}</pre>' * 25

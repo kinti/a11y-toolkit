@@ -18,20 +18,15 @@ sys.path.insert(0, ROOT)
 # Regresión: dos enfocables con la MISMA firma (dos botones-icono sin name,
 # un Edit por fila) truncaban el walk a la segunda aparición; y el diff
 # colapsaba claves duplicadas («sin cambios» ante una duplicación).
-from a11y_toolkit.a11ydiff import (FOCUS_KEY_JS, _walk_focus,  # noqa: E402
-                                   _WALK_STAMP_JS, _WALK_IS_STAMPED_JS,
-                                   _WALK_CLEAN_JS, diff)
+from a11y_toolkit.a11ydiff import FOCUS_KEY_JS, _walk_focus, _WALK_STEP_JS, diff
 
-# 0a. las expresiones de parada son estáticas y por IDENTIDAD de elemento
-assert 'dataset.__a11yWalk' in _WALK_STAMP_JS and 'dataset' in _WALK_IS_STAMPED_JS
-assert "__a11yWalk === '0'" in _WALK_IS_STAMPED_JS
-for _js in (_WALK_STAMP_JS, _WALK_IS_STAMPED_JS, _WALK_CLEAN_JS):
-    assert isinstance(_js, str) and '{' not in _js.split('=>', 1)[0]
+# Identity is local to the walk. The measurement must not mutate page data.
+assert 'state.ids.has(el)' in _WALK_STEP_JS and 'dataset' not in _WALK_STEP_JS
 
 
 class _FakeFocusRing:
     """Anillo de foco con firmas DUPLICADAS a mitad del pase: el stop es la
-    IDENTIDAD del primer elemento (marca dataset), no la firma repetida."""
+    IDENTIDAD del primer elemento, no la firma repetida."""
 
     class _KB:
         def __init__(self, ring):
@@ -45,21 +40,19 @@ class _FakeFocusRing:
     def __init__(self, sigs):
         self.sigs = sigs
         self.i = -1                  # body: nada enfocado aún
-        self.stamped = None
+        self.disposed = False
         self.keyboard = self._KB(self)
 
-    def evaluate(self, expr):
-        if expr == _WALK_STAMP_JS:
-            self.stamped = self.i
-            return self.i >= 0
-        if expr == _WALK_IS_STAMPED_JS:
-            return self.stamped is not None and self.i == self.stamped
-        if expr == _WALK_CLEAN_JS:
-            self.stamped = None
-            return None
-        if expr == FOCUS_KEY_JS:
-            return self.sigs[self.i] if self.i >= 0 else None
-        raise AssertionError('evaluate inesperado: %r' % expr[:50])
+    def evaluate_handle(self, expr):
+        assert 'WeakMap' in expr
+        return self
+
+    def dispose(self):
+        self.disposed = True
+
+    def evaluate(self, expr, handle):
+        assert expr == _WALK_STEP_JS and handle is self
+        return (self.i, self.sigs[self.i]) if self.i >= 0 else None
 
 
 # 0b. el walk atraviesa la firma duplicada y para en la vuelta (identidad)
@@ -67,7 +60,9 @@ _ring = _FakeFocusRing(['button:pay', 'button:edit', 'button:edit', 'button:del'
 _order, _cov = _walk_focus(_ring, 20)
 assert _order == ['button:pay', 'button:edit', 'button:edit', 'button:del'], _order
 assert _cov == 'complete', _cov
-assert _ring.stamped is None, 'la marca se limpia al terminar'
+assert _ring.disposed
+assert _walk_focus(_FakeFocusRing(['a', 'b', 'c']), 1) == (['a'], 'limit-incomplete')
+assert _walk_focus(_FakeFocusRing(['a', 'a']), 5) == (['a', 'a'], 'complete')
 print('0b. walk por identidad: firma duplicada no trunca; vuelta detectada ✓')
 
 # 0b-bis (revisión externa 2026-11-22): la duplicada EN PRIMERA POSICIÓN era
@@ -154,12 +149,28 @@ _uri_c = _pag('carousel',
 _c1, _c2 = _snapshot(_uri_c), _snapshot(_uri_c)
 assert _c1['focus_coverage'] == 'identity-incomplete', _c1
 _d_car = diff(_c1, _c2)
-assert _d_car.get('focus_inconclusive') is True, _d_car
+assert _d_car.get('focus_inconclusive') is True and not _d_car['ok'], _d_car
 print('0f. carrusel CSS: identidad repetida declarada; el diff no afirma igualdad ✓')
 
 _ct = _snapshot(_pag('control', '<button id="one">One</button><button id="two">Two</button><button id="three">Three</button>'))
 assert _ct['focus_order'] == ['#one', '#two', '#three'] and _ct['focus_coverage'] == 'complete', _ct
 print('0g. botones normales: sin cambios ✓')
+
+single = _snapshot(_pag('single', '<button id="solo">Go</button>'))
+assert single['focus_coverage'] == 'complete' and single['focus_order'] == ['#solo'], single
+shadow = ('<div id="host"></div><script>document.getElementById("host").attachShadow({mode:"open"})'
+          '.innerHTML = `' + ''.join('<button id="n%d">Go</button>' % i for i in range(1, 19))
+          + '`</script>')
+full = _snapshot(_pag('long', shadow))
+changed = _snapshot(_pag('lost', shadow.replace('id="n16"', 'id="n16" tabindex="-1"')))
+assert len(full['elements']) == len(full['focus_order']) == 18, full
+assert full['elements'][15]['key'] == '#host→#n16'
+assert diff(full, changed)['focus']['removed'] == ['#host→#n16']
+assert not diff(full, changed)['ok']
+from a11y_toolkit.a11yengines import matrix
+uncertain = matrix('test', ('chromium', 'webkit'), capture=lambda *args: _c1)
+assert not uncertain['ok'] and uncertain['focus_inconclusive'] and not uncertain['divergences']
+print('Single stop, deep inventory and loss of the 16th Tab stop ✓')
 
 FIXTURE = '''<!doctype html><html lang="es"><head><meta charset="utf-8"><title>Fixture walk</title>
 <style>

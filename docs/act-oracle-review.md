@@ -23,14 +23,19 @@ The 12 cases of the other two rules carry content titles.
 | [qt1vmo · Image accessible name is descriptive](https://www.w3.org/WAI/standards-guidelines/act/rules/qt1vmo/) | 6 | 3 | 3 | 6 |
 | **Total** | **23** | **12** | **11** | **23** |
 
-The 2026-12-09 run verified all 23 sealed records against the current rule
-questions and the HTML at commit `1255390731136befaf5935642af5e53d778739df`.
-It covered **694 cases with zero capture errors**, detected **224 of 224
-expected failures** and completed **37 of 37 approved rules** under the
-W3C consistency algorithm. It matched 520 outcomes exactly. The other
-174 differed between `passed` and `inapplicable`. These are project results
-on the pinned corpus. The reproduction command below writes the assisted
-EARL report and rule mapping to `/tmp/act-assisted`.
+The 2026-12-12 development build verified the same 23 records against
+the current questions and HTML at `1255390731136befaf5935642af5e53d778739df`.
+It detected **246 of 246 expected failures** with zero capture errors
+and matched **756 of 758 outcomes** exactly. The W3C consistency algorithm
+classifies 37 of 37 approved rules as complete in this assisted run.
+Two questions remain unanswered. The engine now requests review of a
+raster resource inside SVG `image` and an HTML `object` with image data.
+The existing records do not cover those two fixtures. Both are `cantTell`
+in both runs. No new answers were supplied.
+
+The earlier run on 9 December matched 520 of 694 outcomes exactly. The
+current assisted run matches 692 of those same 694 cases and all 64
+additional cases. [Scope and limitations](PRECISION.md#16-act-target-selection-and-structural-rules)
 
 Chromium detected the missing visible-focus indicator (`oj04fd`) using
 the fixture's original CSS. WebKit detected the two scroll regions that
@@ -42,7 +47,7 @@ To reproduce the assisted report, check out the pinned corpus with its
 `test-assets` directory and install Playwright's Chromium and WebKit.
 
 ```sh
-python3 scripts/act_report.py --repo /path/to/wcag-act-rules --scroll-browser webkit \
+python3 scripts/act_report.py --repo /path/to/wcag-act-rules --lang en --development --scroll-browser webkit \
   --answers docs/act-oracle-review-records.json --out-dir /tmp/act-assisted
 ```
 

@@ -22,9 +22,9 @@ import json
 import re
 import sys
 
-from .a11yaudit import (CRIT, T, _ARIA_GLOBAL, _GRAPHICS_ROLES, _IMPLICIT_ROLE,
+from .a11yaudit import (CRIT, T, _ARIA_GLOBAL, _NAME_PROHIBITED_ROLES, _GRAPHICS_ROLES, _IMPLICIT_ROLE,
                         _IMPLICIT_ROLE_FIXED, _INPUT_ROLE, _INPUT_TEXTUAL, _ROLES_ARIA,
-                        compute_score)
+                        _refresh_delay, compute_score)
 from .contrast import parse_color, decode_png, sample_rgb, hexs, luminance, ratio
 
 # textos de las funciones renderizadas que NO viven en locales (errores de
@@ -122,14 +122,12 @@ def _load_error(error, lang, template='{e}'):
 
 
 _LIMITS_HCM = {
-    'es': ('Heurística de revisión (1.4.3/1.4.11 en HCM): los fills '
-           'coloreados hardcoded en SVG suelen caer al heredado con '
-           'forced-colors. La comprobación definitiva es visual con '
-           'Windows High Contrast — esto la prepara, no la sustituye.'),
-    'en': ('Review heuristic (1.4.3/1.4.11 under HCM): hardcoded SVG fills '
-           'usually fall back to inherited under forced-colors. The definitive '
-           'check is visual on Windows High Contrast — this prepares it, '
-           'it does not replace it.'),
+    'es': ('Revisión de rellenos SVG y de estilos de foco en hasta ocho controles del '
+           'documento principal. La emulación usa foco programático. Comprueba los '
+           'indicadores con teclado y el contraste alto de Windows.'),
+    'en': ('Reviews SVG fills and focus styles on up to eight controls in the main '
+           'document. Emulation uses programmatic focus. Check indicators with the '
+           'keyboard in Windows High Contrast.'),
 }
 _LIMITS_MOTION = {
     'es': ('Mide CSS animations y video[autoplay]. No cubre animaciones '
@@ -193,6 +191,31 @@ def _detect_browser(pw, preferred=None):
         'pip install playwright && playwright install chromium')
 
 
+def _stop_driver(pw):
+    """Stop only a driver we own, including a partially opened session."""
+    if pw is None:
+        return
+    loop = getattr(pw, '_loop', None)
+    try:
+        pw.stop()
+    except Exception:  # noqa: BLE001 — preserve the primary failure
+        pass
+    finally:
+        if loop is not None and asyncio._get_running_loop() is loop:
+            asyncio._set_running_loop(None)
+
+
+def _start_browser(preferred):
+    from playwright.sync_api import sync_playwright
+    pw = sync_playwright().start()
+    try:
+        browser, kind = _detect_browser(pw, preferred)
+    except BaseException:
+        _stop_driver(pw)
+        raise
+    return pw, browser, kind
+
+
 def _get_browser(headless=True, preferred=None):
     """Devuelve un browser del pool (o crea uno si no existe). El driver de
     Playwright lo arranca y posee el PROPIO pool: el browser devuelto vive
@@ -211,9 +234,7 @@ def _get_browser(headless=True, preferred=None):
             (preferred in (None, 'auto') or _POOL['type'] == preferred):
         return _POOL['browser']
     _close_pool()
-    from playwright.sync_api import sync_playwright
-    pw = sync_playwright().start()
-    br, kind = _detect_browser(pw, preferred)
+    pw, br, kind = _start_browser(preferred)
     _POOL['playwright'] = pw
     _POOL['browser'] = br
     _POOL['type'] = kind
@@ -232,17 +253,7 @@ def _close_pool():
             br.close()
         except Exception:  # noqa: BLE001
             pass
-    if pw is not None:
-        try:
-            pw.stop()
-        except Exception:  # noqa: BLE001
-            pass
-    # the driver is gone: its loop must not stay pinned to this thread as a
-    # «running» loop (a closed loop pinned here is the «Event loop is closed»
-    # poison of the old pool)
-    _loop = getattr(pw, '_loop', None)
-    if _loop is not None and asyncio._get_running_loop() is _loop:
-        asyncio._set_running_loop(None)
+    _stop_driver(pw)
 
 
 def _pool_loop():
@@ -300,16 +311,12 @@ class _NoPoolBrowser:
     de vivir, para hosts multihilo que no pueden compartir loop."""
 
     def __init__(self, headless, preferred):
-        from playwright.sync_api import sync_playwright
-        self._pw = sync_playwright().start()
-        self._nav, self.kind = _detect_browser(self._pw, preferred)
-        self._live_pages = 0
+        self._pw, self._nav, self.kind = _start_browser(preferred)
 
     def new_context(self, **kw):
         return self._nav.new_context(**kw)
 
     def new_page(self, **kw):
-        self._live_pages += 1
         return self._nav.new_page(**kw)
 
     def is_connected(self):
@@ -319,40 +326,33 @@ class _NoPoolBrowser:
         try:
             self._nav.close()
         finally:
-            self._pw.stop()
+            _stop_driver(self._pw)
 
 
 def _pooled_page(nav, auth_state=None, **kw):
-    """(page, close_page) sobre el navegador del pool: con auth_state abre un
-    contexto propio (storage_state) cuyo cierre se lleva también la página;
-    sin él, página directa. close_page traga errores — el navegador del pool
-    queda caliente para la siguiente llamada, JAMÁS se cierra aquí.
-    Con A11Y_BROWSER_POOL=0 (nav._NoPoolBrowser), el cierre de la página
-    se lleva TAMBIÉN su navegador: el ciclo vive exactamente una llamada."""
-    _no_pool = isinstance(nav, _NoPoolBrowser)
-    if auth_state:
-        ctx = nav.new_context(storage_state=auth_state, **kw)
-        page = ctx.new_page()
+    """Acquire one isolated context and return its idempotent release callback.
 
-        def close_page():
-            try:
-                ctx.close()
-            except Exception:  # noqa: BLE001
-                pass
-            if _no_pool:
-                nav.close()
-        return page, close_page
+    Own the unpooled browser before loading storage state. A missing file or
+    failing new_page must leave the next sync session on this thread usable.
+    """
+    from contextlib import ExitStack
 
-    page = nav.new_page(**kw)
-
-    def close_page():
+    def close(resource):
         try:
-            page.close()
-        except Exception:  # noqa: BLE001
+            resource.close()
+        except Exception:  # noqa: BLE001 — continue releasing owned resources
             pass
-        if _no_pool:
-            nav.close()
-    return page, close_page
+
+    with ExitStack() as stack:
+        if isinstance(nav, _NoPoolBrowser):
+            stack.callback(close, nav)
+        if auth_state:
+            kw['storage_state'] = auth_state
+        ctx = nav.new_context(**kw)
+        stack.callback(close, ctx)
+        page = ctx.new_page()
+        return page, stack.pop_all().close
+
 
 MAX_EXAMPLES = 6
 # Elements that contrast_fail locates. Contrast is counted per element and
@@ -962,14 +962,213 @@ for _placeholder, _values in {
     _JS_ROLEOF = _JS_ROLEOF.replace(_placeholder, json.dumps(_values))
 
 
-_JS = r'''(maxEj) => {
+# ACT ff89c9, bc4a75, kb1m8s, d0f69e. Approximation of exposed relationships,
+# not a browser accessibility tree dump. Bound the work to one candidate scan.
+_JS_ACT_STRUCTURE = r'''
+  {
+    const requiredParent = {
+      listitem: ['list'], tab: ['tablist'], option: ['group', 'listbox'],
+      treeitem: ['group', 'tree'], row: ['rowgroup', 'table', 'grid', 'treegrid'],
+      rowgroup: ['grid', 'table', 'treegrid'], cell: ['row'], gridcell: ['row'],
+      rowheader: ['row'], columnheader: ['row']
+    };
+    const menuItems = ['menuitem', 'menuitemcheckbox', 'menuitemradio'];
+    for (const role of menuItems) requiredParent[role] = ['menu', 'menubar', 'group'];
+    const cells = ['cell', 'gridcell', 'columnheader', 'rowheader'];
+    const requiredChildren = {
+      list: ['listitem'], listbox: ['option', 'group'], tablist: ['tab'],
+      menu: [...menuItems, 'group', 'separator'], menubar: [...menuItems, 'group', 'separator'],
+      tree: ['treeitem', 'group'], row: cells, rowgroup: ['row'],
+      table: ['row', 'rowgroup'], grid: ['row', 'rowgroup'], treegrid: ['row', 'rowgroup']
+    };
+    const prohibited = new Set(__PROHIBITED_ROLES__);
+    const nameAttrs = ['aria-label', 'aria-labelledby', 'aria-braillelabel'];
+    const roleAttrs = ['aria-roledescription', 'aria-brailleroledescription'];
+    const globals = new Set([...globalAria, ...nameAttrs, ...roleAttrs, 'aria-description']);
+    const targets = Object.assign(out.actTargets, {ff89c9: 0, bc4a75: 0, kb1m8s: 0, d0f69e: 0});
+    const skipped = out.actSkipped = {};
+    const skip = id => { skipped[id] = (skipped[id] || 0) + 1; };
+    for (const key of ['roleOrphans', 'badOwned', 'badGlobals', 'unassignedHeaders']) {
+      out[key] = [];
+      out[key + 'Total'] = 0;
+    }
+    const record = (key, el, detail) => {
+      out[key + 'Total']++;
+      if (out[key].length < 20) out[key].push(path(el) + ' (' + detail + ')');
+    };
+    const nodes = deepQ('*');
+    const included = new Set(), roles = new Map(), owners = new Map(), children = new Map();
+    const flatParent = el => el.assignedSlot || el.parentElement || hostOf(el);
+    const exposedCache = new Map();
+    const exposed = el => {
+      if (getComputedStyle(el).visibility !== 'visible') return false;
+      const path = [];
+      let visible = true;
+      for (let n = el; n; n = flatParent(n)) {
+        if (exposedCache.has(n)) { visible = exposedCache.get(n); break; }
+        path.push(n);
+        if (n.matches('[inert], [aria-hidden="true" i]') || getComputedStyle(n).display === 'none'
+            || (n.parentElement?.shadowRoot && !n.assignedSlot)
+            || (n.parentElement?.localName === 'slot' && n.parentElement.assignedNodes().length)
+            || (n.parentElement?.matches('details:not([open])') && !isSummary(n))) {
+          visible = false;
+          break;
+        }
+      }
+      for (const n of path) exposedCache.set(n, visible);
+      return visible;
+    };
+    const globalsOn = el => el.getAttributeNames().filter(attr => globals.has(attr));
+    for (const el of nodes) {
+      if (!exposed(el) || el.matches('script, style, template, col, colgroup')) continue;
+      included.add(el);
+      const role = computedRoleOf(el);
+      roles.set(el, role);
+      const attrs = globalsOn(el);
+      targets.kb1m8s += attrs.length;
+      // The generic fallback of computedRoleOf is not evidence that a
+      // custom element or an unmapped native control prohibits naming.
+      if (!prohibited.has(role) || (role === 'generic' && explicitRole(el) !== 'generic'
+          && !el.matches('div, span, a:not([href]), area:not([href]), b, i, bdi, bdo, small'))) continue;
+      const invalid = attrs.filter(a => nameAttrs.includes(a) || (role === 'generic' && roleAttrs.includes(a)));
+      if (invalid.length) record('badGlobals', el, role + ' / ' + invalid.join(', '));
+    }
+    // ID references never cross a shadow boundary. Ambiguous ownership,
+    // cycles and excessive depth cannot prove a missing relationship.
+    for (const el of included) {
+      if (!el.hasAttribute('aria-owns')) continue;
+      for (const id of new Set(el.getAttribute('aria-owns').trim().split(/\s+/))) {
+        const child = id && el.getRootNode().getElementById(id);
+        if (included.has(child)) owners.set(child, owners.has(child) ? null : el);
+      }
+    }
+    const parent = el => owners.has(el) ? owners.get(el) : flatParent(el);
+    const transparent = el => roles.get(el) === 'none' || el.localName === 'slot'
+      || (roles.get(el) === 'generic' && !globalsOn(el).length && !focusableForRole(el)
+          && !explicitRole(el) && el.childElementCount > 0);
+    const busy = new Set(), ambiguous = new Set();
+    for (const el of included) {
+      const role = roles.get(el);
+      const seen = new Set([el]);
+      let p = null, uncertain = false;
+      if (el.matches('[aria-busy="true" i]')) busy.add(el);
+      for (let n = parent(el); n; n = parent(n)) {
+        if (seen.has(n) || seen.size > 128 || owners.get(n) === null) { uncertain = true; break; }
+        seen.add(n);
+        if (n.matches('[aria-busy="true" i]')) busy.add(el);
+        if (!p && included.has(n) && !transparent(n)) p = n;
+      }
+      if (uncertain || owners.get(el) === null) {
+        ambiguous.add(el);
+        if (requiredParent[role] && explicitRole(el) === role) skip('ff89c9');
+        if (requiredChildren[role]) skip('bc4a75');
+        continue;
+      }
+      if (transparent(el)) continue;
+      if (p) {
+        if (!children.has(p)) children.set(p, []);
+        children.get(p).push(el);
+      }
+      const allowed = requiredParent[role];
+      if (!allowed || explicitRole(el) !== role || implicitRole(el) === role) continue;
+      targets.ff89c9++;
+      if (!allowed.includes(roles.get(p))) record('roleOrphans', el, role + ' → ' + allowed.join('/'));
+    }
+    for (const el of included) {
+      const role = roles.get(el), allowed = requiredChildren[role];
+      if (!allowed || busy.has(el) || ambiguous.has(el)) continue;
+      targets.bc4a75++;
+      const pending = (children.get(el) || []).slice();
+      while (pending.length) {
+        const child = pending.pop(), kind = roles.get(child);
+        if (kind === 'caption' && el.localName === 'table') continue;
+        if (!allowed.includes(kind)) {
+          record('badOwned', el, role + ' → ' + (kind || child.localName) + ' ' + path(child));
+          break;
+        }
+        if (kind === 'group' && !busy.has(child)) {
+          for (const member of children.get(child) || []) pending.push(member);
+        }
+      }
+    }
+    // A row or column header can label other headers too. Index occupied
+    // columns, so a spanning cell is considered in each covered column.
+    const checkTable = table => {
+      const rows = [], headers = [], refs = new Map(), used = new Set();
+      for (const child of children.get(table) || []) {
+        if (roles.get(child) === 'row') rows.push(child);
+        if (roles.get(child) === 'rowgroup') {
+          if (child.hasAttribute('aria-owns')) return;
+          for (const row of children.get(child) || []) if (roles.get(row) === 'row') rows.push(row);
+        }
+      }
+      let budget = 32000;
+      const occupied = [], above = [];
+      for (let y = 0; y < rows.length; y++) {
+        const row = rows[y];
+        if (row.matches('[aria-rowindex], [aria-colindex], [aria-owns]')) return;
+        let x = 0;
+        const left = [];
+        for (const el of children.get(row) || []) {
+          const role = roles.get(el);
+          if (!cells.includes(role)) continue;
+          if (el.matches('[aria-colindex], [aria-rowindex], [scope="rowgroup" i], [scope="colgroup" i]')) return;
+          const width = Number(el.getAttribute('aria-colspan') ?? el.colSpan ?? 1);
+          const height = Number(el.getAttribute('aria-rowspan') ?? el.rowSpan ?? 1);
+          if (!Number.isSafeInteger(width) || !Number.isSafeInteger(height)
+              || width < 1 || height < 1 || width * height > budget) return;
+          budget -= width * height;
+          while (occupied[x] > y) x++;
+          const explicit = el.hasAttribute('headers');
+          if (explicit) {
+            for (const id of el.getAttribute('headers').trim().split(/\s+/)) {
+              if (id && el.id !== id) refs.set(id, el.getRootNode().getElementById(id));
+            }
+          } else {
+            for (const h of left) used.add(h);
+            left.length = 0;
+          }
+          for (let col = x; col < x + width; col++) {
+            if (occupied[col] > y) return;
+            occupied[col] = y + height;
+            if (!explicit && above[col]) {
+              for (const h of above[col]) used.add(h);
+              above[col] = [];
+            }
+            if (role === 'columnheader') (above[col] ||= []).push(el);
+          }
+          if (role === 'rowheader') {
+            if (height !== 1) return;
+            left.push(el);
+          }
+          if (role.endsWith('header') && !notRendered(el)) headers.push(el);
+          x += width;
+        }
+      }
+      targets.d0f69e += headers.length;
+      for (const h of headers) {
+        if (!used.has(h) && refs.get(h.id) !== h) record('unassignedHeaders', h, roles.get(h));
+      }
+      return true;
+    };
+    for (const el of included) {
+      if (!['table', 'grid'].includes(roles.get(el))) continue;
+      if (busy.has(el) || ambiguous.has(el) || coverage.get('*').truncated
+          || el.matches('[aria-owns], [aria-rowcount], [aria-colcount]') || !checkTable(el))
+        skip('d0f69e');
+    }
+  }
+'''.replace('__PROHIBITED_ROLES__', json.dumps(sorted(_NAME_PROHIBITED_ROLES)))
+
+_MASK_LIMIT = 8
+_JS = r'''(maxEj, maskNodes = []) => {
   const INTER = 'a[href], button, input, select, textarea, summary, [role="button"], [role="link"], [tabindex]';
   const POINTER_TARGETS = 'a[href], button, input:not([type="hidden"]), select, textarea, summary, area[href], '
     + '[role~="button" i], [role~="link" i], [role~="checkbox" i], [role~="radio" i], '
     + '[role~="switch" i], [role~="menuitem" i], [role~="menuitemcheckbox" i], '
     + '[role~="menuitemradio" i], [role~="tab" i], [role~="option" i], [role~="treeitem" i], '
     + '[role~="slider" i], [role~="spinbutton" i], [role~="combobox" i]';
-  const out = { contrast: {}, contrastEnhanced: [], contrastReview: 0, contrastZones: [], targets: [], unnamed: [], named: [], roles: [], fields: [],
+  const out = { actTargets: {'0ssw9k': 0, afw4f7: 0, "09o5cg": 0}, contrast: {}, contrastEnhanced: [], contrastReview: 0, contrastZones: [], targets: [], unnamed: [], named: [], roles: [], fields: [],
                 placeholderContrast: [],
                 imgs: [], canvasNoName: [], chartsNoEquiv: [], iframes: [], headings: [], tabindex: [], ariaHidden: [],
                 blank: 0, videos: 0, videoSubs: 0, tables: 0, tableTh: 0,
@@ -996,7 +1195,7 @@ _JS = r'''(maxEj) => {
                 dlBad: [], dlBadTotal: 0,
                 // 2.4.11 (revisión externa 12-dic): enfocables dentro de un
                 // ancestro con mask/clip-path — la verdad de píxeles la mide Python
-                maskCandidates: [],
+                maskCandidates: [], maskTotal: 0,
                 // 1.3.2: contenedores con reading-flow (el orden visual se
                 // separa del DOM; Chromium 147 lo soporta en grid)
                 readingFlow: [],
@@ -1228,11 +1427,6 @@ _JS = r'''(maxEj) => {
       if (!el || el.closest('script, style, noscript, svg title')) continue;
       if (!vis(el)) continue;
       if (!visText(el)) continue;
-      // text_ de solo símbolos (±±±@@) o UN carácter ASCII (X de cerrar):
-      // contenido no verbal — sin requisito. CUALQUIER letra/dígito de
-      // cualquier alfabeto (CJK, cirílico, árabe…) ES text_ verbal
-      if (!/\p{L}|\p{N}/u.test(txt)) continue;
-      if (txt.length === 1 && /[a-zA-Z0-9]/.test(txt)) continue;
       // componente inactivo (fieldset disabled, aria-disabled, control
       // disabled): la excepción del propio 1.4.3 — sin requisito
       if (el.closest('fieldset[disabled], [aria-disabled="true"], button[disabled], input[disabled], select[disabled], textarea[disabled]')) continue;
@@ -1243,6 +1437,17 @@ _JS = r'''(maxEj) => {
         if (!ctl || ctl.disabled) continue;
       }
       const s = getComputedStyle(el);
+      // A visible HTML character is a target even when it subsequently
+      // qualifies for a symbol or single-character exception.
+      if (el.namespaceURI === 'http://www.w3.org/1999/xhtml' && reachable(el)) {
+        out.actTargets.afw4f7++;
+        out.actTargets['09o5cg']++;
+      }
+      // text_ de solo símbolos (±±±@@) o UN carácter ASCII (X de cerrar):
+      // contenido no verbal — sin requisito. CUALQUIER letra/dígito de
+      // cualquier alfabeto (CJK, cirílico, árabe…) ES text_ verbal
+      if (!/\p{L}|\p{N}/u.test(txt)) continue;
+      if (txt.length === 1 && /[a-zA-Z0-9]/.test(txt)) continue;
       const fg = parseCol(s.color);
       if (!fg) { out.colorUnparsed++; continue; }   // declarado, jamás omitido en silencio
       // text-shadow: los colores de la sombra pintan DETRÁS del text_, pero
@@ -1606,6 +1811,7 @@ _JS = r'''(maxEj) => {
   // ---- nombres accesibles renderizados ----
   /*__NAMEOF__*/
   /*__ROLEOF__*/
+  /*__ACT_STRUCTURE__*/
   const nameTarget = /*__NAME_TARGET__*/;
   // 2.5.3 compara la etiqueta pintada, incluidos los textos visibles con
   // aria-hidden, con el nombre efectivo tras resolver aria-labelledby.
@@ -1964,24 +2170,25 @@ _JS = r'''(maxEj) => {
     }
   }
 
-  // 2.4.11: enfocables bajo mask/clip-path de un ancestro. SOLO el
-  // prefiltro de estilos: un degradado que desvanece una lista deja sin
-  // evidencia visual al control que cae en la zona transparente; la verdad
-  // la decide Python con los píxeles (captura uniforme = ocultación total)
+  // Localise candidates by node. The display path may match several controls.
   {
     const FOCUSABLE = 'a[href],button,input,select,textarea,[tabindex]:not([tabindex="-1"])';
-    for (const el of deepQ(FOCUSABLE)) {
-      if (out.maskCandidates.length >= 8) break;
-      if (hiddenStatic(el) || notRendered(el)) continue;
-      let under = false;
-      for (let a = el; a && a.nodeType === 1; a = a.parentElement) {
+    const modal = openModal();
+    for (const el of deepQ(SEQ_SEL)) {
+      if (!inSeqFocus(el, modal)) continue;
+      for (let a = el; a; a = a.assignedSlot || a.parentElement || hostOf(a)) {
         const cs = getComputedStyle(a);
-        const mask = (cs.maskImage && cs.maskImage !== 'none')
-          || (cs.webkitMaskImage && cs.webkitMaskImage !== 'none')
-          || (cs.clipPath && cs.clipPath !== 'none');
-        if (mask) { under = true; break; }
+        if ((cs.maskImage && cs.maskImage !== 'none')
+            || (cs.webkitMaskImage && cs.webkitMaskImage !== 'none')
+            || (cs.clipPath && cs.clipPath !== 'none')) {
+          out.maskTotal++;
+          if (maskNodes.length < /*__MASK_LIMIT__*/) {
+            maskNodes.push(el);
+            out.maskCandidates.push(path(el));
+          }
+          break;
+        }
       }
-      if (under) out.maskCandidates.push(path(el));
     }
     // 1.3.2: reading-flow separa el orden VISUAL del DOM. No medimos el
     // orden aquí: el dato es que el autor lo declaró y la revisión debe
@@ -2342,7 +2549,7 @@ _JS = r'''(maxEj) => {
         const sx = s.overflowX === 'auto' || s.overflowX === 'scroll';
         const sy = s.overflowY === 'auto' || s.overflowY === 'scroll';
         if (!sx && !sy) continue;
-        if (!available(el) || !visibleBox(el) || !reachable(el)) continue;
+        if (!visibleBox(el) || !reachable(el)) continue;
         const dx = sx ? el.scrollWidth - el.clientWidth : 0;
         const dy = sy ? el.scrollHeight - el.clientHeight : 0;
         if (dx <= Math.max(parseFloat(s.paddingLeft) || 0, parseFloat(s.paddingRight) || 0)
@@ -2352,6 +2559,10 @@ _JS = r'''(maxEj) => {
         if (!ink) continue;
         // Los slots cuentan como parte del árbol renderizado. El foco que
         // proporciona el navegador por defecto es evidencia de compatibilidad.
+        out.actTargets['0ssw9k']++;
+        // An open modal can temporarily block focus without removing
+        // the scrollable content underneath it.
+        if (!available(el)) continue;
         if (hasFocusStop(el) || seqDescendant(el)) continue;
         const key = nativeScrollFocus(el) ? 'scrollNativeFocus' : 'scrollUnfocusable';
         out[key + 'Total']++;
@@ -2367,9 +2578,11 @@ _JS = r'''(maxEj) => {
   out.coverageTruncated = out.coverage.some(c => c.truncated);
   return out;
 }'''  # /*__NAMEOF__*/ is spliced in below — keep nameOf in _JS_NAMEOF only
+_JS = _JS.replace('/*__MASK_LIMIT__*/', str(_MASK_LIMIT))
 _JS = _JS.replace('/*__NAMEOF__*/', _JS_NAMEOF.strip('\n'))
 _JS = _JS.replace('/*__ROLEOF__*/', _JS_ROLEOF.strip('\n'))
 _JS = _JS.replace('/*__NAME_TARGET__*/', _JS_NAME_TARGET)
+_JS = _JS.replace('/*__ACT_STRUCTURE__*/', _JS_ACT_STRUCTURE.strip('\n'))
 _JS = _JS.replace('/*__MAX_CANDIDATES__*/', str(MAX_CANDIDATES))
 _JS = _JS.replace('/*__CANDIDATE_TIME_MS__*/', str(CANDIDATE_TIME_MS))
 _JS = _JS.replace('/*__SEQHELPERS__*/', _JS_SEQ_HELPERS.strip('\n'))
@@ -2582,10 +2795,8 @@ def audit_dom(data, url='(rendered)', lang='en', color_scheme='light'):
              examples=data['scrollNativeFocus'],
              n=data.get('scrollNativeFocusTotal') or len(data['scrollNativeFocus']),
              det=', '.join(data['scrollNativeFocus'][:3]))
-    # 2.4.11: enfocable bajo mask/clip-path con píxeles medidos. Completa =
-    # el componente no pinta NADA (captura de un color); parcial = una banda
-    # al borde se lo llevó el degradado. El estilo solo prefiltra.
-    _mask_total = [p2 for p2 in (data.get('maskProbes') or []) if p2.get('verdict') != 'visible']
+    # AA concerns total obscuration. A partial loss is a review hint.
+    _mask_total = data.get('maskProbes') or []
     _mask_complete = [p2['path'] for p2 in _mask_total if p2['verdict'] == 'complete']
     _mask_partial = [p2['path'] for p2 in _mask_total if p2['verdict'] == 'partial']
     if _mask_complete:
@@ -2593,7 +2804,7 @@ def audit_dom(data, url='(rendered)', lang='en', color_scheme='light'):
              examples=_mask_complete[:5], n=len(_mask_complete),
              det=', '.join(_mask_complete[:3]))
     if _mask_partial:
-        _add(findings, lang, 'medium', '2.4.11', 'focus_masked_partial',
+        _add(findings, lang, 'low', '2.4.11', 'focus_masked_partial',
              examples=_mask_partial[:5], n=len(_mask_partial),
              det=', '.join(_mask_partial[:3]))
     # 1.3.2: reading-flow declarado — el orden visual se separa del DOM y la
@@ -2609,6 +2820,22 @@ def audit_dom(data, url='(rendered)', lang='en', color_scheme='light'):
         _add(findings, lang, 'medium', '2.4.7', 'caret_hidden',
              examples=data['caretHidden'], n=len(data['caretHidden']),
              det=', '.join(data['caretHidden'][:3]))
+    if data.get('roleOrphans'):
+        _add(findings, lang, 'medium', '1.3.1', 'role_orphan',
+             examples=data['roleOrphans'], n=data.get('roleOrphansTotal', len(data['roleOrphans'])),
+             example=', '.join(data['roleOrphans'][:3]))
+    if data.get('badOwned'):
+        _add(findings, lang, 'medium', '1.3.1', 'aria_owned_invalid',
+             examples=data['badOwned'], n=data.get('badOwnedTotal', len(data['badOwned'])),
+             det=', '.join(data['badOwned'][:3]))
+    if data.get('badGlobals'):
+        _add(findings, lang, 'low', '1.3.1', 'aria_global_prohibited',
+             examples=data['badGlobals'], n=data.get('badGlobalsTotal', len(data['badGlobals'])),
+             det=', '.join(data['badGlobals'][:3]))
+    if data.get('unassignedHeaders'):
+        _add(findings, lang, 'medium', '1.3.1', 'table_header_unassigned',
+             examples=data['unassignedHeaders'], n=data.get('unassignedHeadersTotal', len(data['unassignedHeaders'])),
+             det=', '.join(data['unassignedHeaders'][:3]))
     # tabla despellejada por CSS (1.3.1): display mata la semántica de tabla
     if data.get('tableStripped'):
         _add(findings, lang, 'medium', '1.3.1', 'table_display_stripped',
@@ -2700,7 +2927,7 @@ def audit_dom(data, url='(rendered)', lang='en', color_scheme='light'):
     vp = data.get('viewport') or ''
     if re.search(r'user-scalable\s*=\s*(no|0)', vp, re.I):
         _add(findings, lang, 'high', '1.4.4', 'zoom_no')
-    elif (m := re.search(r'maximum-scale\s*=\s*([\d.]+)', vp, re.I)) and float(m.group(1)) < 2:
+    elif (m := re.search(r'maximum-scale\s*=\s*([0-9]+(?:\.[0-9]*)?|\.[0-9]+)(?![\d.])', vp, re.I)) and float(m.group(1)) < 2:
         _add(findings, lang, 'high', '1.4.4', 'zoom_max', v=m.group(1))
     # meta refresh (2.2.1) con la regla del ESTÁTICO (a11yaudit.py): gana el
     # PRIMER meta que parsea (dígitos + ; , o fin: un «0: url» NO parsea) y
@@ -2710,10 +2937,10 @@ def audit_dom(data, url='(rendered)', lang='en', color_scheme='light'):
     _refresh = data.get('refresh')
     _refresh = [_refresh] if isinstance(_refresh, str) else (_refresh or [])
     for _content in _refresh:
-        m = re.match(r'\s*(\d+)\s*(?:[;,]|$)', str(_content or ''))
-        if not m:
+        delay = _refresh_delay(str(_content or ''))
+        if delay is None:
             continue
-        segs = int(m.group(1))
+        segs, _ = delay
         if 0 < segs <= 72000:
             _add(findings, lang, 'medium', '2.2.1', 'meta_refresh', v=segs)
         break
@@ -2766,6 +2993,8 @@ def audit_dom(data, url='(rendered)', lang='en', color_scheme='light'):
         'mode': 'rendered',
         'computed_names': data.get('named') or [],
         'computed_roles': data.get('roles') or [],
+        **({'act_targets': data['actTargets']} if 'actTargets' in data else {}),
+        **({'act_skipped': data['actSkipped']} if data.get('actSkipped') else {}),
         'color_scheme': color_scheme,
         'nested_iframes': data.get('nested_iframes', 0),
         'shadow_roots': data.get('shadow_roots', 0),
@@ -3346,6 +3575,7 @@ def _iframes_excluded_from_tab(page, data):
     """akn7bn: iframes con tabindex negativo cuyo documento trae controles
     visibles en su orden de foco (el teclado nunca llega a ellos)."""
     excluded = []
+    data.setdefault('actTargets', {})['akn7bn'] = 0
     try:
         frames = page.frames[1:21]
     except Exception:  # noqa: BLE001 — sin lista de marcos: nada que afirmar
@@ -3353,10 +3583,13 @@ def _iframes_excluded_from_tab(page, data):
     for frame in frames:
         try:
             owner = frame.frame_element().evaluate(_JS_FRAME_OWNER)
-            if not owner or owner.get('ti', 0) >= 0 or owner.get('inert') or not owner.get('shown'):
+            if not owner or owner.get('inert') or not owner.get('shown'):
                 continue
             inner = frame.evaluate(_JS_FRAME_SEQ)
             if inner and inner.get('n'):
+                data['actTargets']['akn7bn'] += 1
+                if owner.get('ti', 0) >= 0:
+                    continue
                 label = owner.get('label') or 'iframe'
                 if inner.get('examples'):
                     label += ' → ' + ', '.join(inner['examples'][:2])
@@ -3483,7 +3716,7 @@ _JS_TEXT_CLIP = r'''() => {
     clipCache.set(el, list);
     return list;
   };
-  let seen = 0;
+  let seen = 0, targets = 0;
   const walk = root => {
     const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
     let node;
@@ -3505,6 +3738,7 @@ _JS_TEXT_CLIP = r'''() => {
       if (ariaHidden) continue;
       const clippers = clippersOf(p);
       if (!clippers.some(c => c.hx || c.hy)) continue;
+      let visibleTarget = false;
       const rg = document.createRange();
       rg.setStart(node, a); rg.setEnd(node, b);
       for (const r of rg.getClientRects()) {
@@ -3532,6 +3766,10 @@ _JS_TEXT_CLIP = r'''() => {
           if (c.sx) { if (c.L > L2) L2 = c.L; if (c.R < R2) R2 = c.R; }
           if (c.sy) { if (c.T > T2) T2 = c.T; if (c.B < B2) B2 = c.B; }
         }
+        if (!visibleTarget && R - L >= 2 && B - T >= 2) {
+          targets++;
+          visibleTarget = true;
+        }
         // partially cut (>=2 px visible, more than 1 px lost) by a hidden/clip
         // ancestor: what a scrollable box cuts is reached by scrolling
         const lostX = Math.max(0, L - r.left, r.right - R);
@@ -3555,7 +3793,7 @@ _JS_TEXT_CLIP = r'''() => {
   };
   try { collect(document, 0); } catch (e) { /* sin raíces */ }
   for (const rt of roots) walk(rt);
-  return out;
+  return {findings: out, targets};
 }'''
 
 _ZOOM_VIEWPORT = {'width': 640, 'height': 512}   # 1280×1024 al 200 % (ACT 59br37)
@@ -3572,11 +3810,15 @@ def _text_clipped_at_zoom(page, data):
     try:
         page.set_viewport_size(_ZOOM_VIEWPORT)
         page.wait_for_timeout(150)
-        found = [f for f in (page.evaluate(_JS_TEXT_CLIP) or []) if isinstance(f, dict)]
+        measured = page.evaluate(_JS_TEXT_CLIP)
+        counts = data.setdefault('actTargets', {})
+        counts['59br37'] = measured['targets']
+        found = measured['findings']
         for frame in page.frames[1:5]:
             try:
-                found += [dict(f, e='iframe: ' + str(f.get('e', '')))
-                          for f in (frame.evaluate(_JS_TEXT_CLIP) or []) if isinstance(f, dict)]
+                measured = frame.evaluate(_JS_TEXT_CLIP)
+                counts['59br37'] += measured['targets']
+                found += [dict(f, e='iframe: ' + str(f.get('e', ''))) for f in measured['findings']]
             except Exception:  # noqa: BLE001 — marco desmontado o no legible: se salta
                 continue
         if found:
@@ -3813,6 +4055,149 @@ def _probe_focus_pixels(nav, page, data):
         data[key] = kept
 
 
+_MASK_STATE = r'''el => {
+  const layers = [];
+  for (let n = el; n; n = n.assignedSlot || n.parentElement || n.getRootNode().host) {
+    const s = getComputedStyle(n);
+    if ([s.maskImage, s.webkitMaskImage, s.clipPath].some(v => v && v !== 'none'))
+      layers.push(n);
+  }
+  const saved = Array.from(new Set([el, ...layers]), n => [n, n.getAttribute('style')]);
+  return {el, layers, saved};
+}'''
+
+_MASK_CHANGE = r'''({el, layers, saved}, mode) => {
+  for (const [n, value] of saved) {
+    if (n.getAttribute('style') === value) continue;
+    if (value === null) n.removeAttribute('style');
+    else n.setAttribute('style', value);
+  }
+  if (mode === 'restore') return;
+  if (mode.startsWith('clear')) {
+    for (const n of layers) {
+      for (const prop of ['mask-image', '-webkit-mask-image', 'clip-path'])
+        n.style.setProperty(prop, 'none', 'important');
+      const s = getComputedStyle(n);
+      if ([s.maskImage, s.webkitMaskImage, s.clipPath].some(v => v && v !== 'none'))
+        return false;
+    }
+  }
+  if (mode.endsWith('hidden')) {
+    el.style.setProperty('opacity', '0', 'important');
+    if (getComputedStyle(el).opacity !== '0') return false;
+  }
+  return true;
+}'''
+
+_MASK_FOCUSED = '''el => el.isConnected && el.ownerDocument.hasFocus()
+    && el.getRootNode().activeElement === el'''
+
+
+def _same_mask_paint(first, repeat, background):
+    """Allow one level of RGB rounding only on pixels that stay painted.
+
+    Chromium may round the same antialiased edge differently after restoring
+    opacity. Never ignore a pixel that appeared or vanished against the background.
+    """
+    if len(first) != len(repeat) or len(first) != len(background):
+        return False
+    if first == repeat:
+        return True
+    for i, (a, b) in enumerate(zip(first, repeat)):
+        if a == b:
+            continue
+        start = i - i % 3
+        rgb_slice = slice(start, start + 3)
+        if abs(a - b) > 1 or background[rgb_slice] in (first[rgb_slice], repeat[rgb_slice]):
+            return False
+    return True
+
+
+def _mask_verdict(page, el):
+    """Compare the focused component's contribution with/without the clip.
+
+    A plain colour can be a fully visible swatch. A patterned background
+    can hide an entire button. Subtract the matching background in each
+    state, keeping layout, keyboard focus and the exact node fixed.
+    """
+    el.focus()
+    page.keyboard.press('Shift+Tab')
+    page.keyboard.press('Tab')
+    if not el.evaluate(_MASK_FOCUSED):
+        return None
+    state = el.evaluate_handle(_MASK_STATE)
+    try:
+        if not state.evaluate('s => s.layers.length'):
+            return 'visible'  # e.g. a skip link revealed on focus
+        box = el.bounding_box()
+        viewport = page.viewport_size
+        if (not box or not viewport or min(box.values()) < 0
+                or min(box['width'], box['height']) < 2
+                or box['width'] * box['height'] > 500000
+                or any(box[axis] + box[dim] > viewport[dim]
+                       for axis, dim in (('x', 'width'), ('y', 'height')))):
+            return None
+
+        def shot(mode):
+            if (not state.evaluate(_MASK_CHANGE, mode)
+                    or not el.evaluate(_MASK_FOCUSED) or el.bounding_box() != box):
+                raise ValueError('Unstable focus or geometry')
+            rgb = decode_png(page.screenshot(clip=box, scale='css', timeout=1500))[2]
+            if not el.evaluate(_MASK_FOCUSED) or el.bounding_box() != box:
+                raise ValueError('Unstable capture')
+            return rgb
+
+        actual = shot('original')
+        background = shot('hidden')
+        clear = shot('clear')
+        clear_background = shot('clear-hidden')
+        if (len(actual) != len(clear)
+                or not _same_mask_paint(clear, shot('clear'), clear_background)
+                or not _same_mask_paint(actual, shot('original'), background)):
+            return None
+        if clear == clear_background:
+            return None  # no positive control
+        if actual == background:
+            return 'complete'
+        if actual != clear:
+            ink = lost = 0
+            for i in range(0, len(actual), 3):
+                if clear[i:i+3] != clear_background[i:i+3]:
+                    ink += 1
+                    if actual[i:i+3] == background[i:i+3]:
+                        lost += 1
+            if lost * 4 >= ink:
+                return 'partial'
+        return 'visible'
+    finally:
+        try:
+            state.evaluate(_MASK_CHANGE, 'restore')
+        finally:
+            state.dispose()
+
+
+def _probe_masks(page, data, nodes):
+    probes = data['maskProbes'] = []
+    for i, path in enumerate(data['maskCandidates']):
+        try:
+            el = nodes.get_property(str(i)).as_element()
+            verdict = _mask_verdict(page, el)
+        except Exception:  # noqa: BLE001 — detached frames and failed shots are gaps
+            verdict = None
+        if verdict:
+            probes.append({'path': path, 'verdict': verdict})
+    found = data['maskTotal']
+    missed = len(data['maskCandidates']) - len(probes)
+    truncated = found != len(probes)
+    data.setdefault('coverage', []).append({
+        'selector': 'focus masks', 'found': found, 'examined': len(probes),
+        'budget': _MASK_LIMIT, 'truncated': truncated, 'unavailable': missed,
+        'skipped': found - len(data['maskCandidates']),
+        'reason': 'unmeasured' if missed else ('count' if truncated else '')})
+    if truncated:
+        data['coverageTruncated'] = True
+
+
 # Muestras acotadas por documento. Los totales se agregan por separado.
 _IFRAME_LISTS = ('contrast', 'contrastEnhanced', 'targets', 'unnamed', 'fields', 'imgs', 'iframes',
                   'headings', 'tabindex', 'ariaHidden', 'scrollUnfocusable', 'scrollNativeFocus',
@@ -3820,14 +4205,15 @@ _IFRAME_LISTS = ('contrast', 'contrastEnhanced', 'targets', 'unnamed', 'fields',
                   'caretContrast', 'unnamedDialogs', 'cssContentNoAlt', 'letterSplit',
                   'lineClampTrunc', 'labelInName', 'dlBad', 'colorOnly',
                   'placeholderContrast', 'canvasNoName', 'chartsNoEquiv',
-                  'maskCandidates', 'maskProbes', 'readingFlow')
+                  'readingFlow', 'roleOrphans', 'badOwned', 'badGlobals', 'unassignedHeaders')
 _IFRAME_COUNTERS = ('blank', 'videos', 'videoSubs', 'tables', 'tableTh',
                     'elements', 'contrastReview', 'lineClampCount',
                     'contrastTotal', 'contrastEnhancedTotal', 'placeholderTotal',
                     'targetsTotal', 'unnamedTotal', 'fieldsTotal', 'imgsTotal', 'iframesTotal',
                     'tabindexTotal', 'ariaHiddenTotal', 'scrollUnfocusableTotal', 'scrollNativeFocusTotal',
                     'labelInNameTotal', 'dlBadTotal', 'colorOnlyTotal',
-                    'canvasNoNameTotal', 'chartsNoEquivTotal')
+                    'canvasNoNameTotal', 'chartsNoEquivTotal', 'roleOrphansTotal', 'badOwnedTotal',
+                    'badGlobalsTotal', 'unassignedHeadersTotal')
 _FRAME_LIMIT = 4
 
 
@@ -3838,6 +4224,9 @@ def _merge_iframes(data):
     for i, sub in enumerate(subframes, 1):
         frame_index = sub.get('frameIndex', i)
         pref = 'iframe: '
+        for probe in sub.get('maskProbes', []):
+            data.setdefault('maskProbes', []).append(
+                dict(probe, path=f'iframe {frame_index}: {probe["path"]}'))
         for field in ('named', 'roles'):
             if sub.get(field):
                 sample = data.setdefault(field, [])
@@ -3854,6 +4243,10 @@ def _merge_iframes(data):
                 data.setdefault(k, [])
                 if len(data[k]) < 40:
                     data[k].append(item)
+        for field in ('actTargets', 'actSkipped'):
+            for rule, n in (sub.get(field) or {}).items():
+                counts = data.setdefault(field, {})
+                counts[rule] = counts.get(rule, 0) + n
         for k in _IFRAME_COUNTERS:
             data[k] = data.get(k, 0) + (sub.get(k) or 0)
         if sub.get('coverage'):
@@ -4365,7 +4758,7 @@ def audit_forced_colors(url, timeout=45, lang='en', auth_state=None, browser='au
     dependen del color del autor pueden quedar invisible_els sobre el fondo
     del sistema), y bordes usados como único indicador visual. Nadie más
     lo automatiza."""
-    _JS_FC = r'''() => {
+    _JS_FC = r'''state => {
       const invisible_els = [];
       let n = 0;
       for (const el of document.querySelectorAll('svg, img, [role=img], canvas')) {
@@ -4398,19 +4791,40 @@ def audit_forced_colors(url, timeout=45, lang='en', auth_state=None, browser='au
       // el estilo computado de la sombra del autor cae a none (medido en
       // Chromium 147): un indicador que SOLO era box-shadow desaparece.
       const focusStyles = [];
-      const FOCUSABLE = 'a[href],button,input,select,textarea,[tabindex]:not([tabindex="-1"])';
-      let k = 0;
-      for (const el of document.querySelectorAll(FOCUSABLE)) {
-        if (k >= 8) break;
-        k++;
-        try { el.focus({ preventScroll: true }); } catch (e) { continue; }
-        const cs = getComputedStyle(el);
-        focusStyles.push({ selector: el.id ? '#' + el.id : el.tagName.toLowerCase(),
-                           outline: cs.outlineStyle, outlineWidth: cs.outlineWidth,
-                           shadow: cs.boxShadow });
-        try { el.blur(); } catch (e) {}
+      const focusable = 'a[href],button,input,select,textarea,[tabindex],summary,[contenteditable]';
+      const describe = el => {
+        const parts = [];
+        for (let n = el; n; n = n.parentElement) {
+          if (n.id) { parts.unshift('#' + CSS.escape(n.id)); break; }
+          const index = n.parentElement ? Array.prototype.indexOf.call(n.parentElement.children, n) + 1 : 1;
+          parts.unshift(n.localName + ':nth-child(' + index + ')');
+        }
+        return parts.join(' > ');
+      };
+      const other = cs => [cs.backgroundColor, cs.color, cs.textDecorationLine,
+        cs.borderTop, cs.borderRight, cs.borderBottom, cs.borderLeft].join('|');
+      let found = 0;
+      for (const el of document.querySelectorAll(focusable)) {
+        if (el.tabIndex < 0 || el.matches(':disabled') || el.closest('[inert]')
+            || !el.getClientRects().length || getComputedStyle(el).visibility !== 'visible') continue;
+        if (++found > state.limit) continue;
+        if (!state.ids.has(el)) state.ids.set(el, ++state.count);
+        const id = state.ids.get(el);
+        try {
+          if (el === document.activeElement) el.blur();
+          const rest = getComputedStyle(el);
+          const baseShadow = rest.boxShadow, baseOther = other(rest);
+          el.focus({ preventScroll: true });
+          if (el !== document.activeElement) continue;
+          const cs = getComputedStyle(el);
+          focusStyles.push({ id, selector: describe(el),
+                             outline: cs.outlineStyle, outlineWidth: cs.outlineWidth,
+                             shadow: cs.boxShadow, shadowChanged: cs.boxShadow !== baseShadow,
+                             otherChanged: other(cs) !== baseOther });
+          el.blur();
+        } catch (e) { /* unmatched probes are recorded as incomplete */ }
       }
-      return { coloredSvgs: invisible_els.slice(0, 8), icons, focusStyles };
+      return { coloredSvgs: invisible_els.slice(0, 8), icons, focusStyles, found };
     }'''
     from .a11yaudit import _t as _t_audit, CRIT, compute_score
 
@@ -4420,10 +4834,12 @@ def audit_forced_colors(url, timeout=45, lang='en', auth_state=None, browser='au
         try:
             _load_page(page, url, timeout * 1000)
             page.wait_for_timeout(400)
-            normal = page.evaluate(_JS_FC)
+            limit = 8
+            state = page.evaluate_handle('limit => ({ids: new WeakMap(), count: 0, limit})', limit)
+            normal = page.evaluate(_JS_FC, state)
             page.emulate_media(forced_colors='active')
             page.wait_for_timeout(400)
-            forced = page.evaluate(_JS_FC)
+            forced = page.evaluate(_JS_FC, state)
         except Exception as e:  # noqa: BLE001
             return _load_error(e, lang, _t_audit(lang, 'fetch_error'))
     finally:
@@ -4432,22 +4848,21 @@ def audit_forced_colors(url, timeout=45, lang='en', auth_state=None, browser='au
     findings = []
     # 2.4.7: indicador de foco que SOLO era box-shadow y la emulación lo tira
     shadow_only = []
-    forced_styles = {f.get('selector'): f for f in forced.get('focusStyles') or []}
-    for f in normal.get('focusStyles') or []:
-        g = forced_styles.get(f.get('selector'))
+    forced_styles = {f['id']: f for f in forced['focusStyles']}
+    matched = 0
+    for f in normal['focusStyles']:
+        g = forced_styles.get(f['id'])
         if not g:
             continue
-        if (f.get('outline') == 'none' and f.get('shadow') not in (None, '', 'none')
-                and g.get('outline') == 'none' and g.get('shadow') in (None, '', 'none')):
-            shadow_only.append(f.get('selector'))
+        matched += 1
+        if (f['outline'] == 'none' and f['shadowChanged'] and f['shadow'] != 'none'
+                and g['outline'] == 'none' and g['shadow'] == 'none' and not g['otherChanged']):
+            shadow_only.append(f['selector'])
     if shadow_only:
-        findings.append({
-            'severity': 'medium', 'criterion': CRIT.get(lang, CRIT['es']).get('2.4.7', '2.4.7'),
-            'signal': 'forced_colors_focus_shadow',
-            'issue': _t_audit(lang, 'forced_colors_focus_shadow').format(
-                n=len(shadow_only), det=', '.join(shadow_only[:3])),
-            'remediation': _t_audit(lang, 'forced_colors_focus_shadow_rem'),
-            'examples': shadow_only[:5]})
+        _add(findings, lang, 'medium', '2.4.7', 'forced_colors_focus_shadow',
+             examples=shadow_only, n=len(shadow_only), det=', '.join(shadow_only[:3]))
+    found = max(normal['found'], forced['found'])
+    truncated = matched != found
     if forced['coloredSvgs']:
         findings.append({
             'severity': 'low', 'criterion': CRIT.get(lang, CRIT['es']).get('1.4.3', '1.4.3'),
@@ -4463,6 +4878,10 @@ def audit_forced_colors(url, timeout=45, lang='en', auth_state=None, browser='au
     return {
         'mode': 'forced-colors', 'url': url,
         'normal': normal, 'forced': forced,
+        'coverage': [{'selector': 'forced-colors focus', 'found': found, 'examined': matched,
+                      'budget': limit, 'truncated': truncated,
+                      'reason': 'count' if found > limit else ('unmatched' if truncated else '')}],
+        **({'coverage_truncated': True} if truncated else {}),
         'score': compute_score(findings),
         'findings': findings,
         'summary': {s2: sum(1 for h in findings if h['severity'] == s2)
@@ -4597,7 +5016,19 @@ def _audit_dom_url(url, timeout=45, lang='en', auth_state=None, browser='auto',
             slow_load = page.evaluate('document.readyState')
         if before_scan is not None:
             before_scan(page, _resp)
-        data = page.evaluate(_JS, MAX_EXAMPLES)
+        mask_sources = []
+
+        def collect(frame):
+            nodes = frame.evaluate_handle('() => []')
+            result = frame.evaluate('([max, nodes]) => (' + _JS + ')(max, nodes)',
+                                    [MAX_EXAMPLES, nodes])
+            if result.get('maskTotal'):
+                mask_sources.append((result, nodes))
+            else:
+                nodes.dispose()
+            return result
+
+        data = collect(page)
         # 1.4.12: inject the WCAG spacing overrides, count clipped texts
         data['spacingClipped'] = page.evaluate(_JS_SPACING)
         # 1.4.3 real: captura + muestreo píxel a píxel de las zonas sobre
@@ -4626,7 +5057,7 @@ def _audit_dom_url(url, timeout=45, lang='en', auth_state=None, browser='auto',
         unavailable = 0
         for i, fr in enumerate(frames[:_FRAME_LIMIT], 1):
             try:
-                child = fr.evaluate(_JS, MAX_EXAMPLES)
+                child = collect(fr)
                 child['frameIndex'] = i
                 subframes.append(child)
             except Exception:  # noqa: BLE001
@@ -4658,32 +5089,8 @@ def _audit_dom_url(url, timeout=45, lang='en', auth_state=None, browser='auto',
             _probe_focus_pixels(nav, page, data)
         except Exception:  # noqa: BLE001 — sin sondeo manda el estilo computado
             pass
-        # 2.4.11: píxeles de los enfocables bajo mask/clip-path. El prefiltro
-        # del recolector dijo ESTILO; esto decide VISIBILIDAD: captura de un
-        # solo color = el componente no pinta nada (ocultación completa), una
-        # banda uniforme al borde = parcial (revisión externa 12-dic)
-        for _sel in (data.get('maskCandidates') or [])[:6]:
-            try:
-                _png = page.locator(_sel).first.screenshot(timeout=2000)
-                _w, _h, _rgb = decode_png(_png)
-            except Exception:  # noqa: BLE001 — sin captura no se afirma nada
-                continue
-            if _w < 4 or _h < 4:
-                continue
-            _bands = []
-            for _frac0, _frac1 in ((0.0, 0.25), (0.25, 0.75), (0.75, 1.0)):
-                _cols = set()
-                _y0, _y1 = int(_h * _frac0), max(int(_h * _frac1), int(_h * _frac0) + 1)
-                for _y in range(_y0, _y1, 2):
-                    for _x in range(0, _w, 2):
-                        _o = (_y * _w + _x) * 3
-                        _cols.add(_rgb[_o:_o + 3])
-                _bands.append(len(_cols) <= 1)
-            data.setdefault('maskProbes', []).append({
-                'path': _sel,
-                'verdict': 'complete' if all(_bands)
-                           else ('partial' if (_bands[0] or _bands[2]) and not _bands[1]
-                                 else 'visible')})
+        for source, nodes in mask_sources:
+            _probe_masks(page, source, nodes)
         page_url_final = page.url
         # 59br37 (1.4.4): texto cortado al 200 % — el ÚLTIMO (cambia el viewport)
         try:
@@ -4966,23 +5373,18 @@ def contrast_walk(url, max_walk=400, max_sample=24, dark=False,
 
     def _run(scheme):
         nav = _get_browser(preferred=browser)
-        ctx = (nav.new_context(storage_state=auth_state, color_scheme=scheme)
-               if auth_state else nav.new_context(color_scheme=scheme))
-        page = ctx.new_page()
+        page, release = _pooled_page(nav, auth_state, color_scheme=scheme)
         try:
-            _load_page(page, url, timeout * 1000)
-        except _NavigationHTTPError:
-            raise
-        except Exception as error:  # noqa: BLE001 — timeout/network: same clean contract as an HTTP error
-            raise _NavigationLoadError(url, _first_line(error)) from error
-        try:
+            try:
+                _load_page(page, url, timeout * 1000)
+            except _NavigationHTTPError:
+                raise
+            except Exception as error:  # noqa: BLE001 — timeout/network
+                raise _NavigationLoadError(url, _first_line(error)) from error
             page.wait_for_timeout(300)
             return _pass(page)
         finally:
-            try:
-                ctx.close()
-            except Exception:  # noqa: BLE001
-                pass
+            release()
 
     try:
         entries, skipped, unparsed = _run('light')

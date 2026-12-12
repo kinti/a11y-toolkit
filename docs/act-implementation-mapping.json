@@ -1,12 +1,12 @@
 {
  "name": "a11y-toolkit",
- "version": "5.55.0",
+ "version": "5.61.0+dev",
  "report": "docs/act-implementation-report.json",
  "actRuleMapping": [
   {
    "ruleId": "09o5cg",
    "ruleName": "Text has enhanced contrast",
-   "ruleState": "aprobada",
+   "ruleState": "approved",
    "procedureName": "contrast_fail, contrast_image_fail, contrast_enhanced_fail",
    "mode": "automatic",
    "failedAccessibilityRequirements": [
@@ -17,7 +17,7 @@
   {
    "ruleId": "0ssw9k",
    "ruleName": "Scrollable content can be reached with sequential focus navigation",
-   "ruleState": "aprobada",
+   "ruleState": "approved",
    "procedureName": "scroll_region_unfocusable",
    "mode": "automatic",
    "failedAccessibilityRequirements": [
@@ -29,7 +29,7 @@
   {
    "ruleId": "0va7u6",
    "ruleName": "HTML images contain no text",
-   "ruleState": "aprobada",
+   "ruleState": "approved",
    "procedureName": "image_no_text",
    "mode": "automatic",
    "failedAccessibilityRequirements": [
@@ -41,7 +41,7 @@
   {
    "ruleId": "23a2a8",
    "ruleName": "Image has non-empty accessible name",
-   "ruleState": "aprobada",
+   "ruleState": "approved",
    "procedureName": "img_no_alt",
    "mode": "automatic",
    "failedAccessibilityRequirements": [
@@ -52,7 +52,7 @@
   {
    "ruleId": "24afc2",
    "ruleName": "Important letter spacing in style attributes is wide enough",
-   "ruleState": "aprobada",
+   "ruleState": "approved",
    "procedureName": "text_spacing_important",
    "mode": "automatic",
    "failedAccessibilityRequirements": [
@@ -63,7 +63,7 @@
   {
    "ruleId": "2779a5",
    "ruleName": "HTML page has non-empty title",
-   "ruleState": "aprobada",
+   "ruleState": "approved",
    "procedureName": "title_missing",
    "mode": "automatic",
    "failedAccessibilityRequirements": [
@@ -74,7 +74,7 @@
   {
    "ruleId": "2ee8b8",
    "ruleName": "Visible label is part of accessible name",
-   "ruleState": "propuesta",
+   "ruleState": "proposed",
    "procedureName": "label_in_name",
    "mode": "automatic",
    "failedAccessibilityRequirements": [
@@ -85,7 +85,7 @@
   {
    "ruleId": "2t702h",
    "ruleName": "Summary element has non-empty accessible name",
-   "ruleState": "aprobada",
+   "ruleState": "approved",
    "procedureName": "ctrl_name",
    "mode": "automatic",
    "failedAccessibilityRequirements": [
@@ -96,7 +96,7 @@
   {
    "ruleId": "307n5z",
    "ruleName": "Element with presentational children has no focusable content",
-   "ruleState": "aprobada",
+   "ruleState": "approved",
    "procedureName": "presentational_children_focusable",
    "mode": "automatic",
    "failedAccessibilityRequirements": [
@@ -107,7 +107,7 @@
   {
    "ruleId": "3e12e1",
    "ruleName": "Block of repeated content is collapsible",
-   "ruleState": "propuesta",
+   "ruleState": "proposed",
    "procedureName": "no_bypass",
    "mode": "automatic",
    "failedAccessibilityRequirements": [],
@@ -116,7 +116,7 @@
   {
    "ruleId": "46ca7f",
    "ruleName": "Element marked as decorative is not exposed",
-   "ruleState": "aprobada",
+   "ruleState": "approved",
    "procedureName": "decorative_exposed",
    "mode": "automatic",
    "failedAccessibilityRequirements": [],
@@ -125,7 +125,7 @@
   {
    "ruleId": "4e8ab6",
    "ruleName": "Element with role attribute has required states and properties",
-   "ruleState": "aprobada",
+   "ruleState": "approved",
    "procedureName": "role_required_attr",
    "mode": "automatic",
    "failedAccessibilityRequirements": [],
@@ -134,7 +134,7 @@
   {
    "ruleId": "59796f",
    "ruleName": "Image button has non-empty accessible name",
-   "ruleState": "aprobada",
+   "ruleState": "approved",
    "procedureName": "input_img_alt",
    "mode": "automatic",
    "failedAccessibilityRequirements": [
@@ -146,7 +146,7 @@
   {
    "ruleId": "59br37",
    "ruleName": "Zoomed text node is not clipped with CSS overflow",
-   "ruleState": "propuesta",
+   "ruleState": "proposed",
    "procedureName": "text_clipped_zoom",
    "mode": "automatic",
    "failedAccessibilityRequirements": [
@@ -157,7 +157,7 @@
   {
    "ruleId": "5c01ea",
    "ruleName": "ARIA state or property is permitted",
-   "ruleState": "propuesta",
+   "ruleState": "proposed",
    "procedureName": "aria_attr_not_permitted",
    "mode": "automatic",
    "failedAccessibilityRequirements": [],
@@ -166,7 +166,7 @@
   {
    "ruleId": "5f99a7",
    "ruleName": "ARIA attribute is defined in WAI-ARIA",
-   "ruleState": "aprobada",
+   "ruleState": "approved",
    "procedureName": "aria_attr_unknown",
    "mode": "automatic",
    "failedAccessibilityRequirements": [],
@@ -175,7 +175,7 @@
   {
    "ruleId": "674b10",
    "ruleName": "Role attribute has valid value",
-   "ruleState": "aprobada",
+   "ruleState": "approved",
    "procedureName": "role_unknown",
    "mode": "automatic",
    "failedAccessibilityRequirements": [],
@@ -184,7 +184,7 @@
   {
    "ruleId": "6a7281",
    "ruleName": "ARIA state or property has valid value",
-   "ruleState": "aprobada",
+   "ruleState": "approved",
    "procedureName": "aria_value_invalid",
    "mode": "automatic",
    "failedAccessibilityRequirements": [],
@@ -193,7 +193,7 @@
   {
    "ruleId": "6cfa84",
    "ruleName": "Element with aria-hidden has no content in sequential focus navigation",
-   "ruleState": "aprobada",
+   "ruleState": "approved",
    "procedureName": "aria_hidden_focusable",
    "mode": "automatic",
    "failedAccessibilityRequirements": [
@@ -204,7 +204,7 @@
   {
    "ruleId": "73f2c2",
    "ruleName": "Autocomplete attribute has valid value",
-   "ruleState": "aprobada",
+   "ruleState": "approved",
    "procedureName": "autocomplete_invalid",
    "mode": "automatic",
    "failedAccessibilityRequirements": [
@@ -215,7 +215,7 @@
   {
    "ruleId": "78fd32",
    "ruleName": "Important line height in style attributes is wide enough",
-   "ruleState": "aprobada",
+   "ruleState": "approved",
    "procedureName": "text_spacing_important",
    "mode": "automatic",
    "failedAccessibilityRequirements": [
@@ -226,7 +226,7 @@
   {
    "ruleId": "7d6734",
    "ruleName": "SVG element with explicit role has non-empty accessible name",
-   "ruleState": "aprobada",
+   "ruleState": "approved",
    "procedureName": "img_no_alt",
    "mode": "automatic",
    "failedAccessibilityRequirements": [
@@ -237,7 +237,7 @@
   {
    "ruleId": "8fc3b6",
    "ruleName": "Object element rendering non-text content has non-empty accessible name",
-   "ruleState": "aprobada",
+   "ruleState": "approved",
    "procedureName": "object_no_name",
    "mode": "automatic",
    "failedAccessibilityRequirements": [
@@ -248,7 +248,7 @@
   {
    "ruleId": "97a4e1",
    "ruleName": "Button has non-empty accessible name",
-   "ruleState": "aprobada",
+   "ruleState": "approved",
    "procedureName": "ctrl_name",
    "mode": "automatic",
    "failedAccessibilityRequirements": [
@@ -259,7 +259,7 @@
   {
    "ruleId": "9e45ec",
    "ruleName": "Important word spacing in style attributes is wide enough",
-   "ruleState": "aprobada",
+   "ruleState": "approved",
    "procedureName": "text_spacing_important",
    "mode": "automatic",
    "failedAccessibilityRequirements": [
@@ -270,7 +270,7 @@
   {
    "ruleId": "a25f45",
    "ruleName": "Headers attribute specified on a cell refers to cells in the same table element",
-   "ruleState": "aprobada",
+   "ruleState": "approved",
    "procedureName": "headers_attr_bad",
    "mode": "automatic",
    "failedAccessibilityRequirements": [
@@ -281,7 +281,7 @@
   {
    "ruleId": "afw4f7",
    "ruleName": "Text has minimum contrast",
-   "ruleState": "aprobada",
+   "ruleState": "approved",
    "procedureName": "contrast_fail, contrast_image_fail",
    "mode": "automatic",
    "failedAccessibilityRequirements": [
@@ -292,7 +292,7 @@
   {
    "ruleId": "akn7bn",
    "ruleName": "Iframe with interactive elements is not excluded from tab-order",
-   "ruleState": "aprobada",
+   "ruleState": "approved",
    "procedureName": "iframe_taborder_excluded",
    "mode": "automatic",
    "failedAccessibilityRequirements": [
@@ -304,7 +304,7 @@
   {
    "ruleId": "b33eff",
    "ruleName": "Orientation of the page is not restricted using CSS transforms",
-   "ruleState": "aprobada",
+   "ruleState": "approved",
    "procedureName": "orientation_lock",
    "mode": "automatic",
    "failedAccessibilityRequirements": [
@@ -315,7 +315,7 @@
   {
    "ruleId": "b4f0c3",
    "ruleName": "Meta viewport allows for zoom",
-   "ruleState": "aprobada",
+   "ruleState": "approved",
    "procedureName": "zoom_max, zoom_no",
    "mode": "automatic",
    "failedAccessibilityRequirements": [
@@ -326,7 +326,7 @@
   {
    "ruleId": "b5c3f8",
    "ruleName": "HTML page has lang attribute",
-   "ruleState": "aprobada",
+   "ruleState": "approved",
    "procedureName": "lang_missing",
    "mode": "automatic",
    "failedAccessibilityRequirements": [
@@ -335,9 +335,20 @@
    "consistency": "complete"
   },
   {
+   "ruleId": "bc4a75",
+   "ruleName": "ARIA required owned elements",
+   "ruleState": "proposed",
+   "procedureName": "aria_owned_invalid",
+   "mode": "automatic",
+   "failedAccessibilityRequirements": [
+    "WCAG2:info-and-relationships"
+   ],
+   "consistency": "complete"
+  },
+  {
    "ruleId": "bc659a",
    "ruleName": "Meta element has no refresh delay",
-   "ruleState": "aprobada",
+   "ruleState": "approved",
    "procedureName": "meta_refresh",
    "mode": "automatic",
    "failedAccessibilityRequirements": [
@@ -350,7 +361,7 @@
   {
    "ruleId": "bf051a",
    "ruleName": "HTML page `lang` attribute has valid language tag",
-   "ruleState": "aprobada",
+   "ruleState": "approved",
    "procedureName": "lang_invalid",
    "mode": "automatic",
    "failedAccessibilityRequirements": [
@@ -361,7 +372,7 @@
   {
    "ruleId": "bisz58",
    "ruleName": "Meta element has no refresh delay (no exception)",
-   "ruleState": "aprobada",
+   "ruleState": "approved",
    "procedureName": "meta_refresh, meta_refresh_long",
    "mode": "automatic",
    "failedAccessibilityRequirements": [
@@ -373,7 +384,7 @@
   {
    "ruleId": "c487ae",
    "ruleName": "Link has non-empty accessible name",
-   "ruleState": "aprobada",
+   "ruleState": "approved",
    "procedureName": "ctrl_name",
    "mode": "automatic",
    "failedAccessibilityRequirements": [
@@ -386,7 +397,7 @@
   {
    "ruleId": "c4a8a4",
    "ruleName": "HTML page title is descriptive",
-   "ruleState": "aprobada",
+   "ruleState": "approved",
    "procedureName": "title_descriptive",
    "mode": "automatic",
    "failedAccessibilityRequirements": [
@@ -397,7 +408,7 @@
   {
    "ruleId": "cae760",
    "ruleName": "Iframe element has non-empty accessible name",
-   "ruleState": "propuesta",
+   "ruleState": "proposed",
    "procedureName": "iframe_title",
    "mode": "automatic",
    "failedAccessibilityRequirements": [
@@ -406,9 +417,20 @@
    "consistency": "complete"
   },
   {
+   "ruleId": "d0f69e",
+   "ruleName": "Table header cell has assigned cells",
+   "ruleState": "proposed",
+   "procedureName": "table_header_unassigned",
+   "mode": "automatic",
+   "failedAccessibilityRequirements": [
+    "WCAG2:info-and-relationships"
+   ],
+   "consistency": "complete"
+  },
+  {
    "ruleId": "de46e4",
    "ruleName": "Element with lang attribute has valid language tag",
-   "ruleState": "aprobada",
+   "ruleState": "approved",
    "procedureName": "element_lang_invalid",
    "mode": "automatic",
    "failedAccessibilityRequirements": [
@@ -419,7 +441,7 @@
   {
    "ruleId": "e086e5",
    "ruleName": "Form field has non-empty accessible name",
-   "ruleState": "aprobada",
+   "ruleState": "approved",
    "procedureName": "field_label",
    "mode": "automatic",
    "failedAccessibilityRequirements": [
@@ -428,10 +450,30 @@
    "consistency": "complete"
   },
   {
+   "ruleId": "ff89c9",
+   "ruleName": "ARIA required context role",
+   "ruleState": "proposed",
+   "procedureName": "role_orphan",
+   "mode": "automatic",
+   "failedAccessibilityRequirements": [
+    "WCAG2:info-and-relationships"
+   ],
+   "consistency": "complete"
+  },
+  {
    "ruleId": "ffd0e9",
    "ruleName": "Heading has non-empty accessible name",
-   "ruleState": "propuesta",
+   "ruleState": "proposed",
    "procedureName": "empty_heading",
+   "mode": "automatic",
+   "failedAccessibilityRequirements": [],
+   "consistency": "complete"
+  },
+  {
+   "ruleId": "kb1m8s",
+   "ruleName": "ARIA global properties not used where prohibited",
+   "ruleState": "proposed",
+   "procedureName": "aria_global_prohibited",
    "mode": "automatic",
    "failedAccessibilityRequirements": [],
    "consistency": "complete"
@@ -439,7 +481,7 @@
   {
    "ruleId": "m6b1q3",
    "ruleName": "Menuitem has non-empty accessible name",
-   "ruleState": "aprobada",
+   "ruleState": "approved",
    "procedureName": "ctrl_name",
    "mode": "automatic",
    "failedAccessibilityRequirements": [
@@ -450,7 +492,7 @@
   {
    "ruleId": "oj04fd",
    "ruleName": "Element in sequential focus order has visible focus",
-   "ruleState": "aprobada",
+   "ruleState": "approved",
    "procedureName": "focus_invisible",
    "mode": "automatic",
    "failedAccessibilityRequirements": [
@@ -461,7 +503,7 @@
   {
    "ruleId": "qt1vmo",
    "ruleName": "Image accessible name is descriptive",
-   "ruleState": "aprobada",
+   "ruleState": "approved",
    "procedureName": "alt_descriptive",
    "mode": "automatic",
    "failedAccessibilityRequirements": [

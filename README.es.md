@@ -129,9 +129,22 @@ decodificar imágenes al medir el contraste por píxeles.
 python -m pip install a11y-toolkit playwright pillow
 python -m playwright install chromium
 # Comprueba el desplazamiento con teclado y captura el foco con las animaciones de fondo en pausa.
-achander dom https://example.com > renderizado.json   # etiquetas visibles frente al nombre accesible, cobertura de marcos y evidencia de foco
+achander dom https://example.com > renderizado.json  # incluye el foco de teclado bajo máscaras CSS
+achander dom https://example.com/catalogo > catalogo.json  # reglas ACT de ARIA y cabeceras de tabla
+achander earl --from-audit catalogo.json -o hallazgos.json  # enlaces a las propuestas ACT
+achander evidence renderizado.json -o pack.json      # comprueba report_status antes de usar la nota
+achander snapshot https://example.com --out antes.json
+# Repite tras el cambio con --out despues.json
+achander diff antes.json despues.json               # código 1 si el recorrido de foco quedó incompleto
+achander audit --url https://example.com/docs/ --pages 5 --no-sitemap
 achander audit --url https://example.com/horario      # incluye revisión de cabeceras multinivel
 ```
+
+La auditoría en navegador comprueba los roles ARIA requeridos para padres
+e hijos, las propiedades globales prohibidas y las cabeceras de tabla sin
+celda asociada. `act_targets` cuenta los candidatos de algunas reglas y
+`act_skipped` indica las comprobaciones de estructura sin resolver.
+[Alcance, ejemplos y límites](docs/PRECISION.md#16-act-target-selection-and-structural-rules)
 
 La CLI no tiene opción de navegador: usa el primero que encuentre. Para
 elegir uno, pasa `browser` a las herramientas MCP. Si tu cliente MCP usa un
@@ -148,8 +161,27 @@ completo, `a11y_audit_dom` audita la página renderizada y la anota en
 `page_errors`; sube `timeout` en sitios lentos. Los iframes del mismo origen
 que superan el presupuesto de marcos (o los que no responden) también van
 ahí: los hallazgos se conservan, y presupuestos, packs de evidencia y
-`a11y_disprove` tratan la medición como no completa. Los hallazgos renderizados
-traen `count`, el total de instancias (los ejemplos siguen limitados a 6).
+`a11y_disprove` tratan la medición como no completa.
+
+Cuando `coverage_truncated` vale `true`, la nota solo describe lo medido.
+Los presupuestos, el historial, SARIF y las reauditorías rechazan informes
+incompletos, incluso dentro de un lote. Los paquetes de evidencia los marcan
+como `partial`. Mostrar hasta seis ejemplos permite comparar siempre que
+`count` incluya el total medido.
+
+La auditoría renderizada comprueba hasta ocho controles con máscara por
+documento examinado al recibir el foco de teclado. Compara los píxeles con
+y sin la máscara. La ocultación total tiene severidad alta. La parcial
+genera un aviso de revisión de severidad baja. Las mediciones omitidas
+o inestables figuran en `coverage`. La herramienta MCP `a11y_forced_colors`
+compara hasta ocho controles por identidad de nodo. Verifica los indicadores
+con el teclado en el modo de contraste alto de Windows.
+
+Las capturas incluyen los controles de raíces abiertas de Shadow DOM.
+Si `focus_coverage` indica `identity-incomplete` o `limit-incomplete`,
+la comparación devuelve `ok=false` y `focus_inconclusive=true`. Si una
+captura antigua omitía controles internos, vuelve a tomar ambas capturas
+tras actualizar. [Mediciones y pruebas de regresión](docs/PRECISION.md#15-stability-checks)
 
 `scroll_region_native_focus` señala zonas desplazables que dependen del
 navegador actual para recibir el foco. El aviso de severidad baja pide una
@@ -256,7 +288,11 @@ achander trace https://mysite --script publish.json   # con expect_announcement:
 abierto y si el foco está dentro. Usa el mismo guion y los mismos datos de
 prueba en ambas capturas. `trace diff` devuelve código 1 si las secuencias
 de acciones difieren o falta evidencia para el control de diálogos
-solicitado. En una comparación válida, una regresión del foco o del diálogo
+solicitado. Mantén los mismos selectores de `expect_announcement` en los
+mismos pasos de ambos guiones. Solo cuentan las actualizaciones elegibles
+con contenido expuesto o las notificaciones elegibles con texto. Un
+resultado positivo acredita lo observado en el navegador. No confirma lo
+que verbalizó un lector de pantalla. En una comparación válida, una regresión del foco o del diálogo
 devuelve código 2. El JSON conserva el detalle del foco. Añade `--lang es`
 para los diagnósticos en español.
 
@@ -268,7 +304,9 @@ El presupuesto empareja instancias por `stable_paths` (id, `data-testid`,
 nombre ARIA) antes que por rutas posicionales. En un rastreo, las URLs
 fallidas no gastan el cupo de páginas; el rastreo se detiene cuando los
 fallos llegan al doble del cupo y el informe lo indica con
-`failed_pages_capped`.
+`failed_pages_capped`. Las rutas `/shop` y `/shop/` conservan identidades
+distintas. Las redirecciones se deduplican por destino. Los enlaces mal
+formados quedan registrados en `page_errors` y se siguen auditando los válidos.
 
 `achander init` también instala una barrera al guardar en
 `.claude/settings.json`. `guard` falla cerrado: un guardado que el motor no
@@ -379,12 +417,12 @@ por criterio. [Lista de comprobación manual](skills/a11y-toolkit/references/wca
 
 | Evidencia | Qué mide |
 | --- | --- |
-| [Informe ACT automático](docs/act-report-summary.md) | 34 de 37 reglas aprobadas y 6 de 42 propuestas completas según el algoritmo de consistencia del W3C. Detectó 213 de 224 fallos esperados en 694 casos del commit `1255390`. El acceso por teclado a las zonas desplazables se prueba en WebKit y las demás reglas renderizadas en Chromium. |
+| [Informe ACT automático](docs/act-report-summary.md) | 34 de 37 reglas aprobadas y 10 de 42 propuestas completas según el algoritmo de consistencia del W3C. La versión en desarrollo detectó 235 de 246 fallos esperados y coincidió exactamente en 733 de 758 casos del commit `1255390`. Los 25 restantes requieren revisar el contenido. El acceso por teclado a las zonas desplazables se prueba en WebKit y las demás reglas renderizadas en Chromium. |
 | [Precisión frente a axe-core](docs/PRECISION.md) | Comparaciones conductuales con axe-core 4.14.1: en tres páginas públicas (cobertura de candidatos, totales reales, listas de descripción, geometría de tamaño de objetivo, oclusión del foco) y contra sus 93 suites de reglas publicadas, donde las auditorías ahora acusan 334 de 748 fallos esperados en el mismo elemento (antes 227) y 231 por el criterio de la regla (antes 124). |
-| [Revisión ACT asistida](docs/act-oracle-review.md) | 37 de 37 reglas aprobadas completas con 23 registros verificados del oráculo. La ejecución asistida detectó los 224 fallos esperados y coincidió exactamente en 520 de los 694 resultados. El título de la página revelaba el resultado esperado en los 11 casos de texto en imagen. |
+| [Revisión ACT asistida](docs/act-oracle-review.md) | 37 de 37 reglas aprobadas completas con 23 registros verificados del oráculo. La ejecución asistida detectó los 246 fallos esperados y coincidió exactamente en 756 de los 758 resultados. Quedan dos imágenes incrustadas por revisar. El título de la página revelaba el resultado esperado en los 11 casos de texto en imagen. |
 | [Mapeo de roles con WPT](docs/PRECISION.md#11-computed-roles-from-html-aam-and-core-aam) | El motor coincidió en 219 de 219 pruebas de rol HTML-AAM en WebKit, 212 en Chromium y las 8 pruebas Core-AAM en ambos. El informe renderizado incluye una muestra en `computed_roles`. |
 | [Sync con las specs ARIA](corpus/aria/README.md) | Las tablas ARIA del motor van pineadas contra el `roleInfo.js` y `html-aria` oficiales a commits exactos; un workflow semanal se pone rojo cuando las fuentes del W3C se mueven. Las divergencias medidas son excepciones documentadas (2 roles del borrador 1.3 aceptados, 3 atributos exigidos a propósito). |
-| [Puerta de precisión](.github/workflows/precision.yml) | Los casos oficiales ACT del W3C se ejecutan en cada cambio a main y cada semana. La puerta rechaza falsos positivos en 692 de los 694 pares regla-caso (casa por id de regla ACT; los otros dos son fixtures que dependen del layout del SO, documentados en la puerta y listados en cada corrida) y protege 212 detecciones confirmadas de `tests/act_failures_locked.json`, incluidas las 2 de la zona desplazable en WebKit. Las pruebas de regresión en navegador cubren la regla de foco. El trabajo también detecta cambios en el corpus fijado del W3C. |
+| [Puerta de precisión](.github/workflows/precision.yml) | Los casos oficiales ACT del W3C se ejecutan en cada cambio a main y cada semana. La puerta exige un único resultado automático para cada uno de los 758 pares regla-caso. Rechaza falsos positivos en 756 pares (dos excepciones documentadas dependen de la maquetación) y protege 234 detecciones confirmadas de `tests/act_failures_locked.json`, incluidas las 2 de la zona desplazable en WebKit. Las pruebas de regresión en navegador cubren la regla de foco. El trabajo también detecta cambios en el corpus fijado del W3C. |
 | [Corpus congelado](corpus/README.md) | El motor detectó los 18 fallos introducidos y evaluó los tres controles sin alertas. Los casos proceden de su propio banco de mutaciones. Otros motores pueden enviar sus resultados al mismo evaluador. |
 | [Comparación con axe-core en páginas reales](bench/README.md) | Se comparan cuatro páginas públicas mediante una auditoría estática, una renderizada y una pasada de axe. Las diferencias señalan casos para revisión manual. Los resultados originales y el método de validación son públicos. |
 
@@ -400,15 +438,16 @@ hallazgos automáticos. Lo que exige juzgar el contenido sale como pregunta;
 
 ```sh
 achander audit --url https://example.com --lang es > audit.json
-python3 scripts/act_report.py --repo /ruta/a/wcag-act-rules --scroll-browser webkit \
+python3 scripts/act_report.py --repo /ruta/a/wcag-act-rules --lang es --development --scroll-browser webkit \
   --answers docs/act-oracle-review-records.json --out-dir /tmp/act-assisted
 ```
 
 Pasa el informe estático a la herramienta MCP `a11y_oracle` junto con
 `answers`. Cada respuesta incluye `question_id`, `answer` (`yes` o `no`) y
 una `observation` sobre el contenido. El motor formula preguntas sobre
-imágenes con `src`, botones de imagen y URL de fondos CSS en línea. La
-inspección visual corresponde a quien revisa.
+imágenes con `src`, botones de imagen, URL de fondos CSS en línea, referencias
+`image` de SVG y recursos de `object` identificados como imágenes. Estas
+preguntas quedan fuera de la nota. La inspección visual corresponde a quien revisa.
 
 `scripts/act_report.py --answers` importa respuestas selladas de la misma
 URL, el mismo hash del HTML y las mismas preguntas. Las preguntas de imagen

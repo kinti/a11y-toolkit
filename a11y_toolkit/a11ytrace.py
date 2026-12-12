@@ -51,27 +51,49 @@ _COLLECTOR = r'''() => {
   let nextRegion = 0;
   const politeness = el => (el.getAttribute('aria-live') || '').trim().toLowerCase() ||
     ({ alert: 'assertive', status: 'polite', log: 'polite',
-       marquee: 'off', timer: 'off' })[el.getAttribute('role')] || 'polite';
+       marquee: 'off', timer: 'off' })[el.getAttribute('role')] || 'none';
   const target = el => el.id ? '#' + el.id
     : (el.className && typeof el.className === 'string'
        ? el.tagName.toLowerCase() + '.' + el.className.trim().split(/\s+/).slice(0, 2).join('.')
        : el.tagName.toLowerCase());
-  const push = (el, reason) => {
+  const unavailable = el => {
+    if (!el.isConnected) return 'disconnected';
+    if (el.closest('[hidden], [inert], [aria-hidden="true" i]')) return 'hidden';
+    if (el.closest('[aria-busy="true" i]')) return 'busy';
+    const style = getComputedStyle(el);
+    if (style.visibility !== 'visible' ||
+        (style.display !== 'contents' && el.checkVisibility && !el.checkVisibility())) return 'invisible';
+    return null;
+  };
+  // Restrict evidence to exposed text. innerText alone includes aria-hidden
+  // content and falling back to textContent resurrects display:none children.
+  const exposedText = root => {
+    if (root.nodeType === Node.TEXT_NODE)
+      return root.parentElement && !unavailable(root.parentElement) ? root.data : '';
+    const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+    let text = '';
+    for (let node = walker.nextNode(); node && text.length < 220; node = walker.nextNode()) {
+      const part = node.data.trim();
+      if (part && node.parentElement && !unavailable(node.parentElement))
+        text += part.replace(/\s+/g,' ').slice(0, 220) + ' ';
+    }
+    return text.trim().slice(0, 220);
+  };
+  const push = (el, reason, changes) => {
     if (log.length >= 500) return;
     const level = politeness(el);
-    const text = ((el.innerText || el.textContent || '').trim().replace(/\s+/g, ' ')).slice(0, 220);
-    const style = getComputedStyle(el);
+    const text = exposedText(el);
     // POR QUÉ no es elegible: el veredicto (4.1.3) distingue una región
     // oculta o apagada (no puede anunciar: fallo) de una ocupada (el
     // navegador/AT puede entregarla luego: sin concluir)
-    let why = null;
-    if (!text) why = 'empty';
-    else if (!el.isConnected) why = 'disconnected';
-    else if (level === 'off') why = 'off';
-    else if (el.closest('[hidden], [inert], [aria-hidden="true" i]')) why = 'hidden';
-    else if (el.closest('[aria-busy="true" i]')) why = 'busy';
-    else if (style.visibility !== 'visible'
-             || (style.display !== 'contents' && el.checkVisibility && !el.checkVisibility())) why = 'invisible';
+    let why = unavailable(el);
+    if (!why && level === 'off') why = 'off';
+    if (!why && !['polite', 'assertive'].includes(level)) why = 'not_live';
+    if (!why && !text) why = 'empty';
+    if (!why && changes && !changes.some(m => {
+      const nodes = m.type === 'characterData' ? [m.target] : m.addedNodes;
+      return Array.from(nodes).some(n => el.contains(n) && exposedText(n).trim());
+    })) why = 'no_exposed_update';
     const uid = documentId + ':' + seen.get(el);
     const entry = { politeness: level,
                     role: el.getAttribute('role') || 'aria-live',
@@ -87,7 +109,7 @@ _COLLECTOR = r'''() => {
     if (!el.matches || !el.matches(SEL)) return;
     seen.set(el, ++nextRegion);
     if (el.getAttribute('role') === 'alert') push(el, 'inserted');
-    new MutationObserver(() => push(el))
+    new MutationObserver(changes => push(el, 'update', changes))
       .observe(el, { childList: true, characterData: true, subtree: true });
   };
   document.querySelectorAll(SEL).forEach(watch);
@@ -105,19 +127,30 @@ _COLLECTOR = r'''() => {
     if (!proto || !proto.ariaNotify || proto.__a11yNotifyHooked) return;
     const __orig = proto.ariaNotify;
     proto.ariaNotify = function(text, opts) {
+      // Only a successful native call can supply evidence. Preserve exceptions
+      // and the original argument list (including missing arguments).
+      const result = Reflect.apply(__orig, this, arguments);
       // un ariaNotify sobre CUALQUIER elemento es un anuncio de ese nodo:
       // entra al registro para que el selector del guion lo resuelva
       if (!seen.has(this)) seen.set(this, ++nextRegion);
       const uid = isDoc ? 'document-notify' : documentId + ':' + seen.get(this);
+      const message = typeof text === 'string' ? text.trim().slice(0, 220) : '';
+      const why = !message ? 'empty' : isDoc ? null : unavailable(this)
+        || (politeness(this) === 'off' ? 'off' : null);
+      let level = 'polite';
+      try {
+        const value = opts && opts.politeness;
+        if (typeof value === 'string') level = value;
+      } catch (e) { /* instrumentation must not turn a delivered call into an error */ }
       if (log.length < 500) log.push({
-        politeness: (opts && opts.politeness) || 'polite',
+        politeness: level,
         role: 'ariaNotify',
         target: isDoc ? 'document' : target(this),
-        text: String(text == null ? '' : text).trim().slice(0, 220),
+        text: message,
         _uid: uid,
-        _region: uid,
+        ...(why ? { _why: why } : { _region: uid }),
         reason: 'ariaNotify' });
-      return __orig.call(this, text, opts);
+      return result;
     };
     proto.__a11yNotifyHooked = true;
   };
@@ -275,6 +308,8 @@ def _judge_expectation(selector, before, after, anns, action_ok, uid=None):
             out['reason'] = 'busy_pending'
         elif any(a.get('_why') == 'off' for a in mine):
             out.update(status='failed', reason='live_off')
+        elif any(a.get('_why') == 'not_live' for a in mine):
+            out.update(status='failed', reason='not_announcing_node')
         elif any(a.get('_why') in ('hidden', 'invisible') for a in mine):
             out.update(status='failed', reason='region_hidden')
         else:
@@ -290,7 +325,7 @@ def _expectation_gate(a, b, messages):
     informa: que el candidato arregle lo que la referencia fallaba no es
     regresión."""
     def picks(t):
-        return [dict(step=s.get('step'), **s['expectation'])
+        return [dict(s['expectation'], step=s.get('step'))
                 for s in t.get('steps', []) if isinstance(s.get('expectation'), dict)]
 
     def count(xs):
@@ -299,11 +334,19 @@ def _expectation_gate(a, b, messages):
     before, after = picks(a), picks(b)
     if not before and not after:
         return None
-    doubt = [x for x in after if x.get('status') == 'inconclusive']
+    # An unchanged action can have lost its assertion. Compare by position,
+    # including the selector in the script contract across distinct documents.
+    def required(trace):
+        return [(i, s['expectation'].get('selector')) for i, s in enumerate(trace['steps'])
+                if isinstance(s.get('expectation'), dict)]
+
+    changed = required(a) != required(b)
+    doubt = [x for x in after if x.get('status') not in ('passed', 'failed')]
     return {'before': count(before), 'after': count(after),
             'regressions': [x for x in after if x.get('status') == 'failed'],
             'inconclusive': doubt,
-            **({'error': messages['expect_inconclusive_diff']} if doubt else {})}
+            **({'error': messages['expect_changed']} if changed else
+               {'error': messages['expect_inconclusive_diff']} if doubt else {})}
 
 
 def _expectation_lines(trace, messages):
@@ -490,7 +533,7 @@ def trace(url, steps=25, output=None, auth_state=None, timeout=45, script=None, 
         _own = ':' in _act and s.get('focus') == _act.split(':', 1)[1].split(' ')[0]
         if (s.get('action_succeeded') is not False
                 and s.get('url') != _prev.get('url')
-                and not s.get('full_nav') and not (s.get('announcements') or [])
+                and not s.get('full_nav') and not any(a.get('_region') for a in s.get('announcements') or [])
                 and (s.get('focus') == _prev.get('focus') or _own)):
             silent_routes.append(s['step'])
         _prev = s
@@ -501,7 +544,7 @@ def trace(url, steps=25, output=None, auth_state=None, timeout=45, script=None, 
     announcement_storms = []
     for s in walk:
         _texts = [(a.get('role') == 'ariaNotify', ' '.join(str(a.get('text') or '').split()))
-                  for a in (s.get('announcements') or [])]
+                  for a in (s.get('announcements') or []) if a.get('_region')]
         _notify = {t for is_n, t in _texts if is_n and t}
         _live = {t for is_n, t in _texts if not is_n and t}
         for t in sorted(_notify & _live):
@@ -514,6 +557,7 @@ def trace(url, steps=25, output=None, auth_state=None, timeout=45, script=None, 
     for s in walk:
         for a in (s.get('announcements') or []):
             region = a.pop('_region', None)
+            a['eligible'] = region is not None
             if region is not None:
                 target, region_steps = per_region.setdefault(region, (a['target'], []))
                 region_steps.append(s['step'])
@@ -618,6 +662,12 @@ def _trace_error(trace, messages):
                 or (step.get('announcements') is not None
                     and not isinstance(step['announcements'], list))):
             return messages['invalid_step'].format(step=index)
+        if 'expectation' in step:
+            expected = step['expectation']
+            if (not isinstance(expected, dict) or not isinstance(expected.get('selector'), str)
+                    or not expected['selector'].strip()
+                    or expected.get('status') not in ('passed', 'failed', 'inconclusive')):
+                return messages['invalid_step'].format(step=index)
         succeeded = step.get('action_succeeded')
         if 'action_succeeded' in step and type(succeeded) is not bool:
             return messages['invalid_action_status'].format(step=index)

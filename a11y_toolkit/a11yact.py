@@ -46,6 +46,10 @@ ACT_MAP = {
     'aria_hidden_focusable': [('6cfa84', 'Element with aria-hidden has no content in sequential focus navigation')],
     'aria_value_invalid': [('6a7281', 'ARIA state or property has valid value')],
     'role_unknown': [('674b10', 'Role attribute has valid value')],
+    'role_orphan': [('ff89c9', 'ARIA required context role')],
+    'aria_owned_invalid': [('bc4a75', 'ARIA required owned elements')],
+    'aria_global_prohibited': [('kb1m8s', 'ARIA global properties not used where prohibited')],
+    'table_header_unassigned': [('d0f69e', 'Table header cell has assigned cells')],
     'aria_attr_unknown': [('5f99a7', 'ARIA attribute is defined in WAI-ARIA')],
     'role_required_attr': [('4e8ab6', 'Element with role attribute has required states and properties')],
     'aria_attr_not_permitted': [('5c01ea', 'ARIA state or property is permitted')],
@@ -82,7 +86,8 @@ ACT_MAP = {
 # 1255390). Se citan con su estado, nunca como publicadas: la honestidad del
 # toolkit incluye la del ecosistema que cita. Las propuestas viven bajo
 # /proposed/; una retirada se cita como tal, nunca como propuesta vigente.
-ACT_PROPOSED = {'2ee8b8', '3e12e1', 'cae760', 'ffd0e9', '59br37', '5c01ea'}
+ACT_PROPOSED = {'2ee8b8', '3e12e1', 'cae760', 'ffd0e9', '59br37', '5c01ea',
+                'ff89c9', 'bc4a75', 'kb1m8s', 'd0f69e'}
 ACT_RETIRED = {'3ea0c8'}
 
 _ACT_URL = 'https://www.w3.org/WAI/standards-guidelines/act/rules/{rid}/'
@@ -106,6 +111,10 @@ def act_rules_for(signal):
 
 # Notas de honestidad por señal (solapes aproximados declarados)
 ACT_NOTES = {
+    'role_orphan': 'Static checks cover a subset of roles. Rendered checks approximate accessibility parents including open shadow roots and aria-owns.',
+    'aria_owned_invalid': 'Rendered child role checks cover lists, menus, tabs, trees and tables. Ambiguous ownership and busy containers are excluded.',
+    'aria_global_prohibited': 'Checks naming properties on known name-prohibited roles and role descriptions on generic elements.',
+    'table_header_unassigned': 'Rendered regular tables and grids only. Complex spans, virtual rows and group scopes can require manual inspection.',
     'ctrl_name': ('toolkit signal covers button/a/summary (only the first summary child of a details, '
                   '2t702h) plus elements with role button/link/menuitem; the ACT rules map by element role'),
     'dup_ids': 'ACT rule references WCAG 2.0/2.1 4.1.1 (removed in WCAG 2.2); kept as a parsing-quality signal',
@@ -182,7 +191,7 @@ def earl(report, url=None):
                 'earl:subject': {'@type': 'earl:TestSubject',
                                  'url': _subj},
                 'earl:test': {'@type': 'earl:TestCase',
-                              'url': _ACT_URL.format(rid=rid),
+                              'url': _state_and_url(rid)[1],
                               'title': name},
                 'earl:result': {'@type': 'earl:TestResult',
                                 'outcome': outcome,

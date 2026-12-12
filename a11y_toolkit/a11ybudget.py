@@ -51,7 +51,8 @@ import sys
 # del informe de auditoría — un input vacío/corrupto debe decir QUÉ espera,
 # no tronar con un traceback
 _CLI_MSG = {
-    'es': {'stdin_json': ('stdin no contiene un JSON de informe válido — '
+    'es': {'partial_focus': 'Recorrido de foco incompleto. Repite la captura antes de comparar.',
+           'stdin_json': ('stdin no contiene un JSON de informe válido — '
                           'esperado: la salida de `a11ytoolkit audit` '
                           '(p. ej. {"url": …, "score": …, "findings": […]}) '
                           'por tubería, o usa --audit fichero.json'),
@@ -60,7 +61,8 @@ _CLI_MSG = {
                               '(p. ej. {"url": …, "elements": […]})'),
            'file_json': ('no se pudo leer {role} {file}: {err} — se esperaba un '
                          'fichero JSON escrito por este toolkit')},
-    'en': {'stdin_json': ('stdin is not a valid audit-report JSON — expected: '
+    'en': {'partial_focus': 'Incomplete focus order. Capture it again before comparing.',
+           'stdin_json': ('stdin is not a valid audit-report JSON — expected: '
                           'the output of `a11ytoolkit audit` (e.g. {"url": …, '
                           '"score": …, "findings": […]}), or pass '
                           '--audit report.json instead'),
@@ -299,6 +301,8 @@ def init_structural(snapshot, days=90):
     #id when the control has one)."""
     if not isinstance(snapshot, dict) or not isinstance(snapshot.get('elements'), list):
         return {'error': 'not a snapshot (use a11ytoolkit snapshot / a11y_snapshot)'}
+    if snapshot.get('focus_coverage', 'complete') != 'complete':
+        return {'error': _CLI_MSG['en']['partial_focus'], 'focus_inconclusive': True}
     return {
         'format': STRUCTURAL_FORMAT,
         'url': snapshot.get('url', ''),
@@ -334,11 +338,17 @@ def compare_structural(budget, snapshot, today=None):
     focus_pinned = 'focus_order' in budget and budget['focus_order'] is not None
     focus_changed = False
     if focus_pinned:
+        if snapshot.get('focus_coverage', 'complete') != 'complete':
+            return {'error': _CLI_MSG['en']['partial_focus'], 'focus_inconclusive': True}
         base_order = budget['focus_order']
         cur_order = snapshot.get('focus_order', [])
         base_set, cur_set = set(base_order), set(cur_order)
         focus_changed = [k for k in cur_order if k in base_set] != \
                         [k for k in base_order if k in cur_set]
+
+        # A retained control can lose Tab access without leaving the inventory.
+        if (base_set - cur_set) - set(removed):
+            focus_changed = True
 
     ok = (len(added) <= max_new
           and (not removed_block or not removed)

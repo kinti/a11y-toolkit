@@ -13,6 +13,8 @@ Se auto-omite si Playwright no está instalado (mismo criterio que test_dom).
 import json
 import os
 import sys
+import asyncio
+from unittest.mock import patch
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
@@ -75,5 +77,31 @@ assert a11ydom._POOL['browser'] is None and a11ydom._POOL['playwright'] is None
 r5 = a11ydom.audit_dom_url(URL)
 assert 'error' not in r5, r5.get('error')
 a11ydom._close_pool()
+
+for flag in ('0', '1'):
+    with patch.dict(os.environ, {'A11Y_BROWSER_POOL': flag}):
+        with patch.object(a11ydom, '_detect_browser', side_effect=RuntimeError('launch failed')):
+            try:
+                a11ydom.audit_dom_url(URL)
+            except RuntimeError as err:
+                assert str(err) == 'launch failed'
+            else:
+                raise AssertionError('missing launch failure')
+        assert asyncio._get_running_loop() is None
+        try:
+            a11ydom.audit_dom_url(URL, auth_state=_state + '.missing')
+        except FileNotFoundError:
+            pass
+        else:
+            raise AssertionError('missing session accepted')
+        if flag == '0':
+            assert asyncio._get_running_loop() is None
+        else:
+            assert not a11ydom._POOL['browser'].contexts
+        assert a11ydom.audit_dom_url(URL, auth_state=_state)['score'] == r2['score']
+        assert 'error' not in a11ydom.contrast_walk(URL, dark=True)
+        assert 'error' not in a11ydom.audit_dom_url(URL)
+        a11ydom._close_pool()
+        assert asyncio._get_running_loop() is None
 
 print('POOL LIFECYCLE OK ✓ (sr-transcript+auth → dom+auth → dom → reflow+auth → recliclado)')

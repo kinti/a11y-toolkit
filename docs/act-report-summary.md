@@ -1,65 +1,72 @@
-# ACT implementation — a11y-toolkit
+# ACT implementation — Achander 5.61.0+dev
 
-Casos corridos: 694 · reglas con casos: 43 · errores: 0
+758 cases across 47 rules with 0 capture errors.
 
-Fuente: clon local de w3c/wcag-act-rules (regenerable con `git clone --depth 1` + `scripts/act_report.py`); outcomes del motor sin lógica por caso. Las reglas renderizadas se miden con el motor RENDERIZADO sobre el clon servido en 127.0.0.1 con las rutas del W3C, sin red.
+The W3C consistency algorithm groups passing and inapplicable outcomes for its false-positive check. Exact agreement below distinguishes the two. Complete describes the tested cases on this revision of the corpus. See [scope and limitations](PRECISION.md#16-act-target-selection-and-structural-rules).
 
-Nivel por regla con el algoritmo del W3C (act-tools, `getConsistency`): completa (ningún falso positivo ni negativo, todo probado y los criterios declarados), parcial, incoherente o sin probar. El estado de la regla (aprobada, propuesta, retirada) es el del clon.
+**Approved rules** · 34 complete, 3 partial, 0 inconsistent out of 37
 
-Navegadores usados: chromium (09o5cg, 59br37, afw4f7, akn7bn, oj04fd); webkit (0ssw9k).
+**Proposed rules** · 10 complete, 0 partial, 0 inconsistent out of 42
 
-Reglas semiautomáticas (0va7u6, c4a8a4, qt1vmo): exigen juzgar el contenido. El motor pregunta (questions del informe estático) y una persona o un agente responde con evidencia (a11y_oracle, registro sellado a11y-oracle/1). Sin respuestas sus casos salen earl:cantTell si preguntó y earl:inapplicable si no había nada que preguntar; nunca earl:passed por sí solas. El W3C no ha dicho si acepta respuestas de un agente con visión.
+**Expected failures detected** · 235/246
 
-- ✓ `09o5cg` (aprobada): completa; declara WCAG2:contrast-enhanced · earl:failed→earl:failed: 13; earl:inapplicable→earl:passed: 11; earl:passed→earl:passed: 11
-- ✓ `0ssw9k` (aprobada): completa; declara WCAG2:keyboard, WCAG2:keyboard-no-exception · earl:failed→earl:failed: 2; earl:inapplicable→earl:inapplicable: 5; earl:inapplicable→earl:passed: 4; earl:passed→earl:passed: 4
-- ◐ `0va7u6` (aprobada; semiautomática: el motor pregunta, alguien responde): parcial; declara WCAG2:images-of-text, WCAG2:images-of-text-no-exception · earl:failed→earl:cantTell: 5; earl:inapplicable→earl:inapplicable: 2; earl:passed→earl:cantTell: 6; earl:passed→earl:inapplicable: 2
-- ✓ `23a2a8` (aprobada): completa; declara WCAG2:non-text-content · earl:failed→earl:failed: 5; earl:inapplicable→earl:inapplicable: 2; earl:inapplicable→earl:passed: 3; earl:passed→earl:inapplicable: 2; earl:passed→earl:passed: 6
-- ✓ `24afc2` (aprobada): completa; declara WCAG2:text-spacing · earl:failed→earl:failed: 4; earl:inapplicable→earl:inapplicable: 4; earl:inapplicable→earl:passed: 5; earl:passed→earl:passed: 6
-- ✓ `2779a5` (aprobada): completa; declara WCAG2:page-titled · earl:failed→earl:failed: 6; earl:inapplicable→earl:inapplicable: 1; earl:passed→earl:passed: 6
-- ✓ `2ee8b8` (propuesta): completa; declara WCAG2:label-in-name · earl:failed→earl:failed: 16; earl:inapplicable→earl:inapplicable: 2; earl:inapplicable→earl:passed: 2; earl:passed→earl:passed: 16
-- ✓ `2t702h` (aprobada): completa; declara WCAG2:name-role-value · earl:failed→earl:failed: 3; earl:inapplicable→earl:passed: 4; earl:passed→earl:passed: 5
-- ✓ `307n5z` (aprobada): completa; declara WCAG2:name-role-value · earl:failed→earl:failed: 5; earl:inapplicable→earl:inapplicable: 3; earl:passed→earl:passed: 4
-- ✓ `3e12e1` (propuesta): completa; declara ningún criterio · earl:failed→earl:failed: 3; earl:inapplicable→earl:inapplicable: 1; earl:passed→earl:passed: 4
-- ✓ `46ca7f` (aprobada): completa; declara ningún criterio · earl:failed→earl:failed: 3; earl:inapplicable→earl:inapplicable: 1; earl:passed→earl:passed: 6
-- ✓ `4e8ab6` (aprobada): completa; declara ningún criterio · earl:failed→earl:failed: 5; earl:inapplicable→earl:inapplicable: 1; earl:inapplicable→earl:passed: 3; earl:passed→earl:passed: 7
-- ✓ `59796f` (aprobada): completa; declara WCAG2:non-text-content, WCAG2:name-role-value · earl:failed→earl:failed: 3; earl:inapplicable→earl:inapplicable: 4; earl:inapplicable→earl:passed: 1; earl:passed→earl:passed: 4
-- ✓ `59br37` (propuesta): completa; declara WCAG2:resize-text · earl:failed→earl:failed: 5; earl:inapplicable→earl:inapplicable: 4; earl:inapplicable→earl:passed: 1; earl:passed→earl:passed: 4
-- ✓ `5c01ea` (propuesta): completa; declara ningún criterio · earl:failed→earl:failed: 2; earl:inapplicable→earl:inapplicable: 1; earl:inapplicable→earl:passed: 1; earl:passed→earl:inapplicable: 13
-- ✓ `5f99a7` (aprobada): completa; declara ningún criterio · earl:failed→earl:failed: 2; earl:inapplicable→earl:inapplicable: 1; earl:passed→earl:passed: 5
-- ✓ `674b10` (aprobada): completa; declara ningún criterio · earl:failed→earl:failed: 2; earl:inapplicable→earl:inapplicable: 2; earl:inapplicable→earl:passed: 4; earl:passed→earl:passed: 3
-- ✓ `6a7281` (aprobada): completa; declara ningún criterio · earl:failed→earl:failed: 7; earl:inapplicable→earl:inapplicable: 4; earl:passed→earl:inapplicable: 9; earl:passed→earl:passed: 1
-- ✓ `6cfa84` (aprobada): completa; declara WCAG2:name-role-value · earl:failed→earl:failed: 6; earl:inapplicable→earl:inapplicable: 1; earl:inapplicable→earl:passed: 2; earl:passed→earl:passed: 6
-- ✓ `73f2c2` (aprobada): completa; declara WCAG2:identify-input-purpose · earl:failed→earl:failed: 10; earl:inapplicable→earl:passed: 11; earl:passed→earl:passed: 9
-- ✓ `78fd32` (aprobada): completa; declara WCAG2:text-spacing · earl:failed→earl:failed: 6; earl:inapplicable→earl:inapplicable: 4; earl:inapplicable→earl:passed: 6; earl:passed→earl:passed: 8
-- ✓ `7d6734` (aprobada): completa; declara WCAG2:non-text-content · earl:failed→earl:failed: 4; earl:inapplicable→earl:inapplicable: 3; earl:passed→earl:inapplicable: 3
-- ✓ `8fc3b6` (aprobada): completa; declara WCAG2:non-text-content · earl:failed→earl:failed: 6; earl:inapplicable→earl:inapplicable: 1; earl:inapplicable→earl:passed: 7; earl:passed→earl:passed: 4
-- ✓ `97a4e1` (aprobada): completa; declara WCAG2:name-role-value · earl:failed→earl:failed: 5; earl:inapplicable→earl:inapplicable: 1; earl:inapplicable→earl:passed: 4; earl:passed→earl:inapplicable: 1; earl:passed→earl:passed: 6
-- ✓ `9e45ec` (aprobada): completa; declara WCAG2:text-spacing · earl:failed→earl:failed: 4; earl:inapplicable→earl:inapplicable: 4; earl:inapplicable→earl:passed: 5; earl:passed→earl:passed: 6
-- ✓ `a25f45` (aprobada): completa; declara WCAG2:info-and-relationships · earl:failed→earl:failed: 4; earl:inapplicable→earl:inapplicable: 1; earl:inapplicable→earl:passed: 6; earl:passed→earl:passed: 8
-- ✓ `afw4f7` (aprobada): completa; declara WCAG2:contrast-minimum · earl:failed→earl:failed: 11; earl:inapplicable→earl:passed: 11; earl:passed→earl:passed: 12
-- ✓ `akn7bn` (aprobada): completa; declara WCAG2:keyboard, WCAG2:keyboard-no-exception · earl:failed→earl:failed: 1; earl:inapplicable→earl:inapplicable: 2; earl:inapplicable→earl:passed: 5; earl:passed→earl:inapplicable: 2
-- ✓ `b33eff` (aprobada): completa; declara WCAG2:orientation · earl:failed→earl:failed: 4; earl:inapplicable→earl:inapplicable: 1; earl:inapplicable→earl:passed: 5; earl:passed→earl:passed: 3
-- ✓ `b4f0c3` (aprobada): completa; declara WCAG2:resize-text · earl:failed→earl:failed: 7; earl:inapplicable→earl:inapplicable: 1; earl:inapplicable→earl:passed: 3; earl:passed→earl:passed: 5
-- ✓ `b5c3f8` (aprobada): completa; declara WCAG2:language-of-page · earl:failed→earl:failed: 4; earl:inapplicable→earl:inapplicable: 2; earl:passed→earl:passed: 1
-- ✓ `bc659a` (aprobada): completa; declara WCAG2:timing-adjustable, WCAG2:interruptions, WCAG2:change-on-request · earl:failed→earl:failed: 4; earl:inapplicable→earl:inapplicable: 1; earl:inapplicable→earl:passed: 7; earl:passed→earl:passed: 3
-- ✓ `bf051a` (aprobada): completa; declara WCAG2:language-of-page · earl:failed→earl:failed: 4; earl:inapplicable→earl:inapplicable: 1; earl:passed→earl:passed: 2
-- ✓ `bisz58` (aprobada): completa; declara WCAG2:interruptions, WCAG2:change-on-request · earl:failed→earl:failed: 3; earl:inapplicable→earl:inapplicable: 1; earl:inapplicable→earl:passed: 7; earl:passed→earl:passed: 2
-- ✓ `c487ae` (aprobada): completa; declara WCAG2:name-role-value, WCAG2:link-purpose-in-context, WCAG2:link-purpose-link-only · earl:failed→earl:failed: 11; earl:inapplicable→earl:inapplicable: 1; earl:inapplicable→earl:passed: 5; earl:passed→earl:inapplicable: 2; earl:passed→earl:passed: 9
-- ◐ `c4a8a4` (aprobada; semiautomática: el motor pregunta, alguien responde): parcial; declara WCAG2:page-titled · earl:failed→earl:cantTell: 3; earl:inapplicable→earl:inapplicable: 1; earl:passed→earl:cantTell: 3
-- ✓ `cae760` (propuesta): completa; declara WCAG2:name-role-value · earl:failed→earl:failed: 4; earl:inapplicable→earl:inapplicable: 1; earl:inapplicable→earl:passed: 3; earl:passed→earl:passed: 3
-- ✓ `de46e4` (aprobada): completa; declara WCAG2:language-of-parts · earl:failed→earl:failed: 9; earl:inapplicable→earl:passed: 5; earl:passed→earl:passed: 5
-- ✓ `e086e5` (aprobada): completa; declara WCAG2:name-role-value · earl:failed→earl:failed: 9; earl:inapplicable→earl:passed: 3; earl:passed→earl:inapplicable: 2; earl:passed→earl:passed: 8
-- ✓ `ffd0e9` (propuesta): completa; declara ningún criterio · earl:failed→earl:failed: 8; earl:inapplicable→earl:inapplicable: 1; earl:inapplicable→earl:passed: 1; earl:passed→earl:inapplicable: 1; earl:passed→earl:passed: 4
-- ✓ `m6b1q3` (aprobada): completa; declara WCAG2:name-role-value · earl:failed→earl:failed: 2; earl:inapplicable→earl:passed: 2; earl:passed→earl:passed: 4
-- ✓ `oj04fd` (aprobada): completa; declara WCAG2:focus-visible · earl:failed→earl:failed: 1; earl:inapplicable→earl:inapplicable: 3; earl:passed→earl:passed: 5
-- ◐ `qt1vmo` (aprobada; semiautomática: el motor pregunta, alguien responde): parcial; declara WCAG2:non-text-content · earl:failed→earl:cantTell: 3; earl:inapplicable→earl:inapplicable: 10; earl:passed→earl:cantTell: 3
+**Exact outcomes** · 733/758 (96.70%). 0 differences between passed and inapplicable. 25 other differences.
 
-**Reglas aprobadas del W3C: 34 completas, 3 parciales, 0 incoherentes, de 37**
-**Reglas propuestas: 6 completas, 0 parciales, 0 incoherentes, de 42**
-**Fallos esperados detectados: 213/224** (hay fallos perdidos)
-**Coincidencia exacta de outcome: 497/694 (72%)**. De las 197 discrepancias, 174 son cambios entre passed e inapplicable y 23 tienen otros resultados.
-**Casos de reglas semiautomáticas: 0 con respuesta verificada del oráculo (earl:semiAuto), 23 preguntados sin respuesta (earl:cantTell), 15 sin pregunta (earl:inapplicable)**
-Generado el 2026-12-09 contra w3c/wcag-act-rules 1255390.
+- chromium ran 09o5cg, 59br37, afw4f7, akn7bn, bc4a75, d0f69e, ff89c9, kb1m8s, oj04fd.
+- webkit ran 0ssw9k.
 
-Datos aportados por el proveedor; el W3C no los verifica
-ni respalda (alcance del listado oficial).
+The content judgments for 0va7u6, c4a8a4, qt1vmo require evidence. 0 cases used verified answers (earl:semiAuto). 25 await answers (earl:cantTell). 13 had no question (earl:inapplicable). 0 records failed verification.
+
+| Rule | State | Consistency | Declared WCAG requirements | Expected → observed (count) |
+| --- | --- | --- | --- | --- |
+| [09o5cg](https://www.w3.org/WAI/standards-guidelines/act/rules/09o5cg/) | approved | complete | WCAG2:contrast-enhanced | failed→failed (13), inapplicable→inapplicable (11), passed→passed (11) |
+| [0ssw9k](https://www.w3.org/WAI/standards-guidelines/act/rules/0ssw9k/) | approved | complete | WCAG2:keyboard, WCAG2:keyboard-no-exception | failed→failed (2), inapplicable→inapplicable (9), passed→passed (4) |
+| [0va7u6](https://www.w3.org/WAI/standards-guidelines/act/rules/0va7u6/) | approved | partial | WCAG2:images-of-text, WCAG2:images-of-text-no-exception | failed→cantTell (5), inapplicable→inapplicable (2), passed→cantTell (8) |
+| [23a2a8](https://www.w3.org/WAI/standards-guidelines/act/rules/23a2a8/) | approved | complete | WCAG2:non-text-content | failed→failed (5), inapplicable→inapplicable (5), passed→passed (8) |
+| [24afc2](https://www.w3.org/WAI/standards-guidelines/act/rules/24afc2/) | approved | complete | WCAG2:text-spacing | failed→failed (4), inapplicable→inapplicable (9), passed→passed (6) |
+| [2779a5](https://www.w3.org/WAI/standards-guidelines/act/rules/2779a5/) | approved | complete | WCAG2:page-titled | failed→failed (6), inapplicable→inapplicable (1), passed→passed (6) |
+| [2ee8b8](https://www.w3.org/WAI/standards-guidelines/act/rules/2ee8b8/proposed/) | proposed | complete | WCAG2:label-in-name | failed→failed (16), inapplicable→inapplicable (4), passed→passed (16) |
+| [2t702h](https://www.w3.org/WAI/standards-guidelines/act/rules/2t702h/) | approved | complete | WCAG2:name-role-value | failed→failed (3), inapplicable→inapplicable (4), passed→passed (5) |
+| [307n5z](https://www.w3.org/WAI/standards-guidelines/act/rules/307n5z/) | approved | complete | WCAG2:name-role-value | failed→failed (5), inapplicable→inapplicable (3), passed→passed (4) |
+| [3e12e1](https://www.w3.org/WAI/standards-guidelines/act/rules/3e12e1/proposed/) | proposed | complete | — | failed→failed (3), inapplicable→inapplicable (1), passed→passed (4) |
+| [46ca7f](https://www.w3.org/WAI/standards-guidelines/act/rules/46ca7f/) | approved | complete | — | failed→failed (3), inapplicable→inapplicable (1), passed→passed (6) |
+| [4e8ab6](https://www.w3.org/WAI/standards-guidelines/act/rules/4e8ab6/) | approved | complete | — | failed→failed (5), inapplicable→inapplicable (4), passed→passed (7) |
+| [59796f](https://www.w3.org/WAI/standards-guidelines/act/rules/59796f/) | approved | complete | WCAG2:non-text-content, WCAG2:name-role-value | failed→failed (3), inapplicable→inapplicable (5), passed→passed (4) |
+| [59br37](https://www.w3.org/WAI/standards-guidelines/act/rules/59br37/proposed/) | proposed | complete | WCAG2:resize-text | failed→failed (5), inapplicable→inapplicable (5), passed→passed (4) |
+| [5c01ea](https://www.w3.org/WAI/standards-guidelines/act/rules/5c01ea/proposed/) | proposed | complete | — | failed→failed (2), inapplicable→inapplicable (2), passed→passed (13) |
+| [5f99a7](https://www.w3.org/WAI/standards-guidelines/act/rules/5f99a7/) | approved | complete | — | failed→failed (2), inapplicable→inapplicable (1), passed→passed (5) |
+| [674b10](https://www.w3.org/WAI/standards-guidelines/act/rules/674b10/) | approved | complete | — | failed→failed (2), inapplicable→inapplicable (6), passed→passed (3) |
+| [6a7281](https://www.w3.org/WAI/standards-guidelines/act/rules/6a7281/) | approved | complete | — | failed→failed (7), inapplicable→inapplicable (4), passed→passed (10) |
+| [6cfa84](https://www.w3.org/WAI/standards-guidelines/act/rules/6cfa84/) | approved | complete | WCAG2:name-role-value | failed→failed (6), inapplicable→inapplicable (3), passed→passed (6) |
+| [73f2c2](https://www.w3.org/WAI/standards-guidelines/act/rules/73f2c2/) | approved | complete | WCAG2:identify-input-purpose | failed→failed (10), inapplicable→inapplicable (11), passed→passed (9) |
+| [78fd32](https://www.w3.org/WAI/standards-guidelines/act/rules/78fd32/) | approved | complete | WCAG2:text-spacing | failed→failed (6), inapplicable→inapplicable (10), passed→passed (8) |
+| [7d6734](https://www.w3.org/WAI/standards-guidelines/act/rules/7d6734/) | approved | complete | WCAG2:non-text-content | failed→failed (4), inapplicable→inapplicable (3), passed→passed (3) |
+| [8fc3b6](https://www.w3.org/WAI/standards-guidelines/act/rules/8fc3b6/) | approved | complete | WCAG2:non-text-content | failed→failed (6), inapplicable→inapplicable (8), passed→passed (4) |
+| [97a4e1](https://www.w3.org/WAI/standards-guidelines/act/rules/97a4e1/) | approved | complete | WCAG2:name-role-value | failed→failed (5), inapplicable→inapplicable (5), passed→passed (7) |
+| [9e45ec](https://www.w3.org/WAI/standards-guidelines/act/rules/9e45ec/) | approved | complete | WCAG2:text-spacing | failed→failed (4), inapplicable→inapplicable (9), passed→passed (6) |
+| [a25f45](https://www.w3.org/WAI/standards-guidelines/act/rules/a25f45/) | approved | complete | WCAG2:info-and-relationships | failed→failed (4), inapplicable→inapplicable (7), passed→passed (8) |
+| [afw4f7](https://www.w3.org/WAI/standards-guidelines/act/rules/afw4f7/) | approved | complete | WCAG2:contrast-minimum | failed→failed (11), inapplicable→inapplicable (11), passed→passed (12) |
+| [akn7bn](https://www.w3.org/WAI/standards-guidelines/act/rules/akn7bn/) | approved | complete | WCAG2:keyboard, WCAG2:keyboard-no-exception | failed→failed (1), inapplicable→inapplicable (7), passed→passed (2) |
+| [b33eff](https://www.w3.org/WAI/standards-guidelines/act/rules/b33eff/) | approved | complete | WCAG2:orientation | failed→failed (4), inapplicable→inapplicable (6), passed→passed (3) |
+| [b4f0c3](https://www.w3.org/WAI/standards-guidelines/act/rules/b4f0c3/) | approved | complete | WCAG2:resize-text | failed→failed (7), inapplicable→inapplicable (4), passed→passed (5) |
+| [b5c3f8](https://www.w3.org/WAI/standards-guidelines/act/rules/b5c3f8/) | approved | complete | WCAG2:language-of-page | failed→failed (4), inapplicable→inapplicable (2), passed→passed (1) |
+| [bc4a75](https://www.w3.org/WAI/standards-guidelines/act/rules/bc4a75/proposed/) | proposed | complete | WCAG2:info-and-relationships | failed→failed (10), inapplicable→inapplicable (4), passed→passed (10) |
+| [bc659a](https://www.w3.org/WAI/standards-guidelines/act/rules/bc659a/) | approved | complete | WCAG2:timing-adjustable, WCAG2:interruptions, WCAG2:change-on-request | failed→failed (4), inapplicable→inapplicable (8), passed→passed (3) |
+| [bf051a](https://www.w3.org/WAI/standards-guidelines/act/rules/bf051a/) | approved | complete | WCAG2:language-of-page | failed→failed (4), inapplicable→inapplicable (1), passed→passed (2) |
+| [bisz58](https://www.w3.org/WAI/standards-guidelines/act/rules/bisz58/) | approved | complete | WCAG2:interruptions, WCAG2:change-on-request | failed→failed (3), inapplicable→inapplicable (8), passed→passed (2) |
+| [c487ae](https://www.w3.org/WAI/standards-guidelines/act/rules/c487ae/) | approved | complete | WCAG2:name-role-value, WCAG2:link-purpose-in-context, WCAG2:link-purpose-link-only | failed→failed (11), inapplicable→inapplicable (6), passed→passed (11) |
+| [c4a8a4](https://www.w3.org/WAI/standards-guidelines/act/rules/c4a8a4/) | approved | partial | WCAG2:page-titled | failed→cantTell (3), inapplicable→inapplicable (1), passed→cantTell (3) |
+| [cae760](https://www.w3.org/WAI/standards-guidelines/act/rules/cae760/proposed/) | proposed | complete | WCAG2:name-role-value | failed→failed (4), inapplicable→inapplicable (4), passed→passed (3) |
+| [d0f69e](https://www.w3.org/WAI/standards-guidelines/act/rules/d0f69e/proposed/) | proposed | complete | WCAG2:info-and-relationships | failed→failed (3), inapplicable→inapplicable (7), passed→passed (6) |
+| [de46e4](https://www.w3.org/WAI/standards-guidelines/act/rules/de46e4/) | approved | complete | WCAG2:language-of-parts | failed→failed (9), inapplicable→inapplicable (5), passed→passed (5) |
+| [e086e5](https://www.w3.org/WAI/standards-guidelines/act/rules/e086e5/) | approved | complete | WCAG2:name-role-value | failed→failed (9), inapplicable→inapplicable (3), passed→passed (10) |
+| [ff89c9](https://www.w3.org/WAI/standards-guidelines/act/rules/ff89c9/proposed/) | proposed | complete | WCAG2:info-and-relationships | failed→failed (4), inapplicable→inapplicable (5), passed→passed (6) |
+| [ffd0e9](https://www.w3.org/WAI/standards-guidelines/act/rules/ffd0e9/proposed/) | proposed | complete | — | failed→failed (8), inapplicable→inapplicable (2), passed→passed (5) |
+| [kb1m8s](https://www.w3.org/WAI/standards-guidelines/act/rules/kb1m8s/proposed/) | proposed | complete | — | failed→failed (5), inapplicable→inapplicable (1), passed→passed (3) |
+| [m6b1q3](https://www.w3.org/WAI/standards-guidelines/act/rules/m6b1q3/) | approved | complete | WCAG2:name-role-value | failed→failed (2), inapplicable→inapplicable (2), passed→passed (4) |
+| [oj04fd](https://www.w3.org/WAI/standards-guidelines/act/rules/oj04fd/) | approved | complete | WCAG2:focus-visible | failed→failed (1), inapplicable→inapplicable (3), passed→passed (5) |
+| [qt1vmo](https://www.w3.org/WAI/standards-guidelines/act/rules/qt1vmo/) | approved | partial | WCAG2:non-text-content | failed→cantTell (3), inapplicable→inapplicable (10), passed→cantTell (3) |
+
+Generated on 2026-12-12 against w3c/wcag-act-rules 1255390.
+
+Achander supplied these results. W3C has neither verified nor endorsed them.

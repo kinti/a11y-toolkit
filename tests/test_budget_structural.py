@@ -62,6 +62,11 @@ v = compare_structural(tolerant, dict(SNAP, elements=[SNAP['elements'][0]],
 assert v['focus_order_changed'] is False and v['removed'] == ['a:Home:/home']
 print('6. focus chain: reorder blocks, append/loss governed elsewhere ✓')
 
+assert not compare_structural(base, dict(SNAP, focus_order=['#pay']))['ok']
+partial = dict(SNAP, focus_coverage='limit-incomplete')
+assert 'error' in init_structural(partial)
+assert compare_structural(base, partial)['focus_inconclusive']
+
 # --- 7. focus unpinned (None) → focus changes never block ---
 loose = dict(base, focus_order=None)
 v = compare_structural(loose, dict(SNAP, focus_order=['a:Home:/home', '#pay']))

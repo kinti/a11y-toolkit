@@ -71,28 +71,32 @@ _VOID = {'area', 'base', 'br', 'col', 'embed', 'hr', 'img', 'input', 'link',
 # hay, por la extensión del data (o el mediatipo de una URI data:). Sin type
 # y sin extensión reconocida NO se acusa (puede ser un HTML incrustado).
 _OBJECT_MEDIA_PREFIX = ('image/', 'audio/', 'video/')
-_OBJECT_MEDIA_EXT = frozenset((
+_OBJECT_IMAGE_EXT = frozenset((
     'png', 'jpg', 'jpeg', 'jpe', 'jfif', 'gif', 'svg', 'webp', 'bmp', 'ico',
     'tif', 'tiff', 'avif', 'apng', 'heic', 'heif',
+))
+_OBJECT_MEDIA_EXT = _OBJECT_IMAGE_EXT | frozenset((
     'mp3', 'wav', 'ogg', 'oga', 'opus', 'm4a', 'aac', 'flac', 'weba',
     'mp4', 'm4v', 'webm', 'ogv', 'mov',
 ))
 
 
-def _object_renders_nontext(a):
+def _object_renders_nontext(a, *, images_only=False):
     """¿El <object> incrusta contenido NO textual (imagen/audio/vídeo)?"""
     data = (a.get('data') or '').strip()
     if not data:
         return False   # sin recurso no hay nada incrustado: se ve la reserva
+    prefix = 'image/' if images_only else _OBJECT_MEDIA_PREFIX
+    extensions = _OBJECT_IMAGE_EXT if images_only else _OBJECT_MEDIA_EXT
     mime = (a.get('type') or '').split(';', 1)[0].strip().lower()
     if mime:
-        return mime.startswith(_OBJECT_MEDIA_PREFIX)
+        return mime.startswith(prefix)
     if data[:5].lower() == 'data:':
         return data[5:].split(',', 1)[0].split(';', 1)[0].strip().lower() \
-            .startswith(_OBJECT_MEDIA_PREFIX)
+            .startswith(prefix)
     # sin urlsplit: un data hostil («http://[») levanta ValueError
     path = data.split('#', 1)[0].split('?', 1)[0].replace('\\', '/').rsplit('/', 1)[-1]
-    return '.' in path and path.rsplit('.', 1)[1].lower() in _OBJECT_MEDIA_EXT
+    return '.' in path and path.rsplit('.', 1)[1].lower() in extensions
 
 # ── kernel de anotación por elemento (a11yannotate) ────────────────────────
 # Fuente única de la identidad de elemento: la comparten el auditor (que
@@ -2836,7 +2840,7 @@ class _Auditor(HTMLParser):
         if a.get('id') and _hidden:
             self._hidden_ids.add(a['id'])
         parent_context = self._el_stack[-1][3] if self._el_stack else None
-        role = (a.get('role') or '').strip().lower()
+        role = _explicit_role(a) or ''
         context = parent_context
         if not _hidden and tag != 'template':
             if role in _ROLE_PARENTS:
@@ -2884,7 +2888,8 @@ class _Auditor(HTMLParser):
                 self._toggle_onclicks.append(a['onclick'])
         image_input = tag == 'input' and (a.get('type') or '').strip().lower() == 'image'
         style = a.get('style') or ''
-        if tag in ('img', 'canvas', 'svg') or image_input or 'background' in style.lower():
+        if (tag in ('img', 'canvas', 'svg', 'object') or image_input
+                or (tag == 'image' and self._svg_depth) or 'background' in style.lower()):
             # oráculo semiautomático (ACT qt1vmo / 0va7u6): candidatos en crudo,
             # la decisión de nombre es POST-parse (_oracle_questions). rendered =
             # dibujado en pantalla (hidden, display:none, template fuera;
@@ -4133,9 +4138,10 @@ class _Auditor(HTMLParser):
                     state = previous[state]
                 return True
             in_group = node.role == 'group' and 'group' in need
-            if in_group:
-                need = tuple(r for r in need if r != 'group') + (
-                    (role,) if role in _OWN_GROUP_ROLE else ())
+            # Nested groups may be transparent to the container requirement.
+            # Keep the state finite even when aria-owns introduces a cycle.
+            if in_group and role in _OWN_GROUP_ROLE and role not in need:
+                need = need + (role,)
             owner = (self._owned_by.get(node.element_id)
                      if node.role not in ('none', 'presentation') else None)
             if in_group:
@@ -4344,8 +4350,7 @@ def normalize_report(report):
 
 
 def page_identity(url):
-    """Ignore fragments and normalize the origin, empty root path and the
-    trailing slash (/docs and /docs/ are the same page for the server)."""
+    """Keep distinct HTTP paths. Only an observed redirect establishes an alias."""
     if not isinstance(url, str) or not url:
         return None
     try:
@@ -4357,8 +4362,7 @@ def page_identity(url):
         return url
     if port is None:
         port = 443 if parts.scheme == 'https' else 80
-    path = (parts.path or '/').rstrip('/') or '/'
-    return (parts.scheme, parts.hostname, port, path, parts.query)
+    return (parts.scheme, parts.hostname, port, parts.path or '/', parts.query)
 
 
 def audit_conditions(report):
@@ -4379,6 +4383,22 @@ def audit_conditions_match(mode, previous, current):
     return previous == current and (mode != 'rendered' or rendered_conditions_recorded(current))
 
 
+def incomplete_measurement(report):
+    """Coverage gaps invalidate negative evidence, even in a child report.
+
+    Example limits alone are harmless when the full population was checked.
+    Accept older producers that only record the individual coverage rows.
+    """
+    frames = report.get('frame_coverage')
+    coverage = report.get('coverage')
+    errors = report.get('page_errors', [])
+    return bool(report.get('truncated') or report.get('coverage_truncated')
+                or report.get('budget_exhausted') or not isinstance(errors, list) or errors
+                or (isinstance(frames, dict) and (frames.get('skipped') or frames.get('unavailable')))
+                or (isinstance(coverage, list) and any(
+                    isinstance(row, dict) and row.get('truncated') for row in coverage)))
+
+
 def completed_report_pages(report):
     """Return measured pages or the reason they cannot support a comparison."""
     if not isinstance(report, dict):
@@ -4396,10 +4416,11 @@ def completed_report_pages(report):
         if not isinstance(page, dict):
             return [], {'error': 'the audit contains an invalid page report'}
         status = page.get('http_status')
-        if (page.get('error') or page.get('truncated') or not isinstance(page.get('findings'), list)
+        if (page.get('error') or incomplete_measurement(page) or not isinstance(page.get('findings'), list)
                 or status is not None and (type(status) is not int or not 200 <= status < 400)):
-            failures.append(page)
-    if failures or report.get('budget_exhausted') or report.get('truncated'):
+            if not (page is report and failures):
+                failures.append(page)
+    if failures or incomplete_measurement(report):
         return [], {'error': 'the audit did not complete; compare after all pages are measured',
                     'pages_failed': [page.get('url') or page.get('file') for page in failures]}
     return pages, None
@@ -4555,7 +4576,7 @@ def _oracle_questions(p, lang):
       qt1vmo  img/canvas/svg visible con nombre accesible no vacío y sin un
               ancestro con aria-label/aria-labelledby (named from author)
       c4a8a4  el primer <title> del documento, si no está vacío
-      0va7u6  img, botón de imagen o fondo CSS inline que podría dibujarse
+      0va7u6  img, botón de imagen, SVG image, object de imagen o fondo CSS inline
     La excepción de qt1vmo para imágenes que no llegan a cargarse no se puede
     saber sin descargarlas: por ellas también se pregunta. question_id es un
     hash corto y estable de regla + selector + contenido, independiente del
@@ -4578,6 +4599,8 @@ def _oracle_questions(p, lang):
                    ('aria-label', _clean(a.get('aria-label')))]
         if tag == 'svg':
             sources.append(('svg-title', _clean(p._svg_titles.get(id(a), ''))))
+        elif tag == 'object':
+            sources.append(('title', _clean(a.get('title'))))
         elif tag in ('img', 'input'):
             sources += [('alt', _clean(a.get('alt'))), ('title', _clean(a.get('title')))]
         for source, value in sources:
@@ -4633,17 +4656,39 @@ def _oracle_questions(p, lang):
             src = (a.get('src') or '').strip()
             if src:
                 resources.append(('src', src))
+        elif tag == 'object' and _object_renders_nontext(a, images_only=True):
+            resources.append(('data', a['data'].strip()))
+        elif tag == 'image':
+            attr = 'href' if 'href' in a else 'xlink:href'
+            src = (a.get(attr) or '').strip()
+            if src:
+                resources.append((attr, src))
         resources.extend(('background', src) for src in _background_images(a.get('style')))
         name, _source = _name(a, tag)
         for origin, src in dict.fromkeys(resources):
             if image_questions >= MAX_IMAGE_QUESTIONS:
                 omitted += 1
                 continue
-            content = src if origin == 'src' else 'background|' + src
+            content = src if origin == 'src' else origin + '|' + src
             _ask(out, 'image_no_text', p.element_path(a) or tag, content,
                  {'src': src, 'accessible_name': name, 'resource_origin': origin})
             image_questions += 1
     return out, omitted
+
+
+def _refresh_delay(content):
+    """Return bounded (seconds, display) or None for an invalid refresh.
+
+    Only the zero and 20-hour boundaries matter. Keep oversized values out of
+    integer conversion and out of the report, regardless of Python version.
+    """
+    match = re.match(r'\s*([0-9]+)\s*(?:[;,]|$)', content or '')
+    if not match:
+        return None
+    digits = match.group(1).lstrip('0') or '0'
+    if len(digits) > 16:
+        return 72001, '>72000'
+    return int(digits), digits
 
 
 def audit_html(html_text, url='(html)', lang='en', standard=None, target=None):
@@ -5117,9 +5162,9 @@ def audit_html(html_text, url='(html)', lang='en', standard=None, target=None):
     _mr_elem = None
     for _idx_mr, _content in enumerate(p.meta_refreshes
                                        or ([p.meta_refresh] if p.meta_refresh else [])):
-        _m = re.match(r'\s*(\d+)\s*(?:[;,]|$)', _content or '')
-        if _m:
-            _mr = int(_m.group(1))
+        delay = _refresh_delay(_content)
+        if delay is not None:
+            _mr, display = delay
             _mr_elem = p._meta_refresh_elems[_idx_mr] if _idx_mr < len(p._meta_refresh_elems) else None
             break
     if _mr is not None and 0 < _mr <= 72000:
@@ -5128,7 +5173,7 @@ def audit_html(html_text, url='(html)', lang='en', standard=None, target=None):
     elif _mr is not None and _mr > 72000:
         # más de 20 horas: exento de 2.2.1 (bc659a) pero la página sigue
         # recargándose sola — ACT bisz58 no tiene esa excepción (2.2.4/3.2.5 AAA)
-        add('low', '2.2.1', 'meta_refresh_long', v=_mr,
+        add('low', '2.2.1', 'meta_refresh_long', v=display,
             paths=p._finding_paths([_mr_elem]))
     if p.positive_tabindices:
         add_ej('medium', '2.4.3', 'tabindex_pos',
@@ -5876,7 +5921,24 @@ _LOC = re.compile(r'<loc>\s*([^<\s]+)\s*</loc>', re.I)
 _SITEMAP_MAX = 200
 
 
-def _urls_sitemap(url, timeout=30):
+def _discovered_url(value, source, invalid, *, relative):
+    """Parse one candidate without dropping other links, or its trailing slash."""
+    from urllib.parse import urljoin
+    try:
+        url = (urljoin(source, value) if relative else value).split('#', 1)[0]
+        parts = urlsplit(url)
+        if parts.scheme in ('http', 'https'):
+            if not parts.hostname:
+                raise ValueError('missing host')
+            _ = parts.port  # force validation before queueing
+        return url, parts
+    except ValueError:
+        if invalid is not None:
+            invalid[source] = invalid.get(source, 0) + 1
+        return None, None
+
+
+def _urls_sitemap(url, timeout=30, invalid=None):
     """Same-domain page URLs from /sitemap.xml (and nested sitemap indexes,
     one level). Zero dependencies, bounded."""
     from urllib.parse import urlsplit, urljoin
@@ -5895,10 +5957,9 @@ def _urls_sitemap(url, timeout=30):
         if not data.lstrip().startswith('<'):
             continue
         for loc in _LOC.findall(data)[:_SITEMAP_MAX]:
-            parts = urlsplit(loc)
-            if parts.scheme not in ('http', 'https') or parts.netloc != host:
+            clean, parts = _discovered_url(loc, sm, invalid, relative=False)
+            if not parts or parts.scheme not in ('http', 'https') or parts.netloc != host:
                 continue
-            clean = loc.split('#')[0].rstrip('/')
             if clean.endswith('.xml'):                     # nested sitemap
                 if len(queue) < 8:
                     queue.append(clean)
@@ -5914,16 +5975,14 @@ _HREF = re.compile(r'<a\s[^>]*?href=["\']([^"\']+)["\']', re.I)
 _DO_NOT_TRACK = re.compile(r'\.(pdf|jpg|jpeg|png|gif|webp|svg|zip|mp3|mp4|docx?|xlsx?|pptx?|xml|json|rss)(\?|$)', re.I)
 
 
-def _internal_links(html_text, base_url, origin):
-    from urllib.parse import urljoin, urlsplit
+def _internal_links(html_text, base_url, origin, invalid=None):
     host = urlsplit(origin).netloc
     out = []
     for href in _HREF.findall(html_text):
         if href.startswith(('#', 'mailto:', 'tel:', 'javascript:')):
             continue
-        absolute = urljoin(base_url, href.strip()).split('#')[0].rstrip('/')
-        parts = urlsplit(absolute)
-        if parts.scheme not in ('http', 'https') or parts.netloc != host:
+        absolute, parts = _discovered_url(href.strip(), base_url, invalid, relative=True)
+        if not parts or parts.scheme not in ('http', 'https') or parts.netloc != host:
             continue
         if _DO_NOT_TRACK.search(parts.path):
             continue
@@ -6063,8 +6122,7 @@ def audit_site(url, max_pages=5, timeout=30, lang='en', from_sitemap=True,
         return {'error': _t(lang, 'fetch_error').format(e=e)}
     # la barra final se CONSERVA: es la que dice que /docs/ es un directorio
     # y hace que href="intro" resuelva a /docs/intro (quitarla antes de
-    # resolver visitaba rutas equivocadas — revisión externa 11-dic). El
-    # dedupe va por identidad de página, que trata /docs y /docs/ igual.
+    # resolver visitaba rutas equivocadas — revisión externa 11-dic).
     entry_final = (_m0.get('final_url') or url).split('#')[0]
     # el parser jamás tira el crawl entero: una página hostil → informe de
     # error de ESA página y se sigue con la cola
@@ -6086,10 +6144,12 @@ def audit_site(url, max_pages=5, timeout=30, lang='en', from_sitemap=True,
     parsers = [p0]
     page_errors = []
     budget_exhausted = False
-    seen = {page_identity(u) for u in (url, entry_final)}
+    attempted = {page_identity(url)}
+    measured = {page_identity(entry_final)}
+    invalid = {}
     # discovery: sitemap first (WCAG-EM's enumeration), links as fallback
-    urls_sm = _urls_sitemap(url, timeout=timeout) if from_sitemap else []
-    queue = urls_sm or _internal_links(html_text, entry_final, url)
+    urls_sm = _urls_sitemap(url, timeout=timeout, invalid=invalid) if from_sitemap else []
+    queue = urls_sm.copy() or _internal_links(html_text, entry_final, url, invalid)
     # Las URLs FALLIDAS no gastan el presupuesto de páginas (con cupo de 5
     # solo se medían tres y se despreciaba una buena): el cupo lo consumen las
     # medidas. Para que un sitemap de enlaces muertos no corretee sin fin, los
@@ -6104,9 +6164,10 @@ def audit_site(url, max_pages=5, timeout=30, lang='en', from_sitemap=True,
             failed_pages_capped = True
             break
         next = queue.pop(0)
-        if page_identity(next) in seen:
+        key = page_identity(next)
+        if key in attempted or key in measured:
             continue
-        seen.add(page_identity(next))
+        attempted.add(key)
         _m = {}
         try:
             html_pg = _fetch(next, timeout=timeout, _meta=_m)
@@ -6119,9 +6180,9 @@ def audit_site(url, max_pages=5, timeout=30, lang='en', from_sitemap=True,
         # enlaces y reporte contra la URL FINAL (4ª pasada: tras una
         # redirección, resolver contra la PEDIDA visitaba rutas equivocadas)
         next_final = (_m.get('final_url') or next).split('#')[0]
-        if next_final != next and page_identity(next_final) in seen:
+        final_key = page_identity(next_final)
+        if final_key in measured:
             continue        # la redirección aterrizó en una ya auditada
-        seen.add(page_identity(next_final))
         pg, pg_err = _parse_page(html_pg, next_final)
         if pg_err is not None:
             page_errors.append(pg_err)
@@ -6132,10 +6193,15 @@ def audit_site(url, max_pages=5, timeout=30, lang='en', from_sitemap=True,
             continue
         reports.append(report)
         parsers.append(pg)
+        measured.add(final_key)
         if len(reports) < max_pages and not urls_sm:
-            for new in _internal_links(html_pg, next_final, url):
-                if new not in seen:
+            for new in _internal_links(html_pg, next_final, url, invalid):
+                key = page_identity(new)
+                if key not in attempted and key not in measured:
                     queue.append(new)
+    # Discovery errors do not consume the fetch failure allowance.
+    page_errors.extend({'url': source, 'error': _t(lang, 'err_invalid_links', n=n).format(n=n)}
+                       for source, n in invalid.items())
     site_findings = evaluate_site(parsers, lang=lang)
     for h in site_findings:
         for inf in reports[:1]:

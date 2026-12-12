@@ -68,7 +68,9 @@ with tempfile.TemporaryDirectory(prefix='a11y-gate-') as salida:
     casos = json.load(open(os.path.join(CLON, 'content-assets', 'wcag-act-rules',
                                         'testcases.json'), encoding='utf-8'))['testcases']
 
+    observed = act_report.automatic_pairs(informe, casos)
     fp, perdidos, evaluados, detectados, sin_id = act_report.evaluar_pares(informe, casos)
+    assert evaluados == len(observed)
     assert not sin_id, ('%d aserciones sin identifier: regenera el informe con '
                         'el act_report.py de este árbol' % sin_id)
 
@@ -96,6 +98,17 @@ with tempfile.TemporaryDirectory(prefix='a11y-gate-') as salida:
                   'se omite (corre el gate sobre el corpus fijado o regenera con '
                   'scripts/act_lock_update.py)' % (cierre['corpus_commit'][:12], commit_actual[:12]))
         else:
+            # W3C consistency permits swapping passed and inapplicable. For
+            # deterministic targets protect the distinction as well.
+            protected = act_report._STATIC_RULES | {'ff89c9', 'bc4a75', 'kb1m8s', 'd0f69e'}
+            mismatches = [(c['ruleId'], c['url']) for c in casos if c['ruleId'] in protected
+                          and observed[c['ruleId'], c['url']] != c['expected']]
+            assert not mismatches, 'ACT outcome regressions: %s' % mismatches[:6]
+            for case in casos:
+                rid = case['ruleId']
+                if rid in act_report.REGLAS_SEMIAUTO:
+                    expected = 'inapplicable' if case['expected'] == 'inapplicable' else 'cantTell'
+                    assert observed[rid, case['url']] == expected, ('ACT question scope', rid, case['url'])
             sensibles = cierre.get('environment_sensitive', [])
             en_cierre = [p for p in cierre.get('pairs', []) if p[0] not in sensibles]
             perdidos_cerrados = [p for p in en_cierre if tuple(p) not in detectados]

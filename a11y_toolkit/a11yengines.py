@@ -65,7 +65,8 @@ def _pair_entry(name_a, name_b, sa, sb):
               or focus_missing or order_diverged)
     return {
         'engines': [name_a, name_b],
-        'ok': ok,
+        'ok': ok and not d.get('focus_inconclusive'),
+        **({'focus_inconclusive': True} if d.get('focus_inconclusive') else {}),
         'added': d['added'],
         'removed': d['removed'],
         'renamed': d['renamed'],
@@ -110,7 +111,10 @@ def matrix(url, engines=None, auth_state=None, capture=None):
 
     pairs = [_pair_entry(a, b, snaps[a], snaps[b])
              for a, b in itertools.combinations(sorted(snaps), 2)]
-    divergences = [p for p in pairs if not p['ok']]
+    # Missing keyboard evidence cannot erase measured differences in the inventory.
+    divergences = [p for p in pairs if not p['ok'] and
+                   (not p.get('focus_inconclusive') or p['added'] or p['removed'] or p['renamed'])]
+    uncertain = any(p.get('focus_inconclusive') for p in pairs)
 
     enough = len(snaps) >= 2
     report = {
@@ -121,7 +125,8 @@ def matrix(url, engines=None, auth_state=None, capture=None):
         'engines_failed': failed,
         'pairs': pairs,
         'divergences': divergences,
-        'ok': bool(enough and not divergences),
+        'ok': bool(enough and not divergences and not uncertain),
+        **({'focus_inconclusive': True} if uncertain else {}),
         'insufficient_engines': not enough,
         'limits': ('elements and focus order are DOM facts: divergence blocks. '
                    'The computed accessibility tree is engine-specific: '
@@ -163,7 +168,7 @@ def main(argv):
                           'pairs': report['pairs'], 'out': a.out}, ensure_ascii=False))
     else:
         print(out)
-    if report.get('insufficient_engines'):
+    if report.get('insufficient_engines') or report.get('focus_inconclusive'):
         return 1
     return 0 if report.get('ok') else 2
 

@@ -108,6 +108,18 @@ assert v['ok'] is True                                   # el candidato arregla 
 v = T.trace_diff({'steps': [{'focus': 'a', 'announcements': []}]},
                  {'steps': [{'focus': 'a', 'announcements': []}]})
 assert v['ok'] and 'expectations' not in v
+for selector in (None, '#other'):
+    candidate = _traza('passed')
+    if selector:
+        candidate['steps'][0]['expectation']['selector'] = selector
+    else:
+        candidate['steps'][0].pop('expectation')
+    mismatch = T.trace_diff(_traza('passed'), candidate)
+    assert not mismatch['ok'] and mismatch['error']
+for malformed in (None, {}, {'selector': '#confirmation', 'status': 'unknown'}):
+    candidate = _traza('passed')
+    candidate['steps'][0]['expectation'] = malformed
+    assert 'error' in T.trace_diff(candidate, candidate)
 print('3. trace diff: bloquea la fallida, revisa la inconclusa, informa la referencia ✓')
 
 try:
@@ -131,6 +143,20 @@ else:
               'document.getElementById("bg").textContent="Sincronizando borrador…";{fondo}{accion}}});'
               '</script></body></html>')
     CASOS = [
+        ('hidden-child', '<div id="confirmation" role="status">Ready</div>', '',
+         'c.innerHTML="<span hidden>Saved</span>";', 'failed'),
+        ('silent-child', '<div id="confirmation" role="status">Ready</div>', '',
+         """c.insertAdjacentHTML('beforeend','<span aria-hidden="true">Saved</span>');""", 'failed'),
+        ('lost-role', '<div id="confirmation" role="status">Ready</div>', '',
+         'c.removeAttribute("role");c.textContent="Saved";', 'failed'),
+        ('notify-empty', '<div id="confirmation" role="status">Ready</div>', '',
+         'c.ariaNotify(" ");', 'failed'),
+        ('notify-hidden', '<div id="confirmation" aria-hidden="true">Ready</div>', '',
+         'c.ariaNotify("Saved");', 'failed'),
+        ('notify-off', '<div id="confirmation" aria-live="off">Ready</div>', '',
+         'c.ariaNotify("Saved");', 'failed'),
+        ('notify-valid', '<div id="confirmation">Ready</div>', '',
+         'c.ariaNotify("Saved");', 'passed'),
         ('correcta', '<div id="confirmation" role="status" aria-live="polite"></div>', '',
          'c.textContent="Publicado";', 'passed'),
         ('desviada', '<div id="confirmation"></div>',
@@ -156,6 +182,9 @@ else:
         t = json.load(open(salida, encoding='utf-8'))
         assert not t.get('error'), t.get('error')
         assert t['steps'][0]['expectation']['status'] == esperado, (nombre, t['steps'][0]['expectation'])
+        if nombre in ('notify-empty', 'notify-hidden', 'notify-valid', 'hidden-child', 'lost-role', 'silent-child'):
+            events = [e for e in t['steps'][0]['announcements'] if e['target'] == '#confirmation']
+            assert events and all(e['eligible'] == (esperado == 'passed') for e in events), events
         trazas[nombre] = salida
         # el comando solo: fallida → 2 (bloquea), sin concluir → 1 (revisión), pasada → 0
         assert codigo == {'passed': 0, 'failed': 2, 'inconclusive': 1}[esperado], (nombre, codigo)

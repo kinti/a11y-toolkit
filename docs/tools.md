@@ -31,7 +31,7 @@ Express WCAG 2.2 audit of a URL or raw HTML: 20+ automated signals with a weight
 
 <sub>read-only · network</sub>
 
-Deep rendered WCAG 2.2 audit in local Playwright/Chromium: computed text contrast against effective backgrounds with alpha compositing (1.4.3), pixel-sampled text over images and gradients, minimum target size (2.5.8), visible focus indicator (2.4.7), plus rendered versions of the static checks. Findings carry count (real instances, not the examples cap); the report carries coverage and coverage_truncated for every rule input, and same-origin iframes beyond the frame budget (or unreachable ones) land in page_errors: findings stand, coverage incomplete. Prefer over a11y_audit_url when JS renders the content or contrast matters. Requires playwright install chromium. — static-only quick pass: a11y_audit_url; re-verify an old report with a11y_disprove. — Use instead of a11y_audit_url on JS-heavy pages; needs local Playwright. Returns JSON: {mode, url, score 0-100, findings [{criterion, severity, signal, issue, remediation}], summary, score_note} — same shape as the static audit.
+Rendered WCAG 2.2 audit with local Playwright. Checks computed and pixel-sampled contrast (1.4.3), minimum target size (2.5.8), focus visibility (2.4.7) and CSS masking at keyboard focus (2.4.11). Checks up to eight masked controls per scanned document. Counts instances separately from examples. Inspect coverage, coverage_truncated and page_errors before comparing. Partial measurements retain findings and cannot establish resolutions. Requires playwright install chromium. For static checks use a11y_audit_url. Recheck with a11y_disprove. — Use instead of a11y_audit_url on JS-heavy pages; needs local Playwright. Returns JSON: {mode, url, score 0-100, findings [{criterion, severity, signal, issue, remediation}], summary, score_note} — same shape as the static audit.
 
 
 **Arguments**
@@ -370,7 +370,7 @@ Returns an HONEST accessibility badge as accessible SVG: score, date and scope (
 
 <sub>read-only · network</sub>
 
-Accessibility snapshot of a URL: interactive elements (tag, role, accessible name, href) in DOM order, the REAL tab focus order — deep: stops inside open shadow roots are signed host→inner — and when Playwright ≥1.49 is available the computed ACCESSIBILITY TREE (aria snapshot — what a screen reader announces). CSS-generated controls that share the origin element are declared focus_coverage: identity-incomplete. Save it before a deploy and compare after with a11y_diff. Requires local Playwright. — Capture half of the watch loop; compare with a11y_diff (or a11y_diff_urls for two live URLs). Returns JSON: {url, ts, elements [{tag, role, name, ref…}], focus_order}.
+Capture interactive elements, Tab order and the computed accessibility tree with local Playwright. Open shadow roots use host→inner keys. Check focus_coverage for ambiguous stops (identity-incomplete) or a walk that reached its limit (limit-incomplete). Compare with a11y_diff. — Capture half of the watch loop; compare with a11y_diff (or a11y_diff_urls for two live URLs). Returns JSON with url, ts, elements, focus_order, focus_coverage and optional accessibility_tree.
 
 
 **Arguments**
@@ -383,7 +383,7 @@ Accessibility snapshot of a URL: interactive elements (tag, role, accessible nam
 
 <sub>read-only</sub>
 
-Regression diff between two accessibility snapshots (before/after a deploy): added/removed/renamed interactives and focus-order changes. ok=false means a regression to review. Accepts inline JSON (starting with "{") or file paths. — Compares two existing snapshots; a11y_diff_urls snapshots both for you. Returns JSON: {ok, added, removed, renamed, focus_order_changed, first_differences} — ok:false means a regression to review.
+Regression diff between two accessibility snapshots (before/after a deploy): added/removed/renamed interactives and focus-order changes. Incomplete walks return ok=false and focus_inconclusive=true. Review measured differences separately. Accepts inline JSON (starting with "{") or file paths. — Compares two existing snapshots; a11y_diff_urls snapshots both for you. Returns JSON with ok, summary, added, removed, renamed, focus, tree and optional focus_inconclusive.
 
 
 **Arguments**
@@ -576,7 +576,7 @@ Screen reader transcript: what a blind user hears on the page. Walks the accessi
 
 <sub>read-only · network</sub>
 
-Does the site HONOR prefers-reduced-motion? Loads the page normally, counts looping CSS animations (>0.15s infinite), then reloads emulating prefers-reduced-motion: reduce and counts again. If the number does not drop, the site ignores the user's preference (2.2.2; 2.3.3 AAA). Nobody else automates this — axe leaves it as manual review. Also reports focus indicators that live only in a box-shadow: measured, Chromium drops the author shadow to none under forced-colors (2.4.7). Covers CSS animations and video[autoplay]; JS/WebGL/scroll-parallax remain manual. Returns JSON: {mode, normal, reduced, respects, score, findings, limits}.
+Does the site HONOR prefers-reduced-motion? Loads the page normally, counts looping CSS animations (>0.15s infinite), then reloads emulating prefers-reduced-motion: reduce and counts again. If the number does not drop, the site ignores the user's preference (2.2.2; 2.3.3 AAA). Covers CSS animations and video[autoplay]. Check JS, WebGL and parallax scrolling manually. Returns normal and reduced counts, respects, score, findings and limits. — For contrast and focus style changes, use a11y_forced_colors.
 
 
 **Arguments**
@@ -595,7 +595,7 @@ Does the site HONOR prefers-reduced-motion? Loads the page normally, counts loop
 
 <sub>read-only · network</sub>
 
-Does content survive forced-colors: active (Windows High Contrast)? Loads the page normally, flags SVGs with hardcoded colored fills (they fall back to inherited and icons can vanish), then emulates forced-colors and compares. Review-grade heuristic — the definitive check is visual on Windows HCM; this prepares it. Heuristic rev 1: SVG fills only, images queued for the next rev. Returns JSON: {mode, normal, forced, score, findings, limits}.
+Review hardcoded SVG fills and focus shadows in forced colors. Compares up to eight controls by node identity in the main document using programmatic focus. Inspect coverage for unmatched or skipped controls. Verify focus visibility with the keyboard in Windows High Contrast. — For focus under CSS masks, use a11y_audit_dom. Returns JSON with mode, url, normal, forced, coverage, optional coverage_truncated, score, findings, summary and limits.
 
 
 **Arguments**

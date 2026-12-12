@@ -25,7 +25,8 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
 sys.path.insert(0, ROOT)
 
-from a11y_toolkit.a11yaudit import audit_site, page_identity  # noqa: E402
+from a11y_toolkit.a11yaudit import audit_site, audit_url, page_identity  # noqa: E402
+from a11y_toolkit.a11ydisprove import disprove
 from a11y_toolkit.a11yscope import build_scope                # noqa: E402
 
 failures = []
@@ -41,6 +42,11 @@ def check(name, ok):
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer  # noqa: E402
 
 PAGES = {
+    '/': '<a href="/docs">Redirect</a><a href="/docs/">Canonical</a>',
+    '/broken': '<a href="http://[">Bad</a><a href="/top">Valid</a>',
+    '/child': '<a href="/broken">More</a>',
+    '/shop': '<img src="bad.png">',
+    '/shop/': '<img alt="Good" src="good.png"><a href="/top">More</a>',
     '/docs/': ('<!doctype html><html lang="en"><title>Docs</title><body>'
                '<a href="intro">intro</a> <a href="/top">top</a></body></html>'),
     '/docs/intro': '<!doctype html><html lang="en"><title>Intro</title><body><h1>Intro</h1></body></html>',
@@ -50,6 +56,11 @@ PAGES = {
 
 class _Handler(BaseHTTPRequestHandler):
     def do_GET(self):
+        if self.path == '/docs':
+            self.send_response(301)
+            self.send_header('Location', '/docs/')
+            self.end_headers()
+            return
         body = PAGES.get(self.path)
         if body is None:
             self.send_response(404)
@@ -80,10 +91,26 @@ check('B: /docs/ + href="intro" → /docs/intro (no /intro)',
       crawled == [BASE + '/docs/', BASE + '/docs/intro', BASE + '/top'])
 check('B: ninguna página con error', not site.get('page_errors'))
 
-# la identidad de página sigue tratando /docs y /docs/ como la misma: la
-# redirección a la canónica no re-audita
-check('B: page_identity ignora la barra final',
-      page_identity(BASE + '/docs') == page_identity(BASE + '/docs/'))
+check('B: preserve paths, normalize only the empty root and fragments',
+      page_identity(BASE + '/shop') != page_identity(BASE + '/shop/')
+      and page_identity(BASE) == page_identity(BASE + '/#top'))
+redirected = audit_site(BASE + '/', max_pages=5, from_sitemap=False)
+check('B: destination measured once and followed after a directory redirect',
+      sorted(r['url'] for r in redirected['reports']) == sorted(crawled + [BASE + '/'])
+      and not redirected['page_errors'])
+original = audit_url(BASE + '/shop')
+check('B: independent HTTP 200 paths cannot disprove each other',
+      not disprove(BASE + '/shop/', report=original)['disprover']['executed'])
+for entry in ('/broken', '/child'):
+    broken = audit_site(BASE + entry, max_pages=4, from_sitemap=False)
+    check('B: malformed link isolated at ' + entry,
+          broken['reports'][-1]['url'] == BASE + '/top'
+          and len(broken['page_errors']) == 1 and broken['page_errors'][0]['url'] == BASE + '/broken')
+PAGES['/sitemap.xml'] = '<loc>http://[</loc><loc>' + BASE + '/shop/</loc>'
+mapped = audit_site(BASE + '/', lang='es')
+check('B: malformed sitemap entry isolated and exact path retained',
+      mapped['reports'][-1]['url'] == BASE + '/shop/' and mapped['discovery'] == 'sitemap'
+      and 'Se omitió 1 URL mal formada' in mapped['page_errors'][0]['error'])
 
 # ── C: la aserción lleva el id de regla y la puerta casa por él ─────────────
 _spec = importlib.util.spec_from_file_location(

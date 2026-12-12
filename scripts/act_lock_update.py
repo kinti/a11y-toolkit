@@ -51,6 +51,7 @@ with tempfile.TemporaryDirectory(prefix='a11y-lock-') as salida:
 casos = json.load(open(os.path.join(CLON, 'content-assets', 'wcag-act-rules',
                                     'testcases.json'), encoding='utf-8'))['testcases']
 
+act_report.automatic_pairs(informe, casos)
 _fp, _perdidos, _evaluados, detectados, sin_id = act_report.evaluar_pares(informe, casos)
 assert not sin_id, '%d aserciones sin identifier' % sin_id
 assert not _fp, ('hay %d falsos positivos: arréglalos antes de cerrar (%s)'
@@ -66,6 +67,14 @@ cierre = {
     'pairs': sorted(detectados),
 }
 dest = ROOT / 'tests' / 'act_failures_locked.json'
+if not commit:
+    raise ValueError('Cannot lock ACT results without the corpus revision')
+if dest.exists():
+    previous = json.loads(dest.read_text(encoding='utf-8'))
+    if previous.get('corpus_commit') == commit:
+        lost = set(map(tuple, previous['pairs'])) - detectados
+        if lost:
+            raise ValueError(f'Refusing to discard {len(lost)} confirmed ACT detections')
 dest.write_text(json.dumps(cierre, ensure_ascii=False, indent=1) + '\n', encoding='utf-8')
 print('act_lock_update: %d detecciones confirmadas cerradas sobre %d pares '
       '(corpus %s, motor %s) → %s'

@@ -2,7 +2,56 @@
 
 ## main — pendiente
 
-(nada pendiente)
+- Four proposed W3C ACT rules now run against the rendered document.
+  They cover required role context (`ff89c9`), owned roles (`bc4a75`),
+  prohibited global properties (`kb1m8s`) and headers without assigned
+  cells (`d0f69e`). The 64 added cases include 22 expected failures.
+  Complex table layouts and ambiguous relationships can require review.
+  A prohibited global property is a low-severity prompt to inspect its
+  impact. An ACT failure alone cannot establish WCAG nonconformance.
+- The previous ACT report confused passing and inapplicable outcomes in
+  174 cases. Rule-specific HTML and browser checks resolve 172 of those
+  outcomes. The other two now ask for image review (SVG `image` and HTML
+  `object`). They remain unanswered. The automatic report matches 733
+  of 758 outcomes exactly. The gate rejects incomplete, duplicated or
+  assisted results and checks exact outcomes for deterministic targets.
+  [Measurement and reproduction](docs/PRECISION.md#16-act-target-selection-and-structural-rules)
+
+- The 5.61.0 stability review reproduced false resolutions when a selector
+  stopped at 8,000 candidates or a nested report skipped an iframe.
+  Budgets, the ledger, SARIF and rechecks now reject incomplete measurements
+  at either level. Evidence packs mark them partial. Findings remain
+  available. A cap on examples alone still allows comparison.
+- Directory redirects and two distinct pages at `/shop` and `/shop/`
+  exposed a URL identity error. Link and sitemap discovery preserve the
+  path, deduplicate measured destinations and record malformed entries
+  without abandoning valid siblings. A nonempty sitemap stays authoritative
+  after its last entry. No equivalence is inferred from a trailing slash.
+- A failed browser launch or missing storage state could break subsequent
+  calls on the same thread. Release acquired resources on setup failure in
+  both pool modes. The failed request still returns an error.
+- The loss of Tab stop 16 in an open shadow root exposed an early stop.
+  Snapshot inventory includes open roots. Keyboard walks track node identity
+  and report ambiguous or exhausted walks. Diff, engine comparisons and
+  focus-pinned budgets cannot certify equality from a partial walk. Closed
+  shadow roots remain outside the inventory.
+- A seventh clipped button, a child frame, a striped background and a
+  visible solid swatch exposed gaps in the mask check. Compare focused
+  pixels against their background with and without clipping, up to eight
+  controls per document. Mark unstable and skipped probes partial. Complete
+  loss remains high. Partial loss is now a low review hint and does not
+  establish a 2.4.11 failure. Scores can change.
+- Two buttons without IDs could exchange forced-color results when
+  reordered. Compare the same nodes in both modes and check for alternate
+  focus styles. The localized medium warning concerns a disappearing
+  focus shadow. Keyboard review in Windows High Contrast remains necessary.
+- A removed live role, hidden text and empty notifications could satisfy
+  scripted announcement checks. Trace events expose `eligible`, and
+  changed or missing expectations invalidate a comparison. These checks
+  measure browser evidence only. They cannot confirm speech.
+- A 4,301-digit refresh delay could break CLI JSON output. Static and
+  rendered checks bound conversion and preserve the 20-hour boundary.
+  The rendered viewport check also tolerates malformed numeric values.
 
 ## 5.61.0 — 2026-12-12
 

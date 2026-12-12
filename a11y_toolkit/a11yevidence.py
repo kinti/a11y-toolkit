@@ -29,7 +29,7 @@ import hashlib
 import json
 import re
 
-from .a11yaudit import normalize_report  # noqa: E402  (compat 5.10)
+from .a11yaudit import incomplete_measurement, normalize_report
 import sys
 from datetime import datetime, timezone
 
@@ -70,8 +70,7 @@ def _is_page_report(report):
 
 
 def _complete_page(report):
-    return (_is_page_report(report) and not report.get('truncated')
-            and not report.get('budget_exhausted') and not report.get('page_errors'))
+    return _is_page_report(report) and not incomplete_measurement(report)
 
 
 def _canon(obj):
@@ -171,8 +170,8 @@ def build_pack(reports, snapshot=None, reviewer=None, notes=None, verified=None,
         elif isinstance(inf, dict) and isinstance(inf.get('reports'), list):
             usable = [normalize_report(p) for p in inf['reports'] if _complete_page(p)]
             if usable:
-                state = ('partial' if len(usable) != len(inf['reports']) or inf.get('page_errors')
-                         or inf.get('budget_exhausted') or inf.get('truncated') else 'complete')
+                state = ('partial' if len(usable) != len(inf['reports']) or incomplete_measurement(inf)
+                         else 'complete')
                 modes_included.update(p.get('mode', 'static') for p in usable)
                 # The disprover puts its revised findings on the site wrapper.
                 # Only actual page reports contribute executed modes.

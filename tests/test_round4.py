@@ -158,11 +158,38 @@ check('earl site-disproved: muertos fuera', len(_e2['@graph']) == 0)
 _dom = open(os.path.join(os.path.dirname(__file__), '..', 'a11y_toolkit', 'a11ydom.py'),
             encoding='utf-8').read()
 check('forms JS escribe fields (no campos)', 'info.fields++' in _dom and 'info.campos++' not in _dom)
-# (post-5.31: A11Y_BROWSER_POOL=0) dos start() legítimos — el del pool y el
-# del ciclo por llamada — y cada uno con SU parada (atexit/stop del pool;
-# close_page del NoPoolBrowser). sr_transcript ya no tiene el suyo propio.
-check('ciclos playwright cerrados (pool y no-pool)', _dom.count('sync_playwright().start()') == 2
-      and _dom.count('pw.stop()') + _dom.count('self._pw.stop()') >= 2)
+# Both modes share one start/stop implementation. Check ownership and exact
+# release counts, including failed page creation, without importing Playwright.
+from unittest.mock import Mock, patch
+from a11y_toolkit import a11ydom as dom
+for flag in ('0', '1'):
+    for failed in (False, True):
+        api, browser, context = Mock(), Mock(), Mock()
+        driver = api.sync_playwright.return_value.start.return_value
+        browser.new_context.return_value = context
+        with patch.dict(os.environ, {'A11Y_BROWSER_POOL': flag}), \
+                patch.dict(sys.modules, {'playwright.sync_api': api}), \
+                patch.object(dom, '_detect_browser', return_value=(browser, 'chromium')):
+            nav = dom._get_browser()
+            if failed:
+                context.new_page.side_effect = RuntimeError('page creation failed')
+                try:
+                    dom._pooled_page(nav)
+                except RuntimeError as err:
+                    assert str(err) == 'page creation failed'
+                else:
+                    raise AssertionError('missing failure')
+            else:
+                page, release = dom._pooled_page(nav)
+                release()
+                release()
+            context.close.assert_called_once_with()
+            assert browser.close.call_count == driver.stop.call_count == int(flag == '0')
+            dom._close_pool()
+            api.sync_playwright.return_value.start.assert_called_once_with()
+            browser.close.assert_called_once_with()
+            driver.stop.assert_called_once_with()
+check('ciclos playwright cerrados (pool y no-pool)', _dom.count('sync_playwright().start()') == 1)
 check('pool reutiliza con auto',
       "(preferred in (None, 'auto') or _POOL['type'] == preferred)" in _dom)
 _pat = open(os.path.join(os.path.dirname(__file__), '..', 'a11y_toolkit', 'a11ypatterns.py'),
